@@ -5,9 +5,62 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CampaignController extends Controller
 {
+        // GET /api/campaigns/{id} -> halaman detail kampanye
+    public function show($id)
+    {
+        $paid = fn ($q) => $q->where('status', 'paid');
+
+        $c = Campaign::with([
+                'operator:user_id,name',
+                'category:category_id,category_name',
+            ])
+            ->withSum(['donations as dana_terkumpul' => $paid], 'amount')
+            ->withCount(['donations as jumlah_donatur' => $paid])
+            ->whereIn('status', ['active', 'completed'])
+            ->find($id);
+
+        if (!$c) {
+            return response()->json(['message' => 'Kampanye tidak ditemukan'], 404);
+        }
+
+        $terkumpul = (int) ($c->dana_terkumpul ?? 0);
+        $target    = (int) $c->target_amount;
+
+        // Pencairan yang sudah disetujui admin
+        $jumlahPencairan = DB::table('payout_requests')
+            ->where('campaign_id', $c->campaign_id)
+            ->whereNotNull('approved_at')
+            ->count();
+
+        return response()->json([
+            'data' => [
+                'campaign_id'      => $c->campaign_id,
+                'title'            => $c->title,
+                'description'      => $c->description,
+                'cover_image_url'  => $c->cover_image_url,
+                'status'           => $c->status,
+                'category'         => [
+                    'category_id'   => $c->category_id,
+                    'category_name' => $c->category->category_name ?? null,
+                ],
+                'penggalang'       => $c->operator->name ?? null,
+                'target_amount'    => $target,
+                'dana_terkumpul'   => $terkumpul,
+                'persentase'       => $target > 0 ? min(100, (int) round($terkumpul / $target * 100)) : 0,
+                'jumlah_donatur'   => (int) $c->jumlah_donatur,
+                'jumlah_pencairan' => $jumlahPencairan,
+                'start_date'       => $c->start_date->format('Y-m-d'),
+                'end_date'         => $c->end_date?->format('Y-m-d'),
+                'sisa_hari'        => $c->end_date
+                    ? max(0, (int) today()->diffInDays($c->end_date, false))
+                    : null,
+            ],
+        ]);
+    }
     // GET /api/campaigns?kategori=4&cari=gempa&urutkan=mendesak|sesuai|terbaru&limit=10&page=1
     public function index(Request $request)
     {
