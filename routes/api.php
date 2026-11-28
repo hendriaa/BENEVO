@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\CategoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -10,3 +11,4 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Endpoint publik (tanpa login)
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/campaigns', [CampaignController::class, 'index']);
