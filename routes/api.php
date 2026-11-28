@@ -13,3 +13,4 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{id}', [CampaignController::class, 'show'])->where('id', '[0-9]+');
+Route::get('/campaigns/{id}/penggunaan-dana', [CampaignController::class, 'penggunaanDana'])->where('id', '[0-9]+');

@@ -30,10 +30,10 @@ class CampaignController extends Controller
         $terkumpul = (int) ($c->dana_terkumpul ?? 0);
         $target    = (int) $c->target_amount;
 
-        // Pencairan yang sudah disetujui admin
-        $jumlahPencairan = DB::table('payout_requests')
+                // Pencairan yang sudah berhasil dibayarkan
+        $jumlahPencairan = DB::table('payout_transactions')
             ->where('campaign_id', $c->campaign_id)
-            ->whereNotNull('approved_at')
+            ->where('status', 'success')
             ->count();
 
         return response()->json([
@@ -128,5 +128,24 @@ class CampaignController extends Controller
                 'total'     => $page->total(),
             ],
         ]);
+    }
+        // GET /api/campaigns/{id}/penggunaan-dana -> daftar pencairan yang sudah dibayarkan
+    public function penggunaanDana($id)
+    {
+        $rows = DB::table('payout_transactions')
+            ->where('campaign_id', $id)
+            ->where('status', 'success')
+            ->orderByDesc('paid_at')
+            ->get(['payout_id', 'recipient_name', 'amount', 'description', 'paid_at']);
+
+        $data = $rows->map(fn ($r) => [
+            'payout_id'      => $r->payout_id,
+            'recipient_name' => $r->recipient_name,
+            'amount'         => (int) $r->amount,
+            'description'    => $r->description,
+            'paid_at'        => $r->paid_at,
+        ]);
+
+        return response()->json(['data' => $data]);
     }
 }
