@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/colors.dart';
+import '../models/campaign_model.dart';
 import 'campaign_detail_screen.dart';
 import '../../home/screens/category_campaigns_screen.dart';
 import '../../home/screens/sort_screen.dart';
@@ -19,6 +21,7 @@ class DonationCatalogScreen extends StatefulWidget {
 
 class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
   SortOption _currentSort = SortOption.palingMendesak;
+  bool _hasCustomSort = false;
   bool _olehBenevo = true;
   bool _digalangYayasan = true;
   bool _digalangPublik = false;
@@ -57,27 +60,79 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
 
   final List<Map<String, dynamic>> _penggalanganLainnya = [
     {
+      'id': 'other_kanker',
       'title': 'Bantuan Dana untuk Penderita Penyakit Kanker',
+      'category': 'Bantuan & Medis',
       'image': 'assets/images/campaigns/c1_kanker.png',
       'organizer': 'Benevo',
       'collected': 'Rp314.521.780',
+      'collectedNum': 314521780,
+      'targetNum': 500000000,
+      'progress': 0.63,
       'daysLeft': '79',
+      'daysLeftNum': 79,
+      'source': 'benevo',
     },
     {
+      'id': 'other_pohon',
       'title': 'Penanaman 250.000 Pohon di Sumatra',
+      'category': 'Lingkungan',
       'image': 'assets/images/campaigns/c2_pohon.png',
       'organizer': 'Benevo',
       'collected': 'Rp3.462.970.128',
+      'collectedNum': 3462970128,
+      'targetNum': 4500000000,
+      'progress': 0.77,
       'daysLeft': '48',
+      'daysLeftNum': 48,
+      'source': 'yayasan',
     },
     {
+      'id': 'other_panti',
       'title': 'Sedekah untuk Kebutuhan Panti Asuhan di Kalimantan Timur',
+      'category': 'Panti Asuhan',
       'image': 'assets/images/campaigns/c3_panti.png',
       'organizer': 'Benevo',
       'collected': 'Rp685.342.117',
+      'collectedNum': 685342117,
+      'targetNum': 1000000000,
+      'progress': 0.69,
       'daysLeft': '48',
+      'daysLeftNum': 48,
+      'source': 'benevo',
     },
   ];
+
+  List<Map<String, dynamic>> get _filteredCampaigns {
+    final filtered = _penggalanganLainnya.where((item) {
+      final src = item['source'] as String;
+      if (src == 'benevo' && _olehBenevo) return true;
+      if (src == 'yayasan' && _digalangYayasan) return true;
+      if (src == 'publik' && _digalangPublik) return true;
+      return false;
+    }).toList();
+
+    if (_hasCustomSort) {
+      switch (_currentSort) {
+        case SortOption.palingMendesak:
+          filtered.sort(
+            (a, b) => (a['daysLeftNum'] as int).compareTo(b['daysLeftNum'] as int),
+          );
+          break;
+        case SortOption.palingSesuai:
+          filtered.sort(
+            (a, b) => (b['progress'] as double).compareTo(a['progress'] as double),
+          );
+          break;
+        case SortOption.terbaru:
+          filtered.sort(
+            (a, b) => (b['daysLeftNum'] as int).compareTo(a['daysLeftNum'] as int),
+          );
+          break;
+      }
+    }
+    return filtered;
+  }
 
   void _openCategory(String categoryTitle) {
     Navigator.of(context).push(
@@ -98,11 +153,17 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
   void _openSort() async {
     final result = await Navigator.of(context).push<SortOption>(
       MaterialPageRoute(
-        builder: (_) => SortScreen(initialSort: _currentSort),
+        builder: (_) => SortScreen(
+          title: 'Urutkan',
+          initialSort: _currentSort,
+        ),
       ),
     );
     if (result != null) {
-      setState(() => _currentSort = result);
+      setState(() {
+        _currentSort = result;
+        _hasCustomSort = true;
+      });
     }
   }
 
@@ -125,45 +186,70 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
     }
   }
 
-  void _openCampaignDetail() {
+  void _openCampaignDetail([Map<String, dynamic>? item]) {
+    final campaign = item != null && item.containsKey('collectedNum')
+        ? CampaignModel(
+            id: item['id'] as String? ?? 'campaign_catalog',
+            title: item['title'] as String,
+            category: (item['category'] as String? ?? 'SOSIAL').toUpperCase(),
+            imageUrl: item['image'] as String,
+            currentAmount: item['collectedNum'] as int,
+            targetAmount: item['targetNum'] as int,
+            donorsCount: 1240,
+            updatesCount: 4,
+            disbursementsCount: 2,
+            organizerName: item['organizer'] as String? ?? 'Benevo',
+            organizerAvatarUrl:
+                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
+            storyDate: '20 Oktober 2026',
+            storyContent:
+                'Mari salurkan bantuan terbaikmu untuk mendukung program ${item['title']}. Setiap donasi sangat berarti bagi penerima manfaat.',
+            urgentNeeds: const [
+              UrgentNeed(title: 'Kebutuhan Dasar', iconType: 'food'),
+              UrgentNeed(title: 'Dukungan Medis', iconType: 'medical'),
+            ],
+          )
+        : null;
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const CampaignDetailScreen(),
+        builder: (_) => CampaignDetailScreen(campaign: campaign),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final visibleCampaigns = _filteredCampaigns;
+    final topInset = MediaQuery.of(context).padding.top;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // Lavender purple gradient behind top area
-          Container(
-            height: 430,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF8E73B9),
-                  Color(0xFFA58ECB),
-                  Color(0xFFDDD2EF),
-                  Colors.white,
-                ],
-                stops: [0.0, 0.40, 0.75, 1.0],
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Gradient Top Area covering Header, 12 Categories, and Pilihan Benevo
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF7D62B8),
+                    Color(0xFF9F88CE),
+                    Color(0xFFC8B9E6),
+                    Color(0xFFEBE4F6),
+                    Colors.white,
+                  ],
+                  stops: [0.0, 0.30, 0.62, 0.86, 1.0],
+                ),
               ),
-            ),
-          ),
-
-          SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 12),
+                  SizedBox(height: topInset + 10),
 
                   // TOP BAR: Profile Icon + Search Field
                   Padding(
@@ -189,14 +275,14 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                             ),
                             child: const Icon(
                               Icons.person_outline_rounded,
-                              color: Color(0xFF5B33A7),
+                              color: AppColors.primary,
                               size: 22,
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
 
-                        // Search Input (Tap opens Screen 5 SearchScreen)
+                        // Search Input (Tap opens SearchScreen)
                         Expanded(
                           child: GestureDetector(
                             onTap: _openSearch,
@@ -239,7 +325,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // SECTION 1: "Berdonasi untuk membantu sesama"
                   const Padding(
@@ -255,21 +341,22 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
                   // 12 CATEGORIES GRID (3 rows x 4 columns)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12.0),
                     child: GridView.builder(
+                      padding: EdgeInsets.zero,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: _categories.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 4,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 4,
-                        childAspectRatio: 0.82,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 6,
+                        childAspectRatio: 0.88,
                       ),
                       itemBuilder: (context, index) {
                         final catTitle = _categories[index];
@@ -286,7 +373,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 9.8,
+                                  fontSize: 10.0,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF2C2438),
                                   height: 1.15,
@@ -299,7 +386,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
 
                   // SECTION 2: "Pilihan Benevo"
                   const Padding(
@@ -309,31 +396,34 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                       style: TextStyle(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF2E1954),
+                        color: AppColors.primaryDark,
                         letterSpacing: -0.2,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
 
                   // Horizontal Cards Row for "Pilihan Benevo"
                   SizedBox(
-                    height: 215,
+                    height: 200,
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       scrollDirection: Axis.horizontal,
                       itemCount: _pilihanBenevo.length,
                       separatorBuilder: (context, index) =>
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 12),
                       itemBuilder: (context, index) {
                         final item = _pilihanBenevo[index];
                         return _buildPilihanBenevoCard(item);
                       },
                     ),
                   ),
+                ],
+              ),
+            ),
 
-                  const SizedBox(height: 22),
+            const SizedBox(height: 20),
 
                   // SECTION 3: "Penggalangan Dana Lainnya"
                   const Padding(
@@ -341,147 +431,161 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     child: Text(
                       'Penggalangan Dana Lainnya',
                       style: TextStyle(
-                        fontSize: 16.5,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF2E1954),
+                        color: AppColors.primaryDark,
                         letterSpacing: -0.2,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Combined Filter & Sort Bar (Single card with divider)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFDED8EA)),
-                      ),
-                      child: Row(
-                        children: [
-                          // Urutkan Half
-                          Expanded(
-                            child: InkWell(
-                              onTap: _openSort,
-                              borderRadius: const BorderRadius.horizontal(
-                                left: Radius.circular(8),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.swap_vert_rounded,
-                                    size: 18,
-                                    color: Color(0xFF5B33A7),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Urutkan',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF2C2438),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // Vertical divider
-                          const VerticalDivider(
-                            width: 1,
-                            thickness: 1,
-                            color: Color(0xFFDED8EA),
-                          ),
-
-                          // Filter Half
-                          Expanded(
-                            child: InkWell(
-                              onTap: _openFilter,
-                              borderRadius: const BorderRadius.horizontal(
-                                right: Radius.circular(8),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.tune_rounded,
-                                    size: 17,
-                                    color: Color(0xFF5B33A7),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Filter',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF2C2438),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),
 
                   const SizedBox(height: 14),
 
-                  // List of "Penggalangan Dana Lainnya"
-                  ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _penggalanganLainnya.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = _penggalanganLainnya[index];
-                      return _buildOtherCampaignCard(item);
-                    },
+                  // Combined Filter & Sort Bar (full-width clean bar with top/bottom borders & center vertical divider)
+                  Container(
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: Color(0xFFECE8F4), width: 1),
+                        bottom: BorderSide(color: Color(0xFFECE8F4), width: 1),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        // Urutkan Half
+                        Expanded(
+                          child: InkWell(
+                            onTap: _openSort,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.swap_vert_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Urutkan',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2C2438),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Vertical divider
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: VerticalDivider(
+                            width: 1,
+                            thickness: 1,
+                            color: Color(0xFFDED8EA),
+                          ),
+                        ),
+
+                        // Filter Half
+                        Expanded(
+                          child: InkWell(
+                            onTap: _openFilter,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.filter_alt_rounded,
+                                  size: 19,
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Filter',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF2C2438),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
 
-                  const SizedBox(height: 24),
+                  // List of "Penggalangan Dana Lainnya" with thin dividers
+                  if (visibleCampaigns.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                      child: Center(
+                        child: Text(
+                          'Tidak ada kampanye yang sesuai dengan filter.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ListView.separated(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: visibleCampaigns.length,
+                      separatorBuilder: (context, index) => const Divider(
+                        height: 1,
+                        thickness: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: Color(0xFFECE8F4),
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = visibleCampaigns[index];
+                        return _buildOtherCampaignCard(item);
+                      },
+                    ),
+
+                  const SizedBox(height: 96),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
     );
   }
 
-  /// Illustrated Category Icon Card (matching user's two-tone purple & yellow illustration style)
+  /// Illustrated Category Icon Card (two-tone purple & yellow illustration matching screenshot)
   Widget _buildIllustratedCategoryCard(String title) {
     return Container(
-      width: 50,
-      height: 50,
+      width: 52,
+      height: 52,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Center(
-        child: _buildCategoryIconContent(title),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: _buildCategoryIconContent(title),
+        ),
       ),
     );
   }
 
   Widget _buildCategoryIconContent(String title) {
-    const purple = Color(0xFF5B33A7);
+    const purple = Color(0xFF53388A);
     const yellow = Color(0xFFF6C744);
 
     switch (title) {
@@ -669,17 +773,17 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
 
   Widget _buildPilihanBenevoCard(Map<String, dynamic> item) {
     return GestureDetector(
-      onTap: _openCampaignDetail,
+      onTap: () => _openCampaignDetail(),
       child: Container(
-        width: 172,
+        width: 206,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFFEDE8F5)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
               offset: const Offset(0, 3),
             ),
           ],
@@ -693,11 +797,11 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                   const BorderRadius.vertical(top: Radius.circular(14)),
               child: Image.asset(
                 item['image'] as String,
-                height: 98,
+                height: 100,
                 width: double.infinity,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  height: 98,
+                  height: 100,
                   color: const Color(0xFFE8E4F0),
                   child: const Icon(Icons.image, color: Colors.grey),
                 ),
@@ -716,13 +820,13 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF5B33A7),
+                          color: AppColors.primary,
                         ),
                       ),
                       SizedBox(width: 3),
                       Icon(
                         Icons.verified_rounded,
-                        color: Color(0xFF5B33A7),
+                        color: AppColors.primary,
                         size: 12,
                       ),
                     ],
@@ -735,20 +839,20 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1F1A28),
+                      color: AppColors.textPrimary,
                       height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     item['amount'] as String,
                     style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF5B33A7),
+                      color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
@@ -756,7 +860,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                       minHeight: 4,
                       backgroundColor: const Color(0xFFEBE6F3),
                       valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFF5B33A7),
+                        AppColors.primary,
                       ),
                     ),
                   ),
@@ -771,28 +875,23 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
 
   Widget _buildOtherCampaignCard(Map<String, dynamic> item) {
     return InkWell(
-      onTap: _openCampaignDetail,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      onTap: () => _openCampaignDetail(item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Left Image
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 item['image'] as String,
-                width: 120,
-                height: 78,
+                width: 124,
+                height: 82,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  width: 120,
-                  height: 78,
+                  width: 124,
+                  height: 82,
                   color: const Color(0xFFE8E4F0),
                   child: const Icon(Icons.image, color: Colors.grey),
                 ),
@@ -810,9 +909,9 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1F1A28),
+                      color: AppColors.textPrimary,
                       height: 1.25,
                     ),
                   ),
@@ -824,13 +923,13 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF5B33A7),
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(width: 3),
                       const Icon(
                         Icons.verified_rounded,
-                        color: Color(0xFF5B33A7),
+                        color: AppColors.primary,
                         size: 12,
                       ),
                     ],
@@ -839,13 +938,26 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        item['collected'] as String,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF5B33A7),
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Terkumpul',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            item['collected'] as String,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -854,15 +966,16 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
                             'Sisa Hari',
                             style: TextStyle(
                               fontSize: 9.5,
-                              color: Color(0xFF867E96),
+                              color: AppColors.textSecondary,
                             ),
                           ),
+                          const SizedBox(height: 1),
                           Text(
                             item['daysLeft'] as String,
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF5B33A7),
+                              color: AppColors.primary,
                             ),
                           ),
                         ],

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/colors.dart';
+import '../../donation/models/campaign_model.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 import 'sort_screen.dart';
-import 'filter_screen.dart';
 
 class CategoryCampaignsScreen extends StatefulWidget {
   final String categoryTitle;
@@ -17,59 +18,205 @@ class CategoryCampaignsScreen extends StatefulWidget {
 }
 
 class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
+  late String _activeCategory;
   SortOption _currentSort = SortOption.palingMendesak;
-  bool _olehBenevo = true;
-  bool _digalangYayasan = true;
-  bool _digalangPublik = false;
+
+  static const List<String> _categories = [
+    'Bencana Alam',
+    'Balita & Anak Sakit',
+    'Bantuan & Medis',
+    'Bantuan Pendidikan',
+    'Lingkungan',
+    'Kegiatan Sosial',
+    'Infrastruktur Umum',
+    'Karya Kreatif & Modal Usaha',
+    'Panti Asuhan',
+    'Tempat Ibadah',
+    'Menolong Hewan',
+    'Difabel',
+  ];
 
   final List<Map<String, dynamic>> _allCampaigns = [
     {
+      'id': 'cat_ntt',
       'title': 'DARURAT!!! WARGA NTT BUTUH PERTOLONGAN',
+      'category': 'Bencana Alam',
       'image': 'assets/images/campaigns/s2_ntt.png',
       'organizer': 'Benevo',
       'collected': 'Rp467.325.098',
+      'collectedNum': 467325098,
+      'targetNum': 650000000,
+      'progress': 0.72,
       'daysLeft': '3',
-      'source': 'benevo',
+      'daysLeftNum': 3,
     },
     {
+      'id': 'cat_karhutla',
       'title': 'Darurat Karhutla Kalimantan',
+      'category': 'Bencana Alam',
       'image': 'assets/images/campaigns/s2_karhutla.png',
       'organizer': 'Benevo',
       'collected': 'Rp26.821.440',
+      'collectedNum': 26821440,
+      'targetNum': 80000000,
+      'progress': 0.34,
       'daysLeft': '13',
-      'source': 'yayasan',
+      'daysLeftNum': 13,
     },
     {
+      'id': 'cat_abu',
       'title':
           'Bantuan Pengungsian Masyarakat terkena Abu Vulkanik Anak Krakatau',
+      'category': 'Bencana Alam',
       'image': 'assets/images/campaigns/s2_abu.png',
       'organizer': 'Benevo',
       'collected': 'Rp26.821.440',
+      'collectedNum': 26821440,
+      'targetNum': 50000000,
+      'progress': 0.54,
       'daysLeft': '2',
-      'source': 'benevo',
+      'daysLeftNum': 2,
     },
     {
+      'id': 'cat_banjir',
       'title': 'Bantuan Keselamatan Korban Banjir Bandang Aceh',
+      'category': 'Bencana Alam',
       'image': 'assets/images/campaigns/s2_banjir.png',
       'organizer': 'Benevo',
       'collected': 'Rp112.776.230',
+      'collectedNum': 112776230,
+      'targetNum': 200000000,
+      'progress': 0.56,
       'daysLeft': '15',
-      'source': 'yayasan',
+      'daysLeftNum': 15,
     },
     {
+      'id': 'cat_anak_ntt',
       'title': 'Bantu Pulihkan Anak-Anak Korban Gempa NTT',
+      'category': 'Bencana Alam',
       'image': 'assets/images/campaigns/s2_anak_ntt.png',
       'organizer': 'Benevo',
       'collected': 'Rp26.821.440',
+      'collectedNum': 26821440,
+      'targetNum': 90000000,
+      'progress': 0.30,
       'daysLeft': '21',
-      'source': 'publik',
+      'daysLeftNum': 21,
     },
   ];
 
-  void _openSort() async {
+  @override
+  void initState() {
+    super.initState();
+    _activeCategory = widget.categoryTitle;
+  }
+
+  List<Map<String, dynamic>> get _sortedCampaigns {
+    final list = List<Map<String, dynamic>>.from(_allCampaigns);
+    switch (_currentSort) {
+      case SortOption.palingMendesak:
+        list.sort(
+          (a, b) => (a['daysLeftNum'] as int).compareTo(b['daysLeftNum'] as int),
+        );
+        break;
+      case SortOption.palingSesuai:
+        list.sort(
+          (a, b) => (b['progress'] as double).compareTo(a['progress'] as double),
+        );
+        break;
+      case SortOption.terbaru:
+        list.sort(
+          (a, b) => (b['daysLeftNum'] as int).compareTo(a['daysLeftNum'] as int),
+        );
+        break;
+    }
+    return list;
+  }
+
+  void _openCategoryPicker() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      backgroundColor: Colors.white,
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDED8EA),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Pilih Kategori',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _categories.length,
+                  separatorBuilder: (_, _) => const Divider(
+                    height: 1,
+                    color: Color(0xFFEFEBF5),
+                  ),
+                  itemBuilder: (_, index) {
+                    final cat = _categories[index];
+                    final isSelected = cat == _activeCategory;
+                    return ListTile(
+                      dense: true,
+                      title: Text(
+                        cat,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() => _activeCategory = cat);
+                        Navigator.of(ctx).pop();
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _openFilter() async {
     final result = await Navigator.of(context).push<SortOption>(
       MaterialPageRoute(
-        builder: (_) => SortScreen(initialSort: _currentSort),
+        builder: (_) => SortScreen(
+          title: 'Filter',
+          initialSort: _currentSort,
+        ),
       ),
     );
     if (result != null) {
@@ -79,38 +226,21 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
     }
   }
 
-  void _openFilter() async {
-    final result = await Navigator.of(context).push<Map<String, bool>>(
-      MaterialPageRoute(
-        builder: (_) => FilterScreen(
-          initialOlehBenevo: _olehBenevo,
-          initialDigalangYayasan: _digalangYayasan,
-          initialDigalangPublik: _digalangPublik,
-        ),
-      ),
-    );
-    if (result != null) {
-      setState(() {
-        _olehBenevo = result['olehBenevo'] ?? true;
-        _digalangYayasan = result['digalangYayasan'] ?? true;
-        _digalangPublik = result['digalangPublik'] ?? false;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final campaigns = _sortedCampaigns;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5B33A7),
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          widget.categoryTitle,
+          _activeCategory,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -121,53 +251,68 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
       ),
       body: Column(
         children: [
-          // Filter Bar with 3 action buttons
+          // White Sub-header Bar: Kategori (left) | Filter (right) with center divider
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            height: 46,
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(
-                bottom: BorderSide(color: Color(0xFFEBE7F2), width: 1),
+                bottom: BorderSide(color: Color(0xFFE5E0EE), width: 1),
               ),
             ),
             child: Row(
               children: [
-                // Kategori pill
                 Expanded(
-                  child: _buildFilterBarButton(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Kategori: ${widget.categoryTitle}'),
-                          duration: const Duration(seconds: 1),
+                  child: InkWell(
+                    onTap: _openCategoryPicker,
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.grid_view_rounded,
+                          size: 17,
+                          color: AppColors.primary,
                         ),
-                      );
-                    },
-                    icon: Icons.grid_view_rounded,
-                    label: 'Kategori',
-                    hasActiveDot: true,
+                        SizedBox(width: 7),
+                        Text(
+                          'Kategori',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-
-                // Urutkan pill
-                Expanded(
-                  child: _buildFilterBarButton(
-                    onTap: _openSort,
-                    icon: Icons.swap_vert_rounded,
-                    label: 'Urutkan',
-                    hasActiveDot: false,
-                  ),
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: Color(0xFFE5E0EE),
                 ),
-                const SizedBox(width: 8),
-
-                // Filter pill
                 Expanded(
-                  child: _buildFilterBarButton(
+                  child: InkWell(
                     onTap: _openFilter,
-                    icon: Icons.tune_rounded,
-                    label: 'Filter',
-                    hasActiveDot: false,
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.filter_alt_outlined,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(width: 7),
+                        Text(
+                          'Filter',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -178,10 +323,10 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              itemCount: _allCampaigns.length,
+              itemCount: campaigns.length,
               separatorBuilder: (context, index) => const SizedBox(height: 14),
               itemBuilder: (context, index) {
-                final item = _allCampaigns[index];
+                final item = campaigns[index];
                 return _buildCampaignCard(item);
               },
             ),
@@ -191,58 +336,34 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
     );
   }
 
-  Widget _buildFilterBarButton({
-    required VoidCallback onTap,
-    required IconData icon,
-    required String label,
-    required bool hasActiveDot,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFDED8EA)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: const Color(0xFF5B33A7)),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF2C2438),
-              ),
-            ),
-            if (hasActiveDot) ...[
-              const SizedBox(width: 4),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF5B33A7),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildCampaignCard(Map<String, dynamic> item) {
     return InkWell(
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => const CampaignDetailScreen(),
+            builder: (_) => CampaignDetailScreen(
+              campaign: CampaignModel(
+                id: item['id'] as String,
+                title: item['title'] as String,
+                category: _activeCategory.toUpperCase(),
+                imageUrl: item['image'] as String,
+                currentAmount: item['collectedNum'] as int,
+                targetAmount: item['targetNum'] as int,
+                donorsCount: 840,
+                updatesCount: 4,
+                disbursementsCount: 2,
+                organizerName: item['organizer'] as String,
+                organizerAvatarUrl:
+                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
+                storyDate: '20 Oktober 2026',
+                storyContent:
+                    'Mari bantu saudara kita yang terdampak melalui kampanye ${item['title']}.',
+                urgentNeeds: const [
+                  UrgentNeed(title: 'Kebutuhan Darurat', iconType: 'food'),
+                  UrgentNeed(title: 'Bantuan Medis', iconType: 'medical'),
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -261,12 +382,12 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 item['image'] as String,
-                width: 95,
-                height: 68,
+                width: 118,
+                height: 84,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  width: 95,
-                  height: 68,
+                  width: 118,
+                  height: 84,
                   color: const Color(0xFFE8E4F0),
                   child: const Icon(Icons.image, color: Colors.grey),
                 ),
@@ -286,7 +407,7 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1F1A28),
+                      color: AppColors.textPrimary,
                       height: 1.25,
                     ),
                   ),
@@ -298,16 +419,28 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF5B33A7),
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(width: 3),
                       const Icon(
                         Icons.verified_rounded,
-                        color: Color(0xFF5B33A7),
+                        color: AppColors.primary,
                         size: 13,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (item['progress'] as double?) ?? 0.5,
+                      minHeight: 4,
+                      backgroundColor: const Color(0xFFEBE6F3),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.primary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Row(
@@ -320,16 +453,16 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                             'Terkumpul',
                             style: TextStyle(
                               fontSize: 9.5,
-                              color: Color(0xFF867E94),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
                             item['collected'] as String,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF5B33A7),
+                              color: AppColors.primary,
                             ),
                           ),
                         ],
@@ -341,16 +474,16 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                             'Sisa Hari',
                             style: TextStyle(
                               fontSize: 9.5,
-                              color: Color(0xFF867E94),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
                             item['daysLeft'] as String,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF5B33A7),
+                              color: AppColors.primary,
                             ),
                           ),
                         ],
