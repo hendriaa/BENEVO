@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/colors.dart';
 
 class FilterScreen extends StatefulWidget {
   final bool initialOlehBenevo;
@@ -46,7 +47,7 @@ class _FilterScreenState extends State<FilterScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5B33A7),
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
@@ -116,7 +117,7 @@ class _FilterScreenState extends State<FilterScreen> {
             Checkbox(
               value: value,
               onChanged: onChanged,
-              activeColor: const Color(0xFF5B33A7),
+              activeColor: AppColors.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4),
               ),

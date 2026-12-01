@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/semua_tab_view.dart';
 import '../widgets/riwayat_tab_view.dart';
 import '../widgets/kabar_tab_view.dart';
 import '../widgets/status_tab_view.dart';
@@ -25,9 +26,9 @@ class _InboxScreenState extends State<InboxScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 3,
+      length: 4,
       vsync: this,
-      initialIndex: widget.initialTabIndex,
+      initialIndex: widget.initialTabIndex.clamp(0, 3),
     );
   }
 
@@ -40,9 +41,9 @@ class _InboxScreenState extends State<InboxScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F8FD),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF58329E),
+        backgroundColor: const Color(0xFF53388A),
         elevation: 0,
         centerTitle: false,
         leading: IconButton(
@@ -55,36 +56,38 @@ class _InboxScreenState extends State<InboxScreen>
             }
           },
         ),
+        titleSpacing: 0,
         title: const Text(
-          'Inbox',
+          'Notifikasi',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 20,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: Column(
         children: [
-          // White TabBar Container
+          // White TabBar Container (Semua, Riwayat, Kabar, Status)
           Container(
             color: Colors.white,
             child: TabBar(
               controller: _tabController,
-              indicatorColor: const Color(0xFF58329E),
-              indicatorWeight: 3.0,
+              indicatorColor: const Color(0xFF53388A),
+              indicatorWeight: 2.5,
               indicatorSize: TabBarIndicatorSize.tab,
-              labelColor: const Color(0xFF58329E),
+              labelColor: const Color(0xFF53388A),
               unselectedLabelColor: const Color(0xFF888496),
               labelStyle: const TextStyle(
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
               unselectedLabelStyle: const TextStyle(
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
               tabs: const [
+                Tab(text: 'Semua'),
                 Tab(text: 'Riwayat'),
                 Tab(text: 'Kabar'),
                 Tab(text: 'Status'),
@@ -94,7 +97,7 @@ class _InboxScreenState extends State<InboxScreen>
           const Divider(
             height: 1,
             thickness: 1,
-            color: Color(0xFFEBE6F3),
+            color: Color(0xFFE8E4F0),
           ),
 
           // Tab views
@@ -102,6 +105,7 @@ class _InboxScreenState extends State<InboxScreen>
             child: TabBarView(
               controller: _tabController,
               children: const [
+                SemuaTabView(),
                 RiwayatTabView(),
                 KabarTabView(),
                 StatusTabView(),

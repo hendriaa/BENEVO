@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/colors.dart';
 
 enum SortOption {
   palingMendesak('Paling Mendesak'),
@@ -10,11 +11,13 @@ enum SortOption {
 }
 
 class SortScreen extends StatefulWidget {
+  final String title;
   final SortOption initialSort;
   final ValueChanged<SortOption>? onSortChanged;
 
   const SortScreen({
     super.key,
+    this.title = 'Filter',
     this.initialSort = SortOption.palingMendesak,
     this.onSortChanged,
   });
@@ -45,15 +48,15 @@ class _SortScreenState extends State<SortScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5B33A7),
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
           onPressed: () => Navigator.of(context).pop(_selectedOption),
         ),
-        title: const Text(
-          'Urutkan',
-          style: TextStyle(
+        title: Text(
+          widget.title,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -94,7 +97,7 @@ class _SortScreenState extends State<SortScreen> {
             if (isSelected)
               const Icon(
                 Icons.check_rounded,
-                color: Color(0xFF5B33A7),
+                color: AppColors.primary,
                 size: 22,
               ),
           ],

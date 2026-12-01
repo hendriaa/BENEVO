@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/colors.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -10,6 +11,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   final List<String> _recentSearches = [
     'Pengobatan Balita',
@@ -22,6 +24,44 @@ class _SearchScreenState extends State<SearchScreen> {
     'Palestina',
     'Yatim',
     'Petani',
+  ];
+
+  final List<Map<String, String>> _searchableCampaigns = const [
+    {
+      'image': 'assets/images/campaigns/s5_petani.png',
+      'title': 'Dukung Petani Perempuan Indonesia Berdaya',
+      'tags': 'petani perempuan usaha',
+    },
+    {
+      'image': 'assets/images/campaigns/s5_pendidikan.png',
+      'title': 'Bantu Akses Pendidikan Anak di NTT',
+      'tags': 'pendidikan anak ntt sekolah',
+    },
+    {
+      'image': 'assets/images/campaigns/s5_palestina.png',
+      'title': 'Sembako Selamatkan Saudara kita di Palestina',
+      'tags': 'palestina sembako pangan',
+    },
+    {
+      'image': 'assets/images/campaigns/c2_bayi.png',
+      'title': 'Pengobatan Bayi Stunting & Balita Sakit',
+      'tags': 'balita bayi pengobatan stunting medis',
+    },
+    {
+      'image': 'assets/images/campaigns/s2_ntt.png',
+      'title': 'DARURAT!!! WARGA NTT BUTUH PERTOLONGAN',
+      'tags': 'darurat gempa ntt bencana',
+    },
+    {
+      'image': 'assets/images/campaigns/c1_jalan.png',
+      'title': 'Pengecoran Infrastruktur Jalan Desa Purukan',
+      'tags': 'infrastruktur jalan desa',
+    },
+    {
+      'image': 'assets/images/campaigns/c3_panti.png',
+      'title': 'Sedekah untuk Kebutuhan Panti Asuhan & Anak Yatim',
+      'tags': 'yatim panti asuhan sedekah',
+    },
   ];
 
   @override
@@ -42,12 +82,33 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  void _applyQuery(String value, {bool saveHistory = false}) {
+    final trimmed = value.trim();
+    setState(() {
+      _query = trimmed;
+      if (saveHistory && trimmed.isNotEmpty) {
+        _recentSearches.remove(trimmed);
+        _recentSearches.insert(0, trimmed);
+      }
+    });
+  }
+
+  List<Map<String, String>> get _searchResults {
+    final q = _query.toLowerCase();
+    return _searchableCampaigns.where((c) {
+      return c['title']!.toLowerCase().contains(q) ||
+          c['tags']!.toLowerCase().contains(q);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final results = _query.isEmpty ? const <Map<String, String>>[] : _searchResults;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF5B33A7),
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
@@ -64,23 +125,39 @@ class _SearchScreenState extends State<SearchScreen> {
           child: TextField(
             controller: _searchController,
             autofocus: false,
-            decoration: const InputDecoration(
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => _applyQuery(value),
+            onSubmitted: (value) => _applyQuery(value, saveHistory: true),
+            decoration: InputDecoration(
               hintText: 'cari yang ingin kamu bantu',
-              hintStyle: TextStyle(
+              hintStyle: const TextStyle(
                 fontSize: 13,
                 color: Color(0xFF9E98A8),
               ),
-              prefixIcon: Icon(
+              prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: Color(0xFF9E98A8),
                 size: 20,
               ),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: Color(0xFF9E98A8),
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        _applyQuery('');
+                      },
+                    )
+                  : null,
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 9),
+              contentPadding: const EdgeInsets.symmetric(vertical: 9),
             ),
             style: const TextStyle(
               fontSize: 13.5,
-              color: Color(0xFF2C2438),
+              color: AppColors.textPrimary,
             ),
           ),
         ),
@@ -88,9 +165,48 @@ class _SearchScreenState extends State<SearchScreen> {
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          child: _query.isNotEmpty
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hasil Pencarian "$_query"',
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (results.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(
+                            'Kampanye tidak ditemukan. Coba kata kunci lain.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      ...results.map(
+                        (c) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _buildRecommendationItem(
+                            imagePath: c['image']!,
+                            title: c['title']!,
+                            onTap: () => _openCampaign(c['title']!),
+                          ),
+                        ),
+                      ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               // 1. RIWAYAT PENCARIAN
               const Text(
                 'Riwayat Pencarian',
@@ -121,7 +237,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFFE53935),
+                          color: AppColors.primary,
                         ),
                       ),
                     ),
@@ -151,6 +267,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             child: GestureDetector(
                               onTap: () {
                                 _searchController.text = item;
+                                _applyQuery(item);
                               },
                               child: Text(
                                 item,
@@ -246,6 +363,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   return GestureDetector(
                     onTap: () {
                       _searchController.text = chip;
+                      _applyQuery(chip, saveHistory: true);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -254,9 +372,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: const Color(0xFFD6CDE6),
+                          color: const Color(0xFFD6D2DE),
                           width: 1,
                         ),
                       ),
@@ -376,13 +494,13 @@ class _SearchScreenState extends State<SearchScreen> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF5B33A7),
+                          color: AppColors.primary,
                         ),
                       ),
                       SizedBox(width: 3),
                       Icon(
                         Icons.verified_rounded,
-                        color: Color(0xFF5B33A7),
+                        color: AppColors.primary,
                         size: 13,
                       ),
                     ],
