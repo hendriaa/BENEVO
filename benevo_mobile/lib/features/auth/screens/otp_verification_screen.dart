@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 import '../widgets/benevo_logo.dart';
 import 'reset_password_screen.dart';
 
@@ -74,7 +75,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
   }
 
-  void _handleVerifyOtp() {
+  Future<void> _handleVerifyOtp() async {
     final otp = _enteredOtp;
     if (otp.length < _otpLength) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -90,27 +91,44 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 1200), () {
+    try {
+      await AuthService.instance.verifyOtp(
+        identifier: widget.destination,
+        otp: otp,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Verifikasi OTP berhasil!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ResetPasswordScreen(
+            identifier: widget.destination,
+            otp: otp,
+          ),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Verifikasi OTP berhasil!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const ResetPasswordScreen(),
-          ),
-        );
       }
-    });
+    }
   }
 
   @override

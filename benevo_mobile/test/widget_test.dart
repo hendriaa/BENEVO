@@ -1,10 +1,44 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:benevo_mobile/core/services/auth_service.dart';
 import 'package:benevo_mobile/main.dart';
 import 'package:benevo_mobile/features/home/widgets/benevo_bottom_nav_bar.dart';
 
 void main() {
+  tearDown(() {
+    AuthService.instance.clearSession();
+    AuthService.instance.resetClient();
+  });
+
   testWidgets('Complete Journey: Register -> Login -> Home Dashboard -> Donation Tab', (WidgetTester tester) async {
+    AuthService.instance.setClient(
+      MockClient((request) async {
+        expect(request.url.path, endsWith('/api/login'));
+        return http.Response(
+          jsonEncode({
+            'message': 'Login berhasil.',
+            'data': {
+              'token': 'test-sanctum-token',
+              'token_type': 'Bearer',
+              'user': {
+                'user_id': 3,
+                'name': 'Hanzel',
+                'email': 'hanzel@benevo.id',
+                'phone': '081234567890',
+                'role': 'donatur',
+                'is_active': true,
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(const BenevoApp());
 
     // 0. Wait for Splash Screen loading to complete and transition to Register Screen
@@ -33,7 +67,6 @@ void main() {
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1200));
     await tester.pumpAndSettle();
 
     // 5. Verify Home Dashboard Screen elements

@@ -29,5 +29,16 @@ class UserSeeder extends Seeder
                 'is_active' => 1,
             ]
         );
+
+        DB::table('users')->updateOrInsert(
+            ['email' => 'donatur@benevo.org'],
+            [
+                'name' => 'Hanzel Canary',
+                'phone' => '081234567890',
+                'password_hash' => Hash::make('password123'),
+                'role' => 'donatur',
+                'is_active' => 1,
+            ]
+        );
     }
 }
