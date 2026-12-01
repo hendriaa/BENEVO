@@ -1,39 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:benevo_mobile/main.dart';
+import 'package:benevo_mobile/features/home/widgets/benevo_bottom_nav_bar.dart';
 
 void main() {
-  testWidgets('App starts on Register screen and seamlessly navigates to Login and back', (WidgetTester tester) async {
+  testWidgets('Complete Journey: Register -> Login -> Home Dashboard -> Donation Tab', (WidgetTester tester) async {
     await tester.pumpWidget(const BenevoApp());
+
+    // 0. Wait for Splash Screen loading to complete and transition to Register Screen
+    await tester.pump(const Duration(milliseconds: 4500));
+    await tester.pumpAndSettle();
 
     // 1. App starts on Register screen
     expect(find.text('Mulai Salurkan Kebaikan'), findsOneWidget);
-    expect(find.text('Daftar'), findsOneWidget);
 
-    // 2. Tap "Masuk Sekarang" to navigate to Login screen
-    final loginFinder = find.byKey(const ValueKey('login_link'));
-    expect(loginFinder, findsOneWidget);
-    await tester.ensureVisible(loginFinder);
+    // 2. Navigate to Login screen
+    final loginLink = find.byKey(const ValueKey('login_link'));
+    expect(loginLink, findsOneWidget);
+    await tester.ensureVisible(loginLink);
     await tester.pumpAndSettle();
-    await tester.tap(loginFinder);
+    await tester.tap(loginLink);
     await tester.pumpAndSettle();
 
-    // 3. Verify Login screen is displayed
+    // 3. Verify Login screen
     expect(find.text('Selamat Datang Kembali'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
-    expect(find.text('Lanjutkan sebagai anonim'), findsOneWidget);
-    expect(find.textContaining('Google'), findsOneWidget);
-    expect(find.textContaining('Apple ID'), findsOneWidget);
 
-    // 4. Tap "Daftar Sekarang" on Login screen to navigate back to Register screen
-    final registerFinder = find.byKey(const ValueKey('register_link'));
-    expect(registerFinder, findsOneWidget);
-    await tester.ensureVisible(registerFinder);
-    await tester.pumpAndSettle();
-    await tester.tap(registerFinder);
+    // 4. Test Login -> Dashboard (Home Tab 0)
+    final loginFields = find.byType(TextFormField);
+    await tester.enterText(loginFields.at(0), 'hanzel@benevo.id');
+    await tester.enterText(loginFields.at(1), 'password123');
     await tester.pumpAndSettle();
 
-    // 5. Verify back on Register screen
-    expect(find.text('Mulai Salurkan Kebaikan'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pumpAndSettle();
+
+    // 5. Verify Home Dashboard Screen elements
+    expect(find.text('Halo, Hanzel'), findsOneWidget);
+    expect(find.text('RP 5.600.000'), findsOneWidget);
+    expect(find.text('26 kampanye'), findsOneWidget);
+    expect(find.text('Terbantu'), findsOneWidget);
+    expect(find.text('cari kampanye...'), findsOneWidget);
+    expect(find.text('25.000'), findsOneWidget);
+
+    // 6. Switch to Donation Tab (Tab 1 - Hand icon next to home)
+    final donationNavIcon = find.byType(BenevoDonationIcon);
+    expect(donationNavIcon, findsOneWidget);
+    await tester.tap(donationNavIcon);
+    await tester.pumpAndSettle();
+
+    // 7. Verify Donation Catalog Screen elements
+    expect(find.text('Berdonasi untuk membantu sesama'), findsOneWidget);
+    expect(find.text('Pilihan Benevo'), findsOneWidget);
+    expect(find.text('Penggalangan Dana Lainnya'), findsOneWidget);
+    expect(find.text('Bencana Alam'), findsWidgets);
+    expect(find.text('Balita & Anak Sakit'), findsWidgets);
   });
 }
