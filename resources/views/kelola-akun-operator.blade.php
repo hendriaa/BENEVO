@@ -1,13 +1,9 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Benevo CMS Platform - Kelola Akun Operator</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
+@extends('layouts.app')
+
+@section('title', 'Kelola Akun Operator')
+
+@push('styles')
+<style>
         :root { --bg-page: #f2ecfa; --bg-sidebar: #ffffff; --bg-card: #ffffff; --brand-purple: #855cb8; --brand-purple-heading: #2d174e; --brand-text-dark: #1f1b26; --brand-text-muted: #6e727e; --brand-border: #e9e2f5; --brand-success: #4ade80; --brand-success-bg: #dcfce7; --brand-success-text: #15803d; --brand-danger: #f87171; --brand-danger-bg: #fee2e2; --brand-danger-text: #991b1b; --input-bg: #ffffff; --input-border: #d8c9f0; --table-header-bg: #c7b3e8; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-page); color: var(--brand-text-dark); min-height: 100vh; display: flex; -webkit-font-smoothing: antialiased; }
@@ -283,6 +279,16 @@
         .session-badge.offline { color: var(--brand-text-muted); }
         .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
         .status-badge.aktif { background-color: var(--brand-success-bg); color: var(--brand-success-text); }
+        /* Status warning sebelum ditangguhkan (kuning) */
+        .status-badge.warning-tangguhkan {
+            background-color: #f6df9b;
+            color: #c07a16;
+            cursor: pointer;
+        }
+        .status-badge.warning-tangguhkan:hover {
+            background-color: #f0d075;
+            box-shadow: 0 2px 6px rgba(192, 122, 22, 0.25);
+        }
         .status-badge.ditangguhkan { background-color: var(--brand-danger-bg); color: var(--brand-danger-text); }
         .status-badge svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .table-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f0e8fc; }
@@ -478,142 +484,10 @@
             border-radius: 4px;
         }
     </style>
-</head>
-<body>
-    <div class="app-wrapper">
-        <aside class="sidebar">
-            <a href="{{ route('dashboard') }}" class="sidebar-brand">
-                <div class="brand-logo-badge">
-            <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo">
-        </div>
-                <div class="brand-text-block">
-                    <div class="brand-wordmark-wrap">
-                        <span class="brand-wordmark brand-gradient">Benevo</span>
-                        <span class="brand-yellow-dot"></span>
-                    </div>
-                    <div class="brand-platform-sub">CMS PLATFORM</div>
-                </div>
-            </a>
+@endpush
 
-            <div class="mode-banner">
-                <div class="mode-left">
-                    <div class="mode-dot"></div>
-                    <div>
-                        <div class="mode-title">Modus Operasi</div>
-                        <div class="mode-sub">Admin</div>
-                    </div>
-                </div>
-                <span class="mode-badge">Aktif</span>
-            </div>
-
-            <div class="nav-section">
-                <div class="nav-section-title">Menu Utama</div>
-                <ul class="nav-list">
-                    <li>
-                        <a href="{{ route('dashboard') }}" class="nav-link">
-                            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-                            Dashboard
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('rekapitulasi-dana') }}" class="nav-link">
-                            <svg viewBox="0 0 24 24"><path d="M20 6H9L12 2L4 6H2L7 11L2 16H4L9 12L12 16H14L19 11L14 6H20Z"/></svg>
-                            Rekapitulasi Dana
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('manajemen-kampanye') }}" class="nav-link">
-                            <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3 6 6h4a2 2 0 0 1 2 2Z"/></svg>
-                            Manajemen Kampanye
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('donatur') }}" class="nav-link">
-                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            Donatur
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="nav-section">
-                <div class="nav-section-title">Admin</div>
-                <ul class="nav-list">
-                    <li>
-                        <a href="{{ route('kelola-akun-operator') }}" class="nav-link active">
-                            <svg viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-7m-7 0h-3m17 0h-2m-11-4H9m17 0h-2m-9-5V9m-1 5h.01M15 17h.01M12 12h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-                            Kelola Akun Operator
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-        <!-- Sidebar Bottom: Logout Button -->
-        <div class="sidebar-footer">
-            <button type="button" class="logout-btn" onclick="openLogoutModal()" aria-label="Log out">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <polyline points="16 17 21 12 16 7"/>
-                    <line x1="21" y1="12" x2="9" y2="12"/>
-                </svg>
-                <span>Log out</span>
-            </button>
-        </div>
-    </aside>
-        <div class="main-content">
-                        <!-- Top Navbar -->
-            <header class="topbar">
-                <!-- Search bar -->
-                <div class="search-container">
-                    <span class="search-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"/>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                        </svg>
-                    </span>
-                    <input type="text" class="search-input" placeholder="Cari Apapun...">
-                </div>
-
-                <!-- Right Actions -->
-                <div class="topbar-right">
-                    <!-- Date Filter Dropdown -->
-                    <button class="date-picker-btn" type="button">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        <span>30 Hari Terakhir</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px; height:12px; margin-left:2px;">
-                            <polyline points="6 9 12 15 18 9"/>
-                        </svg>
-                    </button>
-
-                    <!-- Notifications -->
-                    <button class="icon-action-btn" type="button" aria-label="Notifikasi">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        <span class="notif-badge-dot"></span>
-                    </button>
-
-                    <!-- Help -->
-                    <button class="help-action-btn" type="button" aria-label="Bantuan">?</button>
-
-                    <!-- Profile -->
-                    <div class="profile-pill">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar Harry Vaughan" class="profile-avatar">
-                        <div class="profile-info">
-                            <span class="profile-name">Harry Vaughan</span>
-                            <span class="profile-role">Admin</span>
-                        </div>
-                    </div>
-                </div>
-            </header>
-            <div class="page-content">
-                <div class="page-header">
+@section('content')
+<div class="page-header">
                     <h1 class="page-title">Manajemen Akun Operator</h1>
                 </div>
 
@@ -626,8 +500,8 @@
                         <div class="stat-card-label">Ditangguhkan</div>
                         <div class="stat-card-value">1</div>
                     </div>
-                    <a href="{{ route('operator-refund') }}" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
-                        <span class="refund-card-notif-dot"></span>
+                    <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
+                        <span class="refund-card-notif-dot" id="refundNotifDot" style="display: none;"></span>
                         <div class="stat-card-label">Refund</div>
                         <div class="stat-card-value">5</div>
                     </a>
@@ -708,8 +582,8 @@
                                         30 hari lalu
                                     </div>
                                 </td>
-                                <td><a href="{{ route('operator-refund') }}" style="color: #ea4335; font-weight: 700; text-decoration: none;">Refund</a></td>
-                                <td><a href="{{ route('tangguhkan-operator') }}" class="status-badge ditangguhkan" style="text-decoration: none;">Ditangguhkan</a></td>
+                                <td>5</td>
+                                <td><a href="{{ route('tangguhkan-operator') }}" class="status-badge warning-tangguhkan" style="text-decoration: none;">Tangguhkan</a></td>
                             </tr>
                         </tbody>
                     </table>
@@ -746,37 +620,38 @@
                 <form action="{{ route('logout') }}" method="POST" style="display:contents;">@csrf<button type="submit" class="logout-btn-confirm">Keluar</button></form>
             </div>
         </div>
-    </div>
+@endsection
 
-    <script>
-        function openLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            if (modal) {
-                modal.classList.add('show');
-                document.body.style.overflow = 'hidden';
-            }
+@push('scripts')
+<script>
+    (function () {
+        const isSuspended = localStorage.getItem('benevo_operator_suspended') === 'true';
+        const dot = document.getElementById('refundNotifDot');
+        const refundCard = document.getElementById('refundStatCard');
+
+        if (isSuspended) {
+            if (dot) dot.style.display = 'block';
+
+            document.querySelectorAll('.data-table tbody tr').forEach(row => {
+                const idCell = row.querySelector('.operator-id');
+                if (idCell && idCell.textContent.trim() === 'OP025') {
+                    const cells = row.querySelectorAll('td');
+                    if (cells.length >= 6) {
+                        cells[4].innerHTML = '<a href="{{ route('operator-refund') }}" style="color: #ea4335; font-weight: 700; text-decoration: none;">Refund</a>';
+                        cells[5].innerHTML = '<a href="{{ route('tangguhkan-operator') }}" class="status-badge ditangguhkan" style="text-decoration: none;">Ditangguhkan</a>';
+                    }
+                }
+            });
+
+            // Temporary: reset jika halaman di-refresh
+            localStorage.removeItem('benevo_operator_suspended');
         }
 
-        function closeLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            if (modal) {
-                modal.classList.remove('show');
-                document.body.style.overflow = '';
-            }
+        if (refundCard && dot) {
+            refundCard.addEventListener('click', function () {
+                dot.style.display = 'none';
+            });
         }
-
-        document.addEventListener('click', function(e) {
-            const modal = document.getElementById('logoutModal');
-            if (e.target === modal) {
-                closeLogoutModal();
-            }
-        });
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeLogoutModal();
-            }
-        });
-    </script>
-</body>
-</html>
+    })();
+</script>
+@endpush

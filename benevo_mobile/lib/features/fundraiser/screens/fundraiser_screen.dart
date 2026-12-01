@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/constants/colors.dart';
 import 'fundraiser_category_screen.dart';
 
@@ -29,30 +30,31 @@ class _FundraiserScreenState extends State<FundraiserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Top App Bar & Hero Header
-            _buildHeroHeader(context),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. Top App Bar & Hero Header
+              _buildHeroHeader(context),
 
-            // 2. Section "Cara Galang dana di Benevo"
-            _buildCaraGalangDanaSection(),
+              // 2. Section "Cara Galang dana di Benevo"
+              _buildCaraGalangDanaSection(),
 
-            const SizedBox(height: 18),
+              const SizedBox(height: 12),
 
-            // 3. Section "Tips Galang dana"
-            _buildTipsSection(),
+              // 3. Section "Tips Galang dana"
+              _buildTipsSection(),
 
-            const SizedBox(height: 22),
+              const SizedBox(height: 24),
 
-            // 4. Section CTA "Sudah tahu tata caranya, kan?"
-            _buildCtaSection(),
-
-            const SizedBox(height: 24),
-          ],
+              // 4. Section CTA "Sudah tahu tata caranya, kan?" (full-width purple band)
+              _buildCtaSection(),
+            ],
+          ),
         ),
       ),
     );
@@ -221,11 +223,11 @@ class _FundraiserScreenState extends State<FundraiserScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF673AB7),
                   foregroundColor: Colors.white,
-                  elevation: 4,
-                  shadowColor: const Color(0xFF673AB7).withValues(alpha: 0.38),
-                  padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 13),
+                  elevation: 3,
+                  shadowColor: const Color(0xFF673AB7).withValues(alpha: 0.35),
+                  padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 13),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: const Text(
@@ -340,56 +342,52 @@ class _FundraiserScreenState extends State<FundraiserScreen> {
 
           const SizedBox(width: 12),
 
-          // Card content
+          // Card content (icon stacked above title & description as in reference)
           Expanded(
             child: Container(
               margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: const Color(0xFFF0EBF8),
                   width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF321E54).withValues(alpha: 0.05),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFF321E54).withValues(alpha: 0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Illustrated Vector Icon
                   icon,
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 10),
 
-                  // Text Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF261943),
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          description,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF6B5E82),
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+                  // Title
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF261943),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Description
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF6B5E82),
+                      height: 1.35,
                     ),
                   ),
                 ],
@@ -461,16 +459,16 @@ class _FundraiserScreenState extends State<FundraiserScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: const Color(0xFFF0EBF8),
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF321E54).withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF321E54).withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -508,78 +506,68 @@ class _FundraiserScreenState extends State<FundraiserScreen> {
     );
   }
 
-  /// 4. Section CTA "Sudah tahu tata caranya, kan?"
+  /// 4. Section CTA "Sudah tahu tata caranya, kan?" (full-width closing band)
   Widget _buildCtaSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF6743A9),
-              Color(0xFF512F94),
-            ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 96),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF5D3A9E),
+            Color(0xFF4C2C8C),
+          ],
+        ),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Sudah tahu tata caranya, kan?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.28),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+          const SizedBox(height: 8),
+          Text(
+            'Yuk, buat galang dana kamu dan salurkan bantuan dari donasi kamu sebanyak mungkin!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.90),
+              height: 1.35,
             ),
-          ],
-        ),
-        child: Column(
-          children: [
-            const Text(
-              'Sudah tahu tata caranya, kan?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Yuk, buat galang dana kamu dan salurkan bantuan dari donasi kamu sebanyak mungkin!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Colors.white.withValues(alpha: 0.90),
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _onStartFundraiser,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                  elevation: 2,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _onStartFundraiser,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF4C2C8C),
+                elevation: 2,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'Galang Dana Sekarang',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
+              ),
+              child: const Text(
+                'Galang Dana Sekarang',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF4C2C8C),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

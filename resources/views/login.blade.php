@@ -574,7 +574,7 @@
 
                 <!-- Remember Checkbox -->
                 <label class="remember-container">
-                    <input type="checkbox" class="remember-checkbox" checked id="rememberBox">
+                    <input type="checkbox" class="remember-checkbox" id="rememberBox">
                     <span class="remember-text">Simpan Informasi Akun</span>
                 </label>
 

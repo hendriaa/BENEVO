@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Benevo CMS Platform - Pengajuan Kampanye</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="{{ asset('images/benevo-logo.png') }}">
-    <style>
+@extends('layouts.app')
+
+@section('title', 'Pengajuan Kampanye')
+
+@push('styles')
+<style>
         :root {
             --bg-page: #f2ecfa;
             --bg-sidebar: #ffffff;
@@ -665,9 +660,10 @@
         }
 
         .btn-periksa-outline:hover {
-            background-color: #f5effc;
-            border-color: #643fa3;
-            color: #4a2d82;
+            background-color: #412275;
+            border-color: #412275;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(65, 34, 117, 0.25);
         }
 
         .btn-periksa-solid {
@@ -885,150 +881,10 @@
             box-shadow: 0 8px 22px rgba(255, 64, 64, 0.45);
         }
     </style>
-</head>
-<body>
+@endpush
 
-<!-- ========== SIDEBAR ========== -->
-<aside class="sidebar">
-    <!-- Brand Logo -->
-    <a href="{{ route('dashboard') }}" class="sidebar-brand">
-        <div class="brand-logo-badge">
-            <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo">
-        </div>
-        <div class="brand-text-block">
-            <div class="brand-wordmark-wrap">
-                <span class="brand-wordmark brand-gradient">Benevo</span>
-                <span class="brand-yellow-dot"></span>
-            </div>
-            <span class="brand-platform-sub">CMS PLATFORM</span>
-        </div>
-    </a>
-
-    <!-- Modus Operasi -->
-    <div class="mode-banner">
-        <div class="mode-left">
-            <span class="mode-dot"></span>
-            <div>
-                <div class="mode-title">Modus Operasi</div>
-                <div class="mode-sub">Admin</div>
-            </div>
-        </div>
-        <span class="mode-badge">Aktif</span>
-    </div>
-
-    <!-- Menu Utama -->
-    <nav class="nav-section">
-        <div class="nav-section-title">Menu Utama</div>
-        <ul class="nav-list">
-            <li>
-                <a href="{{ route('dashboard') }}" class="nav-link">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                    Dashboard
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('rekapitulasi-dana') }}" class="nav-link">
-                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    Rekaptulasi Dana
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('manajemen-kampanye') }}" class="nav-link active">
-                    <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                    Manajemen Kampanye
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('donatur') }}" class="nav-link">
-                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    Donatur
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Admin Section -->
-    <nav class="nav-section">
-        <div class="nav-section-title">Admin</div>
-        <ul class="nav-list">
-            <li>
-                <a href="{{ route('kelola-akun-operator') }}" class="nav-link">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><circle cx="19" cy="8" r="2" fill="currentColor" stroke="none" opacity="0.5"/><path d="M22 13.5c-1-1-2.5-1.5-3-1.5" stroke-width="1.5"/></svg>
-                    Kelola Akun Operator
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Sidebar Bottom: Logout Button -->
-    <div class="sidebar-footer">
-        <button type="button" class="logout-btn" onclick="openLogoutModal()" aria-label="Log out">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            <span>Log out</span>
-        </button>
-    </div>
-</aside>
-
-<!-- ========== MAIN WRAPPER ========== -->
-<div class="main-wrapper">
-
-    <!-- Topbar -->
-    <header class="topbar">
-        <div class="search-container">
-            <span class="search-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                </svg>
-            </span>
-            <input type="text" class="search-input" placeholder="Cari Apapun...">
-        </div>
-
-        <div class="topbar-right">
-            <button class="date-picker-btn" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-                <span>30 Hari Terakhir</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;margin-left:2px;">
-                    <polyline points="6 9 12 15 18 9"/>
-                </svg>
-            </button>
-
-            <button class="icon-action-btn" type="button" aria-label="Notifikasi">
-                <span class="notif-badge-dot"></span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                </svg>
-            </button>
-
-            <button class="help-action-btn" type="button" aria-label="Bantuan">?</button>
-
-            <div class="profile-pill">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar Harry Vaughan" class="profile-avatar">
-                <div class="profile-info">
-                    <span class="profile-name">Harry Vaughan</span>
-                    <span class="profile-role">Admin</span>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="content-area">
-        <h1 class="page-title">Pengajuan Kampanye</h1>
-
-        <!-- Filter Pills -->
-        <div class="filter-pills-row">
-            <button type="button" class="pill-btn-active">Semua</button>
-            <button type="button" class="pill-dropdown-btn">
-                <span>Kategori</span>
-                <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-        </div>
+@section('content')
+<h1 class="page-title">Pengajuan Kampanye</h1>
 
         <!-- Table Card -->
         <div class="table-card">
@@ -1082,7 +938,7 @@
                         <td class="td-kategori">Bencana Alam</td>
                         <td class="td-dikirim">30/09/2026</td>
                         <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-solid">Periksa</a>
+                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
                         </td>
                     </tr>
                     <!-- Row 5 -->
@@ -1114,57 +970,35 @@
                 </div>
             </div>
         </div>
+@endsection
 
-    </main>
-</div>
-
-<!-- ================= LOGOUT MODAL POPUP ================= -->
-<div class="logout-modal-backdrop" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
-    <div class="logout-modal-card">
-        <div class="logout-modal-logo">
-            <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo" class="logout-modal-logo-img">
-            <span class="logout-modal-logo-text">Benevo</span>
-        </div>
-
-        <h2 class="logout-modal-title" id="logoutModalTitle">Apakah anda yakin untuk Keluar?</h2>
-
-        <div class="logout-modal-actions">
-            <button type="button" class="logout-btn-cancel" onclick="closeLogoutModal()">Batal</button>
-            <form action="{{ route('logout') }}" method="POST" style="display:contents;">@csrf<button type="submit" class="logout-btn-confirm">Keluar</button></form>
-    </div>
-</div>
-
+@push('scripts')
 <script>
-    function openLogoutModal() {
-        const modal = document.getElementById('logoutModal');
-        if (modal) {
-            modal.classList.add('show');
-            document.body.style.overflow = 'hidden';
-        }
-    }
+    (function () {
+        const handled = JSON.parse(localStorage.getItem('benevo_handled_submissions') || '[]');
+        const handledNames = handled.map(item => item.kampanye);
 
-    function closeLogoutModal() {
-        const modal = document.getElementById('logoutModal');
-        if (modal) {
-            modal.classList.remove('show');
-            document.body.style.overflow = '';
-        }
-    }
+        document.querySelectorAll('table tbody tr').forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 4) {
+                const pengaju = cells[0].textContent.trim();
+                const kampanye = cells[1].textContent.trim();
+                const kategori = cells[2].textContent.trim();
+                const dikirim = cells[3].textContent.trim();
 
-    document.addEventListener('click', function(e) {
-        const modal = document.getElementById('logoutModal');
-        if (e.target === modal) {
-            closeLogoutModal();
-        }
-    });
+                if (handledNames.includes(kampanye)) {
+                    row.remove();
+                    return;
+                }
 
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeLogoutModal();
-        }
-    });
+                const link = row.querySelector('a.btn-periksa-outline, a.btn-periksa-solid');
+                if (link) {
+                    const params = new URLSearchParams({ pengaju, kampanye, kategori, dikirim });
+                    link.href = link.href.split('?')[0] + '?' + params.toString();
+                }
+            }
+        });
+        localStorage.removeItem('benevo_handled_submissions');
+    })();
 </script>
-
-</body>
-</html>
-
+@endpush

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import '../screens/transaction_success_screen.dart';
 import '../screens/transaction_failed_screen.dart';
 import '../../donation/screens/payment_screen.dart';
+import '../../refund/screens/refund_detail_screen.dart';
 
 enum DonationStatusType {
   success,
   pending,
   failed,
+  refund,
 }
 
 class DonationStatusItem {
@@ -74,10 +76,21 @@ class StatusTabView extends StatelessWidget {
       statusText: 'Transaksi Donasi Gagal',
       type: DonationStatusType.failed,
       totalDonation: 'Rp100.000',
-      method: 'GoPay',
+      method: 'BCA Virtual Account',
       recipient: 'Patungan Untuk Hutan',
       actionLabel: 'Ulang Transaksi',
       transactionId: '#BNV-20260921-334456-EXPIRED',
+      campaignCategory: 'Bencana Alam',
+      campaignImage: 'assets/images/campaigns/s2_karhutla.png',
+    ),
+    DonationStatusItem(
+      statusText: 'Refund Donasi Berhasil',
+      type: DonationStatusType.refund,
+      totalDonation: 'Rp 100.000',
+      method: 'Celengan Benevo',
+      recipient: 'Darurat Karhutla Kalimantan',
+      actionLabel: 'Detail Refund',
+      transactionId: '#BNV-20261028-REFUND1',
       campaignCategory: 'Bencana Alam',
       campaignImage: 'assets/images/campaigns/s2_karhutla.png',
     ),
@@ -87,116 +100,164 @@ class StatusTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+      padding: const EdgeInsets.only(bottom: 96),
       itemCount: items.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final Color statusColor;
+      separatorBuilder: (_, _) => const Divider(
+        height: 1,
+        thickness: 1,
+        color: Color(0xFFE8E4F0),
+      ),
+      itemBuilder: (context, index) => StatusItemRow(item: items[index]),
+    );
+  }
+}
 
-        switch (item.type) {
-          case DonationStatusType.success:
-            statusColor = const Color(0xFF16A34A);
-            break;
-          case DonationStatusType.pending:
-            statusColor = const Color(0xFFD97706);
-            break;
-          case DonationStatusType.failed:
-            statusColor = const Color(0xFFDC2626);
-            break;
-        }
+class StatusItemRow extends StatelessWidget {
+  final DonationStatusItem item;
 
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFEBE6F3)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+  const StatusItemRow({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color statusColor;
+    final Color buttonColor;
+
+    switch (item.type) {
+      case DonationStatusType.success:
+        statusColor = const Color(0xFF4CAF50);
+        buttonColor = const Color(0xFF53388A);
+        break;
+      case DonationStatusType.pending:
+        statusColor = const Color(0xFFEAB308);
+        buttonColor = const Color(0xFF7B61B8);
+        break;
+      case DonationStatusType.failed:
+        statusColor = const Color(0xFFEF4444);
+        buttonColor = const Color(0xFF6B539F);
+        break;
+      case DonationStatusType.refund:
+        statusColor = const Color(0xFF53388A);
+        buttonColor = const Color(0xFF53388A);
+        break;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row with status title followed by colored dot
+          Row(
+            children: [
+              Text(
+                item.statusText,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1F1A28),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: statusColor,
+                ),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header row with status dot and status title
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: statusColor,
-                    ),
+          const SizedBox(height: 8),
+
+          _buildInfoRow('Total Donasi', item.totalDonation),
+          const SizedBox(height: 4),
+          _buildInfoRow('Metode Pembayaran', item.method),
+          const SizedBox(height: 4),
+          _buildInfoRow('Penerima Kampanye', item.recipient),
+          const SizedBox(height: 6),
+
+          if (item.type == DonationStatusType.failed)
+            SizedBox(
+              height: 27,
+              child: ElevatedButton(
+                onPressed: () => _handleAction(context, item),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: buttonColor,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    item.statusText,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
-                    ),
+                ),
+                child: Text(
+                  item.actionLabel,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 12),
-
-              // Detail lines
-              _buildInfoRow('Total Donasi', item.totalDonation, isBold: true),
-              const SizedBox(height: 6),
-              _buildInfoRow('Metode', item.method),
-              const SizedBox(height: 6),
-              _buildInfoRow('Penerima', item.recipient),
-              const SizedBox(height: 14),
-
-              // Action button row
-              Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  height: 32,
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 124,
+                  child: Text(
+                    'Rincian Transaksi',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF757185),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const Text(
+                  ': ',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF757185),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(
+                  height: 26,
                   child: ElevatedButton(
                     onPressed: () => _handleAction(context, item),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF58329E),
+                      backgroundColor: buttonColor,
+                      foregroundColor: Colors.white,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 0,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(5),
                       ),
                     ),
                     child: Text(
                       item.actionLabel,
                       style: const TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _buildInfoRow(String label, String value, {bool isBold = false}) {
+  Widget _buildInfoRow(String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 85,
+          width: 124,
           child: Text(
             label,
             style: const TextStyle(
@@ -217,10 +278,10 @@ class StatusTabView extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 11.5,
-              fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-              color: const Color(0xFF26183F),
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF26183F),
             ),
           ),
         ),
@@ -258,6 +319,16 @@ class StatusTabView extends StatelessWidget {
             donorName: 'Hanzel Canary',
             donationAmount: item.totalDonation,
             failureReason: 'Transaksi Dibatalkan Oleh Sistem Bank',
+          ),
+        ),
+      );
+    } else if (item.type == DonationStatusType.refund) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => RefundDetailScreen(
+            campaignName: item.recipient,
+            donationAmount: item.totalDonation,
+            refundAmount: '+ ${item.totalDonation}',
           ),
         ),
       );

@@ -102,24 +102,24 @@ class _BenevoBottomNavBarState extends State<BenevoBottomNavBar>
               final activeCenterX = (itemWidth * _animPosition.value) + (itemWidth / 2);
 
               return Positioned(
-                left: activeCenterX - 25.0,
+                left: activeCenterX - 26.0,
                 top: 2.0,
                 child: IgnorePointer(
                   child: Container(
-                    width: 50.0,
-                    height: 50.0,
+                    width: 52.0,
+                    height: 52.0,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2CEF8),
+                      color: const Color(0xFFE3D8F6),
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: Colors.white,
-                        width: 3.0,
+                        width: 3.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.18),
-                          blurRadius: 8.0,
-                          offset: const Offset(0, 3.0),
+                          color: AppColors.primary.withValues(alpha: 0.20),
+                          blurRadius: 10.0,
+                          offset: const Offset(0, 2.0),
                         ),
                       ],
                     ),
@@ -311,38 +311,51 @@ class _HomeHeartPainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
-    // Chimney on right slope of roof
+    // 1. Overhanging roof with rounded eaves and chimney on right slope
+    final roofPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.095
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+
+    final roofPath = Path()
+      ..moveTo(w * 0.09, h * 0.46)
+      ..lineTo(w * 0.50, h * 0.16)
+      ..lineTo(w * 0.91, h * 0.46);
+    canvas.drawPath(roofPath, roofPaint);
+
+    // Chimney on right slope
     final chimneyPath = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.67, h * 0.13, w * 0.11, h * 0.22),
-          const Radius.circular(1.5),
+          Rect.fromLTWH(w * 0.69, h * 0.14, w * 0.10, h * 0.19),
+          const Radius.circular(1.2),
         ),
       );
+    canvas.drawPath(chimneyPath, paint);
 
-    // Roof & house main structure
-    final housePath = Path();
-    housePath.moveTo(w * 0.50, h * 0.14); // peak
-    housePath.lineTo(w * 0.90, h * 0.44); // right eave tip
-    housePath.lineTo(w * 0.81, h * 0.44); // right eave inset
-    housePath.lineTo(w * 0.81, h * 0.86); // right wall bottom
-    housePath.lineTo(w * 0.19, h * 0.86); // left wall bottom
-    housePath.lineTo(w * 0.19, h * 0.44); // left eave inset
-    housePath.lineTo(w * 0.10, h * 0.44); // left eave tip
-    housePath.close();
+    // 2. House body separated by a thin crisp gap below the roof
+    final bodyPath = Path()
+      ..moveTo(w * 0.50, h * 0.25)
+      ..lineTo(w * 0.80, h * 0.47)
+      ..lineTo(w * 0.80, h * 0.85)
+      ..lineTo(w * 0.20, h * 0.85)
+      ..lineTo(w * 0.20, h * 0.47)
+      ..close();
 
-    final houseWithChimney = Path.combine(PathOperation.union, housePath, chimneyPath);
-
-    // Heart Cutout in the center of the house
+    // Heart cutout in the center of the house
     final heartPath = _buildHeartPath(
       centerX: w * 0.50,
       centerY: h * 0.64,
-      width: w * 0.30,
-      height: h * 0.28,
+      width: w * 0.33,
+      height: h * 0.30,
     );
 
-    final finalPath = Path.combine(PathOperation.difference, houseWithChimney, heartPath);
-    canvas.drawPath(finalPath, paint);
+    final houseWithHeart =
+        Path.combine(PathOperation.difference, bodyPath, heartPath);
+    canvas.drawPath(houseWithHeart, paint);
   }
 
   static Path _buildHeartPath({
@@ -471,31 +484,25 @@ class _DonationBagHandPainter extends CustomPainter {
     // 4. Hand holding the bag
     final handPath = Path();
     handPath.moveTo(w * 0.11, h * 0.64);
-    // Upper contour of thumb extending rightwards under the bag
     handPath.cubicTo(
       w * 0.18, h * 0.55,
       w * 0.34, h * 0.52,
       w * 0.60, h * 0.55,
     );
-    // Tip of thumb
     handPath.quadraticBezierTo(w * 0.69, h * 0.60, w * 0.67, h * 0.67);
-    // Thumb web / crease
     handPath.lineTo(w * 0.46, h * 0.68);
     handPath.quadraticBezierTo(w * 0.45, h * 0.72, w * 0.52, h * 0.72);
-    // Palm extending under the bag to fingertips on the right
     handPath.lineTo(w * 0.74, h * 0.72);
     handPath.cubicTo(
       w * 0.88, h * 0.66,
       w * 0.95, h * 0.56,
       w * 0.97, h * 0.58,
     );
-    // Fingertips curling down/around
     handPath.cubicTo(
       w * 0.98, h * 0.65,
       w * 0.85, h * 0.76,
       w * 0.70, h * 0.84,
     );
-    // Bottom of palm curving to wrist
     handPath.cubicTo(
       w * 0.45, h * 0.85,
       w * 0.28, h * 0.88,
@@ -504,7 +511,7 @@ class _DonationBagHandPainter extends CustomPainter {
     handPath.lineTo(w * 0.11, h * 0.64);
     handPath.close();
 
-    // 5. Sleeve cuff (diagonal band at bottom-left with parallel gap)
+    // 5. Sleeve cuff
     final cuffPath = Path();
     cuffPath.moveTo(0, h * 0.66);
     cuffPath.lineTo(w * 0.08, h * 0.68);
@@ -560,61 +567,58 @@ class _HistoryClockPainter extends CustomPainter {
 
     // Document Rounded Rectangle
     final docRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.18, h * 0.12, w * 0.48, h * 0.68),
+      Rect.fromLTWH(w * 0.16, h * 0.13, w * 0.50, h * 0.68),
       const Radius.circular(5.0),
     );
     final docPath = Path()..addRRect(docRect);
 
-    // Three horizontal cutout lines on the document
+    // Two horizontal cutout lines on the upper document
     final line1 = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.28, h * 0.26, w * 0.28, h * 0.06),
+          Rect.fromLTWH(w * 0.26, h * 0.27, w * 0.30, h * 0.065),
           const Radius.circular(2.0),
         ),
       );
     final line2 = Path()
       ..addRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.28, h * 0.38, w * 0.28, h * 0.06),
-          const Radius.circular(2.0),
-        ),
-      );
-    final line3 = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.28, h * 0.50, w * 0.18, h * 0.06),
+          Rect.fromLTWH(w * 0.26, h * 0.40, w * 0.20, h * 0.065),
           const Radius.circular(2.0),
         ),
       );
 
     var docWithLines = Path.combine(PathOperation.difference, docPath, line1);
     docWithLines = Path.combine(PathOperation.difference, docWithLines, line2);
-    docWithLines = Path.combine(PathOperation.difference, docWithLines, line3);
 
-    // Clock Circle overlapping bottom right
-    final clockCenter = Offset(w * 0.68, h * 0.66);
-    final clockRadius = w * 0.23;
+    // Clock Circle overlapping bottom right with crisp white separation ring
+    final clockCenter = Offset(w * 0.68, h * 0.65);
+    final clockRadius = w * 0.235;
+    final clockGapPath = Path()
+      ..addOval(
+        Rect.fromCircle(center: clockCenter, radius: clockRadius + w * 0.06),
+      );
+    docWithLines =
+        Path.combine(PathOperation.difference, docWithLines, clockGapPath);
+
     final clockPath = Path()
       ..addOval(Rect.fromCircle(center: clockCenter, radius: clockRadius));
 
     final combined = Path.combine(PathOperation.union, docWithLines, clockPath);
     canvas.drawPath(combined, fillPaint);
 
-    // Clock hands (contrast with background)
+    // Clock hands (12 o'clock and 3 o'clock)
     final handsPaint = Paint()
       ..color = (color == Colors.white ? AppColors.primary : Colors.white)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.075
+      ..strokeWidth = w * 0.072
       ..strokeCap = StrokeCap.round;
 
     final clockHands = Path();
-    // Hour hand pointing UP (12 o'clock)
     clockHands.moveTo(clockCenter.dx, clockCenter.dy);
-    clockHands.lineTo(clockCenter.dx, clockCenter.dy - (clockRadius * 0.58));
-    // Minute hand pointing RIGHT (3 o'clock)
+    clockHands.lineTo(clockCenter.dx, clockCenter.dy - (clockRadius * 0.54));
     clockHands.moveTo(clockCenter.dx, clockCenter.dy);
-    clockHands.lineTo(clockCenter.dx + (clockRadius * 0.58), clockCenter.dy);
+    clockHands.lineTo(clockCenter.dx + (clockRadius * 0.54), clockCenter.dy);
 
     canvas.drawPath(clockHands, handsPaint);
   }
@@ -653,82 +657,61 @@ class _HeartHandsNavPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final paint = Paint()
+    final fillPaint = Paint()
       ..color = color
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
-    // 1. Center Heart
-    final heartPath = Path();
-    final hCx = w * 0.50;
-    final hTop = h * 0.16;
-    final hW = w * 0.52;
-    final hH = h * 0.44;
+    // 1. Heart-shaped outer silhouette
+    final heartPath = _HomeHeartPainter._buildHeartPath(
+      centerX: w * 0.50,
+      centerY: h * 0.52,
+      width: w * 0.78,
+      height: h * 0.72,
+    );
 
-    heartPath.moveTo(hCx, hTop + hH * 0.30);
-    // Left lobe
-    heartPath.cubicTo(
-      hCx - hW * 0.10, hTop,
-      hCx - hW * 0.52, hTop,
-      hCx - hW * 0.52, hTop + hH * 0.42,
-    );
-    heartPath.cubicTo(
-      hCx - hW * 0.52, hTop + hH * 0.72,
-      hCx - hW * 0.15, hTop + hH * 0.88,
-      hCx, hTop + hH,
-    );
-    // Right lobe
-    heartPath.cubicTo(
-      hCx + hW * 0.15, hTop + hH * 0.88,
-      hCx + hW * 0.52, hTop + hH * 0.72,
-      hCx + hW * 0.52, hTop + hH * 0.42,
-    );
-    heartPath.cubicTo(
-      hCx + hW * 0.52, hTop,
-      hCx + hW * 0.10, hTop,
-      hCx, hTop + hH * 0.30,
-    );
-    heartPath.close();
+    // 2. Handshake finger/clasp cutouts carved cleanly using saveLayer + BlendMode.clear
+    canvas.saveLayer(Rect.fromLTWH(0, 0, w, h), Paint());
+    canvas.drawPath(heartPath, fillPaint);
 
-    // 2. Left Hand cupping the heart
-    final leftHand = Path();
-    leftHand.moveTo(w * 0.10, h * 0.80);
-    leftHand.lineTo(w * 0.22, h * 0.88);
-    leftHand.cubicTo(
-      w * 0.34, h * 0.90,
-      w * 0.44, h * 0.82,
-      w * 0.48, h * 0.74,
-    );
-    leftHand.lineTo(w * 0.42, h * 0.70);
-    leftHand.cubicTo(
-      w * 0.36, h * 0.77,
-      w * 0.26, h * 0.79,
-      w * 0.18, h * 0.75,
-    );
-    leftHand.lineTo(w * 0.10, h * 0.80);
-    leftHand.close();
+    final clearPaint = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.055
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
 
-    // 3. Right Hand cupping the heart (symmetrical)
-    final rightHand = Path();
-    rightHand.moveTo(w * 0.90, h * 0.80);
-    rightHand.lineTo(w * 0.78, h * 0.88);
-    rightHand.cubicTo(
-      w * 0.66, h * 0.90,
-      w * 0.56, h * 0.82,
-      w * 0.52, h * 0.74,
-    );
-    rightHand.lineTo(w * 0.58, h * 0.70);
-    rightHand.cubicTo(
-      w * 0.64, h * 0.77,
-      w * 0.74, h * 0.79,
-      w * 0.82, h * 0.75,
-    );
-    rightHand.lineTo(w * 0.90, h * 0.80);
-    rightHand.close();
+    // Main clasp groove: from left edge up-right, curving into the central thumb hook
+    final claspPath = Path()
+      ..moveTo(w * 0.14, h * 0.55)
+      ..lineTo(w * 0.45, h * 0.25)
+      ..lineTo(w * 0.62, h * 0.42)
+      ..cubicTo(
+        w * 0.66, h * 0.46,
+        w * 0.61, h * 0.54,
+        w * 0.54, h * 0.49,
+      )
+      ..lineTo(w * 0.42, h * 0.37);
+    canvas.drawPath(claspPath, clearPaint);
 
-    canvas.drawPath(heartPath, paint);
-    canvas.drawPath(leftHand, paint);
-    canvas.drawPath(rightHand, paint);
+    // Three parallel diagonal finger grooves on the bottom-left
+    final fingerGrooves = Path()
+      ..moveTo(w * 0.21, h * 0.64)
+      ..lineTo(w * 0.41, h * 0.44)
+      ..moveTo(w * 0.29, h * 0.72)
+      ..lineTo(w * 0.49, h * 0.52)
+      ..moveTo(w * 0.37, h * 0.80)
+      ..lineTo(w * 0.57, h * 0.60);
+    canvas.drawPath(fingerGrooves, clearPaint);
+
+    // Subtle palm separation curve on the lower-right
+    final rightPalmGroove = Path()
+      ..moveTo(w * 0.57, h * 0.60)
+      ..quadraticBezierTo(w * 0.65, h * 0.53, w * 0.64, h * 0.46);
+    canvas.drawPath(rightPalmGroove, clearPaint);
+
+    canvas.restore();
   }
 
   @override
@@ -774,20 +757,24 @@ class _ProfileCirclePainter extends CustomPainter {
     final outerCircle = Path()
       ..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.50), radius: w * 0.44));
 
+    // Inner circle so shoulders leave a clean thin circular purple rim at bottom
+    final innerCircle = Path()
+      ..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.50), radius: w * 0.39));
+
     // Head Cutout
     final headCutout = Path()
-      ..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.36), radius: w * 0.16));
+      ..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.37), radius: w * 0.145));
 
-    // Shoulders / Torso Cutout
-    final torsoCutout = Path();
-    torsoCutout.moveTo(w * 0.18, h * 0.86);
-    torsoCutout.cubicTo(
-      w * 0.22, h * 0.58,
-      w * 0.78, h * 0.58,
-      w * 0.82, h * 0.86,
-    );
-    torsoCutout.lineTo(w * 0.18, h * 0.86);
-    torsoCutout.close();
+    // Shoulders / Torso Cutout clipped cleanly inside innerCircle
+    final torsoRaw = Path()
+      ..moveTo(w * 0.14, h * 0.92)
+      ..cubicTo(
+        w * 0.18, h * 0.56,
+        w * 0.82, h * 0.56,
+        w * 0.86, h * 0.92,
+      )
+      ..close();
+    final torsoCutout = Path.combine(PathOperation.intersect, torsoRaw, innerCircle);
 
     var result = Path.combine(PathOperation.difference, outerCircle, headCutout);
     result = Path.combine(PathOperation.difference, result, torsoCutout);

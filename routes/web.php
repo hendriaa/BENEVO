@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
         Route::get('/rekapitulasi-dana', fn () => view('rekapitulasi-dana'))->name('rekapitulasi-dana');
+        Route::get('/peninjauan-pencairan-dana', fn () => view('peninjauan-pencairan-dana'))->name('peninjauan-pencairan-dana');
         Route::get('/manajemen-kampanye', fn () => view('manajemen-kampanye'))->name('manajemen-kampanye');
         Route::get('/donatur', fn () => view('donatur'))->name('donatur');
         Route::get('/kelola-akun-operator', fn () => view('kelola-akun-operator'))->name('kelola-akun-operator');
@@ -35,6 +36,15 @@ Route::middleware('auth')->group(function () {
     // ===== Halaman khusus OPERATOR =====
     Route::middleware('role:operator')->group(function () {
         Route::get('/operator/dashboard', fn () => view('operator.dashboard'))->name('operator.dashboard');
+        Route::get('/operator/manajemen-kampanye', fn () => view('operator.manajemen-kampanye'))->name('operator.manajemen-kampanye');
+        Route::get('/operator/pemasukan-dana-donasi', fn () => view('operator.pemasukan-dana-donasi'))->name('operator.pemasukan-dana-donasi');
+        Route::get('/operator/detail-kampanye', fn () => view('operator.detail-kampanye'))->name('operator.detail-kampanye');
+        Route::get('/operator/pencairan-dana', fn () => view('operator.pencairan-dana'))->name('operator.pencairan-dana');
+        Route::get('/operator/status-pencairan', fn () => view('operator.status-pencairan'))->name('operator.status-pencairan');
+        Route::get('/operator/kampanye/buat/detail', [\App\Http\Controllers\OperatorCampaignWizardController::class, 'step2'])->name('operator.kampanye.create.step2');
+        Route::post('/operator/kampanye/buat/detail', [\App\Http\Controllers\OperatorCampaignWizardController::class, 'storeStep2'])->name('operator.kampanye.store.step2');
+        Route::get('/operator/kampanye/buat/dokumen', [\App\Http\Controllers\OperatorCampaignWizardController::class, 'step3'])->name('operator.kampanye.create.step3');
+        Route::post('/operator/kampanye/buat/dokumen', [\App\Http\Controllers\OperatorCampaignWizardController::class, 'storeStep3'])->name('operator.kampanye.store.step3');
         Route::get('/operator/buat-kampanye', fn () => redirect()->route('buat-kampanye'))->name('operator.buat-kampanye');
         Route::get('/operator/catatan-pengeluaran-donasi', fn () => redirect()->route('catatan-pengeluaran-donasi'))->name('operator.catatan-pengeluaran-donasi');
         Route::get('/operator/rekapitulasi-dana', fn () => view('operator.rekapitulasi-dana'))->name('operator.rekapitulasi-dana');

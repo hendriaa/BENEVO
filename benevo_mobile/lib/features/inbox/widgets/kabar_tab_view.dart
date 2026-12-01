@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'refund_notification_row.dart';
 
 class KabarUpdateItem {
   final String type;
@@ -57,118 +58,123 @@ class KabarTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final totalCount = items.length + 1;
+
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      itemCount: items.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      padding: const EdgeInsets.only(bottom: 96),
+      itemCount: totalCount,
+      separatorBuilder: (_, _) => const Divider(
+        height: 1,
+        thickness: 1,
+        color: Color(0xFFE8E4F0),
+      ),
       itemBuilder: (context, index) {
-        final item = items[index];
-        final isPencairan = item.type == 'Pencairan Dana';
+        if (index == 0) {
+          return const RefundNotificationRow();
+        }
+        return KabarItemRow(item: items[index - 1]);
+      },
+    );
+  }
+}
 
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFEBE6F3)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
+class KabarItemRow extends StatelessWidget {
+  final KabarUpdateItem item;
+
+  const KabarItemRow({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final separatorIndex = item.info.indexOf('•');
+    final hasAmountHighlight = item.info.contains('Sebesar:');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.type,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1F1A28),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Type badge row with dot
-              Row(
+          const SizedBox(height: 3),
+          Text(
+            item.title,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF26183F),
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 5),
+          if (hasAmountHighlight && separatorIndex != -1)
+            RichText(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              text: TextSpan(
+                style: const TextStyle(fontSize: 11),
                 children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFF22C55E),
-                    ),
+                  TextSpan(
+                    text: item.info.substring(0, separatorIndex + 1),
+                    style: const TextStyle(color: Color(0xFF867E96)),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    item.type,
-                    style: TextStyle(
-                      fontSize: 11,
+                  TextSpan(
+                    text: item.info.substring(separatorIndex + 1),
+                    style: const TextStyle(
+                      color: Color(0xFF53388A),
                       fontWeight: FontWeight.w700,
-                      color: isPencairan
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFF58329E),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-
-              // Title
-              Text(
-                item.title,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF26183F),
-                  height: 1.3,
+            )
+          else
+            Text(
+              item.info,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF867E96),
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          const SizedBox(height: 9),
+          SizedBox(
+            height: 28,
+            child: ElevatedButton(
+              onPressed: () => _showUpdateDetailModal(context, item),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF53388A),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
                 ),
               ),
-              const SizedBox(height: 4),
-
-              // Info
-              Text(
-                item.info,
-                style: const TextStyle(
+              child: const Text(
+                'Lihat Selengkapnya',
+                style: TextStyle(
                   fontSize: 11,
-                  color: Color(0xFF757185),
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // Action button row
-              Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  height: 32,
-                  child: ElevatedButton(
-                    onPressed: () => _showUpdateDetailModal(context, item),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF58329E),
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 0,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    child: const Text(
-                      'Lihat Selengkapnya',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
-  void _showUpdateDetailModal(BuildContext context, KabarUpdateItem item) {
+  static void _showUpdateDetailModal(
+      BuildContext context, KabarUpdateItem item) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -252,7 +258,7 @@ class KabarTabView extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF58329E),
+                    backgroundColor: const Color(0xFF53388A),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(22),
