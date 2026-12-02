@@ -28,6 +28,7 @@ class ApiCampaignItem {
   final String title;
   final String? coverImageUrl;
   final int? categoryId;
+  final String? categoryName;
   final String? penggalang;
   final int targetAmount;
   final int danaTerkumpul;
@@ -40,6 +41,7 @@ class ApiCampaignItem {
     required this.title,
     this.coverImageUrl,
     this.categoryId,
+    this.categoryName,
     this.penggalang,
     required this.targetAmount,
     required this.danaTerkumpul,
@@ -54,12 +56,39 @@ class ApiCampaignItem {
       title: (json['title'] as String?) ?? '',
       coverImageUrl: json['cover_image_url'] as String?,
       categoryId: (json['category_id'] as num?)?.toInt(),
+      categoryName: json['category_name'] as String?,
       penggalang: json['penggalang'] as String?,
       targetAmount: (json['target_amount'] as num?)?.toInt() ?? 0,
       danaTerkumpul: (json['dana_terkumpul'] as num?)?.toInt() ?? 0,
       persentase: (json['persentase'] as num?)?.toInt() ?? 0,
       jumlahDonatur: (json['jumlah_donatur'] as num?)?.toInt() ?? 0,
       sisaHari: (json['sisa_hari'] as num?)?.toInt(),
+    );
+  }
+}
+
+class ApiPayoutItem {
+  final int payoutId;
+  final String recipientName;
+  final int amount;
+  final String? description;
+  final String? paidAt;
+
+  const ApiPayoutItem({
+    required this.payoutId,
+    required this.recipientName,
+    required this.amount,
+    this.description,
+    this.paidAt,
+  });
+
+  factory ApiPayoutItem.fromJson(Map<String, dynamic> json) {
+    return ApiPayoutItem(
+      payoutId: (json['payout_id'] as num?)?.toInt() ?? 0,
+      recipientName: (json['recipient_name'] as String?) ?? '',
+      amount: (json['amount'] as num?)?.toInt() ?? 0,
+      description: json['description'] as String?,
+      paidAt: json['paid_at'] as String?,
     );
   }
 }
@@ -210,5 +239,23 @@ class CampaignService {
       throw Exception('Format detail kampanye tidak valid');
     }
     return ApiCampaignDetail.fromJson(data);
+  }
+
+  Future<List<ApiPayoutItem>> getPenggunaanDana(int campaignId) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/campaigns/$campaignId/penggunaan-dana');
+    final response = await _client
+        .get(uri, headers: const {'Accept': 'application/json'})
+        .timeout(const Duration(seconds: 12));
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal memuat rincian penggunaan dana (${response.statusCode})');
+    }
+
+    final decoded = jsonDecode(response.body);
+    final list = (decoded is Map<String, dynamic> ? decoded['data'] : null) as List<dynamic>? ?? [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(ApiPayoutItem.fromJson)
+        .toList();
   }
 }

@@ -25,6 +25,7 @@ class CampaignDetailScreen extends StatefulWidget {
 class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
   bool _isFavorite = false;
   late CampaignModel _campaign;
+  List<ApiPayoutItem> _payoutItems = const [];
 
   @override
   void initState() {
@@ -46,8 +47,13 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
   Future<void> _loadDetailFromApi(int campaignId) async {
     try {
       final detail = await CampaignService.instance.getCampaignDetail(campaignId);
+      List<ApiPayoutItem> payouts = const [];
+      try {
+        payouts = await CampaignService.instance.getPenggunaanDana(campaignId);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
+        _payoutItems = payouts;
         _campaign = CampaignModel(
           id: detail.campaignId.toString(),
           title: detail.title,
@@ -100,6 +106,95 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
         content: Text(message),
         backgroundColor: AppColors.primary,
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showPenggunaanDanaSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Rincian Penggunaan Dana',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_payoutItems.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Belum ada riwayat pencairan dana untuk kampanye ini.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _payoutItems.length,
+                    separatorBuilder: (_, _) => const Divider(height: 16),
+                    itemBuilder: (_, index) {
+                      final p = _payoutItems[index];
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.recipientName,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                if (p.description != null && p.description!.isNotEmpty)
+                                  Text(
+                                    p.description!,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _formatCurrency(p.amount),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -428,7 +523,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                         _buildOrganizerTile(
                           icon: Icons.account_balance_wallet_outlined,
                           title: 'Rincian Penggunaan Dana',
-                          onTap: () => _showNotification('Rincian dana terbuka'),
+                          onTap: _showPenggunaanDanaSheet,
                         ),
                         const Divider(height: 1, color: Color(0xFFECE5F4)),
                         _buildOrganizerTile(

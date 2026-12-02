@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Halo, Hanzel'), findsOneWidget);
     expect(find.text('RP 5.600.000'), findsOneWidget);
     expect(find.text('26 kampanye'), findsOneWidget);
-    expect(find.text('Terbantu'), findsOneWidget);
+    expect(find.text('Tersalurkan'), findsOneWidget);
     expect(find.text('cari kampanye...'), findsOneWidget);
     expect(find.text('25.000'), findsOneWidget);
 

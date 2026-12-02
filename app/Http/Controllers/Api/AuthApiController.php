@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Donation;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -264,13 +265,20 @@ class AuthApiController extends Controller
 
     private function formatUser(User $user): array
     {
+        $paidStats = Donation::where('donor_id', $user->user_id)
+            ->where('status', 'paid')
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_donated, COUNT(DISTINCT campaign_id) as campaigns_supported')
+            ->first();
+
         return [
-            'user_id'   => $user->user_id,
-            'name'      => $user->name,
-            'email'     => $user->email,
-            'phone'     => $user->phone,
-            'role'      => $user->role,
-            'is_active' => (bool) $user->is_active,
+            'user_id'             => $user->user_id,
+            'name'                => $user->name,
+            'email'               => $user->email,
+            'phone'               => $user->phone,
+            'role'                => $user->role,
+            'is_active'           => (bool) $user->is_active,
+            'total_donated'       => (int) ($paidStats->total_donated ?? 0),
+            'campaigns_supported' => (int) ($paidStats->campaigns_supported ?? 0),
         ];
     }
 }

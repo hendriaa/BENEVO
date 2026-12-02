@@ -4,6 +4,66 @@ import 'package:http/http.dart' as http;
 import '../constants/api_config.dart';
 import 'auth_service.dart';
 
+class DonationApiException implements Exception {
+  final String message;
+  final int? statusCode;
+
+  const DonationApiException(this.message, {this.statusCode});
+
+  @override
+  String toString() => message;
+}
+
+class CelenganTransactionItem {
+  final int id;
+  final int? donationId;
+  final String type;
+  final int amount;
+  final String? description;
+  final String? createdAt;
+
+  const CelenganTransactionItem({
+    required this.id,
+    this.donationId,
+    required this.type,
+    required this.amount,
+    this.description,
+    this.createdAt,
+  });
+
+  factory CelenganTransactionItem.fromJson(Map<String, dynamic> json) {
+    return CelenganTransactionItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      donationId: (json['donation_id'] as num?)?.toInt(),
+      type: (json['type'] as String?) ?? 'credit',
+      amount: (double.tryParse(json['amount']?.toString() ?? '') ?? 0).round(),
+      description: json['description'] as String?,
+      createdAt: json['created_at'] as String?,
+    );
+  }
+}
+
+class CelenganSummary {
+  final int balance;
+  final List<CelenganTransactionItem> transactions;
+
+  const CelenganSummary({
+    required this.balance,
+    required this.transactions,
+  });
+
+  factory CelenganSummary.fromJson(Map<String, dynamic> json) {
+    final rawTx = json['transactions'] as List<dynamic>? ?? const [];
+    return CelenganSummary(
+      balance: (json['balance'] as num?)?.toInt() ?? 0,
+      transactions: rawTx
+          .whereType<Map<String, dynamic>>()
+          .map(CelenganTransactionItem.fromJson)
+          .toList(),
+    );
+  }
+}
+
 class DonationResult {
   final int donationId;
   final int paymentId;
@@ -92,18 +152,25 @@ class DonationService {
         )
         .timeout(const Duration(seconds: 15));
 
-    final decoded = jsonDecode(response.body);
+    Map<String, dynamic> decoded = {};
+    try {
+      final raw = jsonDecode(response.body);
+      if (raw is Map<String, dynamic>) {
+        decoded = raw;
+      }
+    } catch (_) {}
+
     if (response.statusCode == 201 || response.statusCode == 200) {
-      final data = (decoded is Map<String, dynamic> ? decoded['data'] : null);
+      final data = decoded['data'];
       if (data is Map<String, dynamic>) {
         return DonationResult.fromJson(data);
       }
     }
 
-    final msg = decoded is Map<String, dynamic> && decoded['message'] is String
+    final msg = decoded['message'] is String
         ? decoded['message'] as String
         : 'Gagal membuat transaksi donasi (${response.statusCode})';
-    throw Exception(msg);
+    throw DonationApiException(msg, statusCode: response.statusCode);
   }
 
   Future<void> confirmDonation(int donationId) async {
@@ -113,7 +180,45 @@ class DonationService {
         .timeout(const Duration(seconds: 12));
 
     if (response.statusCode != 200) {
-      throw Exception('Gagal mengonfirmasi pembayaran (${response.statusCode})');
+      throw DonationApiException(
+        'Gagal mengonfirmasi pembayaran (${response.statusCode})',
+        statusCode: response.statusCode,
+      );
     }
+  }
+
+  Future<CelenganSummary> getCelengan() async {
+    final token = AuthService.instance.token;
+    if (token == null || token.isEmpty) {
+      throw const DonationApiException('Sesi login tidak ditemukan.', statusCode: 401);
+    }
+
+    final uri = Uri.parse('${ApiConfig.baseUrl}/celengan');
+    final response = await _client
+        .get(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 12));
+
+    Map<String, dynamic> decoded = {};
+    try {
+      final raw = jsonDecode(response.body);
+      if (raw is Map<String, dynamic>) {
+        decoded = raw;
+      }
+    } catch (_) {}
+
+    if (response.statusCode == 200 && decoded['data'] is Map<String, dynamic>) {
+      return CelenganSummary.fromJson(decoded['data'] as Map<String, dynamic>);
+    }
+
+    final msg = decoded['message'] is String
+        ? decoded['message'] as String
+        : 'Gagal memuat saldo Celengan (${response.statusCode})';
+    throw DonationApiException(msg, statusCode: response.statusCode);
   }
 }

@@ -68,7 +68,10 @@ class CampaignController extends Controller
         $paid = fn ($q) => $q->where('status', 'paid');
 
         $query = Campaign::query()
-            ->with('operator:user_id,name')
+            ->with([
+                'operator:user_id,name',
+                'category:category_id,category_name',
+            ])
             ->withSum(['donations as dana_terkumpul' => $paid], 'amount')
             ->withCount(['donations as jumlah_donatur' => $paid])
             ->where('status', 'active')
@@ -97,7 +100,7 @@ class CampaignController extends Controller
                 $query->orderByDesc('created_at');
         }
 
-        $limit = min((int) $request->input('limit', 10), 50);
+        $limit = max(1, min((int) $request->input('limit', 10), 50));
         $page  = $query->paginate($limit);
 
         $data = collect($page->items())->map(function ($c) {
@@ -109,6 +112,7 @@ class CampaignController extends Controller
                 'title'           => $c->title,
                 'cover_image_url' => $c->cover_image_url,
                 'category_id'     => $c->category_id,
+                'category_name'   => $c->category->category_name ?? null,
                 'penggalang'      => $c->operator->name ?? null,
                 'target_amount'   => $target,
                 'dana_terkumpul'  => $terkumpul,
@@ -132,6 +136,14 @@ class CampaignController extends Controller
         // GET /api/campaigns/{id}/penggunaan-dana -> daftar pencairan yang sudah dibayarkan
     public function penggunaanDana($id)
     {
+        $exists = Campaign::whereIn('status', ['active', 'completed'])
+            ->where('campaign_id', $id)
+            ->exists();
+
+        if (!$exists) {
+            return response()->json(['message' => 'Kampanye tidak ditemukan'], 404);
+        }
+
         $rows = DB::table('payout_transactions')
             ->where('campaign_id', $id)
             ->where('status', 'success')

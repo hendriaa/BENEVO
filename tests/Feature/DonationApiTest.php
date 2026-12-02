@@ -77,5 +77,11 @@ class DonationApiTest extends TestCase
             'user_id' => $donatur->user_id,
             'balance' => 0.00,
         ]);
+
+        $celenganRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/celengan');
+        $celenganRes->assertStatus(200)
+            ->assertJsonPath('data.balance', 0)
+            ->assertJsonPath('data.transactions.0.type', 'debit');
     }
 }
