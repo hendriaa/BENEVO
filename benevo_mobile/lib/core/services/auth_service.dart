@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_config.dart';
 
 class AuthUser {
@@ -8,6 +10,11 @@ class AuthUser {
   final String name;
   final String email;
   final String? phone;
+  final String? nik;
+  final String? gender;
+  final String? birthPlace;
+  final String? birthDate;
+  final String? avatar;
   final String role;
   final bool isActive;
 
@@ -16,6 +23,11 @@ class AuthUser {
     required this.name,
     required this.email,
     this.phone,
+    this.nik,
+    this.gender,
+    this.birthPlace,
+    this.birthDate,
+    this.avatar,
     required this.role,
     required this.isActive,
   });
@@ -26,9 +38,30 @@ class AuthUser {
       name: (json['name'] as String?) ?? '',
       email: (json['email'] as String?) ?? '',
       phone: json['phone'] as String?,
+      nik: json['nik'] as String?,
+      gender: json['gender'] as String?,
+      birthPlace: json['birth_place'] as String?,
+      birthDate: json['birth_date'] as String?,
+      avatar: json['avatar'] as String?,
       role: (json['role'] as String?) ?? 'donatur',
       isActive: json['is_active'] == true || json['is_active'] == 1,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'user_id': userId,
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'nik': nik,
+      'gender': gender,
+      'birth_place': birthPlace,
+      'birth_date': birthDate,
+      'avatar': avatar,
+      'role': role,
+      'is_active': isActive,
+    };
   }
 }
 
@@ -63,9 +96,44 @@ class AuthService {
     _client = http.Client();
   }
 
+  static const String _tokenKey = 'auth_token';
+  static const String _userKey = 'auth_user';
+
+  Future<void> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedToken = prefs.getString(_tokenKey);
+    final savedUserJson = prefs.getString(_userKey);
+    if (savedToken != null &&
+        savedToken.isNotEmpty &&
+        savedUserJson != null &&
+        savedUserJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(savedUserJson);
+        if (decoded is Map<String, dynamic>) {
+          _token = savedToken;
+          _currentUser = AuthUser.fromJson(decoded);
+        }
+      } catch (_) {
+        // Ignore corrupted local session
+      }
+    }
+  }
+
+  Future<void> _saveSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_token != null && _currentUser != null) {
+      await prefs.setString(_tokenKey, _token!);
+      await prefs.setString(_userKey, jsonEncode(_currentUser!.toJson()));
+    }
+  }
+
   void clearSession() {
     _token = null;
     _currentUser = null;
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.remove(_tokenKey);
+      prefs.remove(_userKey);
+    });
   }
 
   Future<AuthUser> register({
@@ -132,6 +200,7 @@ class AuthService {
       final user = AuthUser.fromJson(userJson);
       _token = token;
       _currentUser = user;
+      await _saveSession();
       return user;
     }
 
@@ -201,6 +270,7 @@ class AuthService {
       final user = AuthUser.fromJson(userJson);
       _token = token;
       _currentUser = user;
+      await _saveSession();
       return user;
     }
 
@@ -257,6 +327,7 @@ class AuthService {
           : body;
       final user = AuthUser.fromJson(userJson);
       _currentUser = user;
+      await _saveSession();
       return user;
     }
 
@@ -270,6 +341,12 @@ class AuthService {
     required String name,
     required String email,
     String? phone,
+    String? nik,
+    String? gender,
+    String? birthPlace,
+    String? birthDate,
+    Uint8List? avatarBytes,
+    String? avatarFilename,
   }) async {
     final activeToken = _token;
     if (activeToken == null || activeToken.isEmpty) {
@@ -280,21 +357,57 @@ class AuthService {
 
     http.Response response;
     try {
-      response = await _client
-          .put(
-            uri,
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $activeToken',
-            },
-            body: jsonEncode({
-              'name': name.trim(),
-              'email': email.trim(),
-              'phone': (phone != null && phone.trim().isNotEmpty) ? phone.trim() : null,
-            }),
-          )
-          .timeout(const Duration(seconds: 15));
+      if (avatarBytes != null) {
+        final request = http.MultipartRequest('POST', uri)
+          ..headers['Accept'] = 'application/json'
+          ..headers['Authorization'] = 'Bearer $activeToken'
+          ..fields['name'] = name.trim()
+          ..fields['email'] = email.trim();
+        if (phone != null && phone.trim().isNotEmpty) {
+          request.fields['phone'] = phone.trim();
+        }
+        if (nik != null && nik.trim().isNotEmpty) {
+          request.fields['nik'] = nik.trim();
+        }
+        if (gender != null && gender.trim().isNotEmpty) {
+          request.fields['gender'] = gender.trim();
+        }
+        if (birthPlace != null && birthPlace.trim().isNotEmpty) {
+          request.fields['birth_place'] = birthPlace.trim();
+        }
+        if (birthDate != null && birthDate.trim().isNotEmpty) {
+          request.fields['birth_date'] = birthDate.trim();
+        }
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'avatar',
+            avatarBytes,
+            filename: avatarFilename ?? 'avatar.jpg',
+          ),
+        );
+        final streamed = await request.send().timeout(const Duration(seconds: 20));
+        response = await http.Response.fromStream(streamed);
+      } else {
+        response = await _client
+            .put(
+              uri,
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $activeToken',
+              },
+              body: jsonEncode({
+                'name': name.trim(),
+                'email': email.trim(),
+                'phone': (phone != null && phone.trim().isNotEmpty) ? phone.trim() : null,
+                'nik': (nik != null && nik.trim().isNotEmpty) ? nik.trim() : null,
+                'gender': (gender != null && gender.trim().isNotEmpty) ? gender.trim() : null,
+                'birth_place': (birthPlace != null && birthPlace.trim().isNotEmpty) ? birthPlace.trim() : null,
+                'birth_date': (birthDate != null && birthDate.trim().isNotEmpty) ? birthDate.trim() : null,
+              }),
+            )
+            .timeout(const Duration(seconds: 15));
+      }
     } on TimeoutException {
       throw const AuthException(
         'Koneksi ke server melebihi batas waktu. Silakan coba lagi.',
@@ -323,6 +436,7 @@ class AuthService {
           : body;
       final user = AuthUser.fromJson(userJson);
       _currentUser = user;
+      await _saveSession();
       return user;
     }
 

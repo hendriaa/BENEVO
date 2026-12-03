@@ -42,6 +42,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _profileUserName = widget.userName;
+    final currentUser = AuthService.instance.currentUser;
+    if (currentUser != null) {
+      if (currentUser.name.isNotEmpty) {
+        _profileUserName = currentUser.name;
+      }
+      if (currentUser.email.isNotEmpty) {
+        _profileHandle = currentUser.email;
+      }
+    }
   }
 
   final List<String> _filters = [

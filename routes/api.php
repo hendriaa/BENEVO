@@ -1,4 +1,4 @@
-<?php
+2<?php
 
 use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\CampaignController;
@@ -19,7 +19,7 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
     Route::get('/me', [AuthApiController::class, 'me']);
-    Route::match(['put', 'patch'], '/profile', [AuthApiController::class, 'updateProfile']);
+    Route::match(['post', 'put', 'patch'], '/profile', [AuthApiController::class, 'updateProfile']);
     Route::get('/celengan', [DonationController::class, 'celengan']);
     Route::post('/logout', [AuthApiController::class, 'logout']);
 });
