@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/incognito_icon.dart';
@@ -31,7 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -40,28 +41,44 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 1000), () {
+    try {
+      final user = await AuthService.instance.login(
+        identifier: _identifierController.text,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Berhasil masuk ke Benevo!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DashboardScreen(userName: user.name),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Berhasil masuk ke Benevo!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const DashboardScreen(userName: 'Hanzel'),
-          ),
-        );
       }
-    });
+    }
   }
 
   void _handleAnonymousLogin() {
+    AuthService.instance.clearSession();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Melanjutkan sebagai pengguna anonim...'),

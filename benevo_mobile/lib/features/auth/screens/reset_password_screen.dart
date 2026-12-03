@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import 'login_screen.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({super.key});
+  final String identifier;
+  final String otp;
+
+  const ResetPasswordScreen({
+    super.key,
+    this.identifier = '',
+    this.otp = '',
+  });
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -28,7 +36,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  void _handleResetPassword() {
+  Future<void> _handleResetPassword() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -37,29 +45,45 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    try {
+      await AuthService.instance.resetPassword(
+        identifier: widget.identifier,
+        otp: widget.otp,
+        password: _newPasswordController.text,
+        passwordConfirmation: _confirmPasswordController.text,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kata sandi berhasil diperbarui! Silakan masuk kembali.'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+
+      // Navigate back to LoginScreen and clear reset password flow
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Kata sandi berhasil diperbarui! Silakan masuk kembali.'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-
-        // Navigate back to LoginScreen and clear reset password flow
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const LoginScreen(),
-          ),
-          (route) => false,
-        );
       }
-    });
+    }
   }
 
   @override

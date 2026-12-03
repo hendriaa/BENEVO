@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/campaign_service.dart';
 import '../../auth/widgets/benevo_logo.dart';
 import '../models/campaign_model.dart';
 import '../widgets/nominal_selection_bottom_sheet.dart';
@@ -23,18 +24,50 @@ class CampaignDetailScreen extends StatefulWidget {
 
 class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
   bool _isFavorite = false;
-  late final CampaignModel _campaign;
+  late CampaignModel _campaign;
 
   @override
   void initState() {
     super.initState();
     _campaign = widget.campaign ?? CampaignModel.nttEarthquakeCampaign;
+    final parsedId = int.tryParse(_campaign.id);
+    if (parsedId != null) {
+      _loadDetailFromApi(parsedId);
+    }
     if (widget.openDonationImmediately) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _openDonationBottomSheet();
         }
       });
+    }
+  }
+
+  Future<void> _loadDetailFromApi(int campaignId) async {
+    try {
+      final detail = await CampaignService.instance.getCampaignDetail(campaignId);
+      if (!mounted) return;
+      setState(() {
+        _campaign = CampaignModel(
+          id: detail.campaignId.toString(),
+          title: detail.title,
+          category: (detail.categoryName ?? _campaign.category).toUpperCase(),
+          imageUrl: detail.coverImageUrl ?? _campaign.imageUrl,
+          currentAmount: detail.danaTerkumpul,
+          targetAmount: detail.targetAmount,
+          donorsCount: detail.jumlahDonatur,
+          updatesCount: _campaign.updatesCount,
+          disbursementsCount: detail.jumlahPencairan,
+          organizerName: detail.penggalang ?? _campaign.organizerName,
+          organizerAvatarUrl: _campaign.organizerAvatarUrl,
+          isOrganizerVerified: _campaign.isOrganizerVerified,
+          storyDate: detail.startDate ?? _campaign.storyDate,
+          storyContent: detail.description,
+          urgentNeeds: _campaign.urgentNeeds,
+        );
+      });
+    } catch (_) {
+      // Tetap tampilkan data awal jika offline/test
     }
   }
 
@@ -52,6 +85,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => PaymentScreen(
+            campaignId: int.tryParse(_campaign.id),
             campaignTitle: _campaign.title,
             initialAmount: selectedAmount,
           ),

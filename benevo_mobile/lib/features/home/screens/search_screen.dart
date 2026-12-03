@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/campaign_service.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  List<Map<String, String>>? _apiResults;
 
   final List<String> _recentSearches = [
     'Pengobatan Balita',
@@ -86,14 +88,42 @@ class _SearchScreenState extends State<SearchScreen> {
     final trimmed = value.trim();
     setState(() {
       _query = trimmed;
+      if (trimmed.isEmpty) {
+        _apiResults = null;
+      }
       if (saveHistory && trimmed.isNotEmpty) {
         _recentSearches.remove(trimmed);
         _recentSearches.insert(0, trimmed);
       }
     });
+    if (trimmed.isNotEmpty) {
+      _fetchSearchResults(trimmed);
+    }
+  }
+
+  Future<void> _fetchSearchResults(String keyword) async {
+    try {
+      final items = await CampaignService.instance.getCampaigns(cari: keyword);
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _apiResults = items
+            .map((c) => {
+                  'id': c.campaignId.toString(),
+                  'image': c.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
+                  'title': c.title,
+                  'tags': c.penggalang ?? 'benevo',
+                })
+            .toList();
+      });
+    } catch (_) {
+      // Fallback ke data statis jika offline/test
+    }
   }
 
   List<Map<String, String>> get _searchResults {
+    if (_apiResults != null) {
+      return _apiResults!;
+    }
     final q = _query.toLowerCase();
     return _searchableCampaigns.where((c) {
       return c['title']!.toLowerCase().contains(q) ||

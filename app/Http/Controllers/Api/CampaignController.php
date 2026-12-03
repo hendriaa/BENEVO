@@ -149,3 +149,4 @@ class CampaignController extends Controller
         return response()->json(['data' => $data]);
     }
 }
+

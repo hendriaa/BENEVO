@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/campaign_service.dart';
 import '../models/campaign_model.dart';
 import 'campaign_detail_screen.dart';
 import '../../home/screens/category_campaigns_screen.dart';
@@ -25,6 +26,64 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
   bool _olehBenevo = true;
   bool _digalangYayasan = true;
   bool _digalangPublik = false;
+  List<Map<String, dynamic>>? _apiCampaigns;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCampaignsFromApi();
+  }
+
+  String _mapSortToApi(SortOption sort) {
+    switch (sort) {
+      case SortOption.palingMendesak:
+        return 'mendesak';
+      case SortOption.palingSesuai:
+        return 'sesuai';
+      case SortOption.terbaru:
+        return 'terbaru';
+    }
+  }
+
+  String _formatRupiah(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp$buf';
+  }
+
+  Future<void> _loadCampaignsFromApi() async {
+    try {
+      final items = await CampaignService.instance.getCampaigns(
+        urutkan: _mapSortToApi(_currentSort),
+      );
+      if (!mounted || items.isEmpty) return;
+      setState(() {
+        _apiCampaigns = items.map((c) {
+          final target = c.targetAmount > 0 ? c.targetAmount : 1;
+          return {
+            'id': c.campaignId.toString(),
+            'title': c.title,
+            'category': 'Kampanye',
+            'image': c.coverImageUrl ?? 'assets/images/campaigns/c1_kanker.png',
+            'organizer': c.penggalang ?? 'Benevo',
+            'collected': _formatRupiah(c.danaTerkumpul),
+            'collectedNum': c.danaTerkumpul,
+            'targetNum': target,
+            'progress': (c.danaTerkumpul / target).clamp(0.0, 1.0),
+            'daysLeft': (c.sisaHari ?? 30).toString(),
+            'daysLeftNum': c.sisaHari ?? 30,
+            'source': 'benevo',
+          };
+        }).toList();
+      });
+    } catch (_) {
+      // Fallback ke data statis jika offline/test
+    }
+  }
 
   final List<String> _categories = const [
     'Bencana Alam',
@@ -104,7 +163,8 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
   ];
 
   List<Map<String, dynamic>> get _filteredCampaigns {
-    final filtered = _penggalanganLainnya.where((item) {
+    final sourceList = _apiCampaigns ?? _penggalanganLainnya;
+    final filtered = sourceList.where((item) {
       final src = item['source'] as String;
       if (src == 'benevo' && _olehBenevo) return true;
       if (src == 'yayasan' && _digalangYayasan) return true;

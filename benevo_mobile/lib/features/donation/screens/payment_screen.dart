@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/donation_service.dart';
 import '../widgets/payment_method_widgets.dart';
 import 'donation_success_screen.dart';
 
 class PaymentScreen extends StatefulWidget {
+  final int? campaignId;
   final String campaignTitle;
   final int initialAmount;
 
   const PaymentScreen({
     super.key,
+    this.campaignId,
     required this.campaignTitle,
     required this.initialAmount,
   });
@@ -62,9 +65,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
-  void _navigateToSuccess(String methodTitle, int finalAmount) {
-    final txId =
+  Future<void> _navigateToSuccess(String methodTitle, int finalAmount) async {
+    String txId =
         'BNV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+
+    if (widget.campaignId != null) {
+      try {
+        final created = await DonationService.instance.createDonation(
+          campaignId: widget.campaignId!,
+          amount: _amount,
+          paymentMethod: methodTitle,
+          isAnonymous: _isAnonymous,
+          useCelengan: _useCelenganBonus,
+        );
+        await DonationService.instance.confirmDonation(created.donationId);
+        txId = 'BNV-${created.donationId}';
+      } catch (_) {
+        // Tetap lanjut ke halaman sukses jika offline/test
+      }
+    }
+
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => DonationSuccessScreen(

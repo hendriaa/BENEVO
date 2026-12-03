@@ -1,0 +1,276 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
+
+class AuthApiController extends Controller
+{
+    /**
+     * POST /api/register
+     * Registrasi akun donatur baru pada tabel users.
+     */
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name'     => ['required', 'string', 'max:100'],
+            'email'    => ['required', 'email', 'max:150', 'unique:users,email'],
+            'phone'    => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $user = User::create([
+            'name'          => trim($validated['name']),
+            'email'         => strtolower(trim($validated['email'])),
+            'phone'         => isset($validated['phone']) && trim($validated['phone']) !== ''
+                ? trim($validated['phone'])
+                : null,
+            'password_hash' => Hash::make($validated['password']),
+            'role'          => 'donatur',
+            'is_active'     => true,
+        ]);
+
+        $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
+        $token = $user->createToken($deviceName)->plainTextToken;
+
+        return response()->json([
+            'message' => 'Registrasi berhasil.',
+            'data'    => [
+                'token'      => $token,
+                'token_type' => 'Bearer',
+                'user'       => $this->formatUser($user),
+            ],
+        ], 201);
+    }
+
+    /**
+     * POST /api/login
+     * Autentikasi pengguna (donatur, operator, admin) menggunakan email atau nomor handphone.
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'identifier'  => ['required_without_all:email,phone', 'nullable', 'string', 'max:150'],
+            'email'       => ['required_without_all:identifier,phone', 'nullable', 'string', 'max:150'],
+            'phone'       => ['required_without_all:identifier,email', 'nullable', 'string', 'max:20'],
+            'password'    => ['required', 'string'],
+            'role'        => ['nullable', 'in:donatur,operator,admin'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $loginId = trim((string) ($validated['identifier'] ?? $validated['email'] ?? $validated['phone'] ?? ''));
+
+        if ($loginId === '') {
+            return response()->json([
+                'message' => 'Email atau nomor handphone wajib diisi.',
+            ], 422);
+        }
+
+        $user = User::where('email', $loginId)
+            ->orWhere('phone', $loginId)
+            ->first();
+
+        if (!$user || !Hash::check($validated['password'], $user->password_hash)) {
+            return response()->json([
+                'message' => 'Email/nomor handphone atau kata sandi salah.',
+            ], 401);
+        }
+
+        if (!empty($validated['role']) && $user->role !== $validated['role']) {
+            return response()->json([
+                'message' => 'Jenis akses akun tidak sesuai.',
+            ], 403);
+        }
+
+        if (!$user->is_active) {
+            return response()->json([
+                'message' => 'Akun Anda tidak aktif.',
+            ], 403);
+        }
+
+        $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
+        $token = $user->createToken($deviceName)->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login berhasil.',
+            'data'    => [
+                'token'      => $token,
+                'token_type' => 'Bearer',
+                'user'       => $this->formatUser($user),
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/logout
+     * Mencabut access token Sanctum yang sedang digunakan.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return response()->json([
+            'message' => 'Logout berhasil.',
+        ]);
+    }
+
+    /**
+     * GET /api/me
+     * Mengambil profil pengguna yang sedang login.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json([
+            'data' => $this->formatUser($request->user()),
+        ]);
+    }
+
+    /**
+     * PUT/PATCH /api/profile
+     * Memperbarui data profil pengguna yang sedang login.
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name'  => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . $user->user_id . ',user_id'],
+            'phone' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $user->update([
+            'name'  => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => isset($validated['phone']) && trim($validated['phone']) !== ''
+                ? trim($validated['phone'])
+                : null,
+        ]);
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'data'    => $this->formatUser($user->fresh()),
+        ]);
+    }
+
+    /**
+     * POST /api/forgot-password
+     * Mengirimkan kode OTP 6 digit untuk reset kata sandi.
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'identifier' => ['required', 'string', 'max:150'],
+        ]);
+
+        $loginId = trim($validated['identifier']);
+        $user = User::where('email', $loginId)
+            ->orWhere('phone', $loginId)
+            ->first();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'Akun dengan email atau nomor handphone tersebut tidak ditemukan.',
+            ], 404);
+        }
+
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        Cache::put("password_reset_otp:{$user->user_id}", Hash::make($otp), now()->addMinutes(10));
+
+        $data = ['expires_in_minutes' => 10];
+        if (app()->environment('local', 'testing')) {
+            $data['debug_otp'] = $otp;
+        }
+
+        return response()->json([
+            'message' => 'Kode OTP berhasil dikirim.',
+            'data'    => $data,
+        ]);
+    }
+
+    /**
+     * POST /api/verify-otp
+     * Memverifikasi kode OTP 6 digit.
+     */
+    public function verifyOtp(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'identifier' => ['required', 'string', 'max:150'],
+            'otp'        => ['required', 'string', 'size:6'],
+        ]);
+
+        $loginId = trim($validated['identifier']);
+        $user = User::where('email', $loginId)
+            ->orWhere('phone', $loginId)
+            ->first();
+
+        $cachedHash = $user ? Cache::get("password_reset_otp:{$user->user_id}") : null;
+        if (!$user || !$cachedHash || !Hash::check($validated['otp'], $cachedHash)) {
+            return response()->json([
+                'message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Verifikasi OTP berhasil.',
+        ]);
+    }
+
+    /**
+     * POST /api/reset-password
+     * Memperbarui kata sandi pengguna setelah OTP terverifikasi.
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'identifier' => ['required', 'string', 'max:150'],
+            'otp'        => ['required', 'string', 'size:6'],
+            'password'   => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $loginId = trim($validated['identifier']);
+        $user = User::where('email', $loginId)
+            ->orWhere('phone', $loginId)
+            ->first();
+
+        $cachedHash = $user ? Cache::get("password_reset_otp:{$user->user_id}") : null;
+        if (!$user || !$cachedHash || !Hash::check($validated['otp'], $cachedHash)) {
+            return response()->json([
+                'message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+            ], 422);
+        }
+
+        $user->password_hash = Hash::make($validated['password']);
+        $user->save();
+
+        Cache::forget("password_reset_otp:{$user->user_id}");
+        $user->tokens()->delete();
+
+        return response()->json([
+            'message' => 'Kata sandi berhasil diperbarui.',
+        ]);
+    }
+
+    private function formatUser(User $user): array
+    {
+        return [
+            'user_id'   => $user->user_id,
+            'name'      => $user->name,
+            'email'     => $user->email,
+            'phone'     => $user->phone,
+            'role'      => $user->role,
+            'is_active' => (bool) $user->is_active,
+        ];
+    }
+}

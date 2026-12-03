@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final String currentName;
@@ -27,6 +28,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _selectedBirthPlace = 'Kota Batam';
   String _selectedBirthDate = '15 July 2002';
   bool _agreedToPrivacyPolicy = true;
+  bool _isSaving = false;
 
   // Selected date components for picker
   int _pickerDay = 15;
@@ -68,10 +70,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.currentName);
+    final user = AuthService.instance.currentUser;
+    _nameController = TextEditingController(
+      text: user != null && user.name.isNotEmpty ? user.name : widget.currentName,
+    );
     _nikController = TextEditingController(text: '213467580999907');
-    _emailController = TextEditingController(text: 'hanzelcanary1507@gmail.com');
-    _phoneController = TextEditingController(text: '+6232-3435-6996');
+    _emailController = TextEditingController(
+      text: user != null && user.email.isNotEmpty ? user.email : 'hanzelcanary1507@gmail.com',
+    );
+    _phoneController = TextEditingController(
+      text: user?.phone ?? '+6232-3435-6996',
+    );
     _username = widget.currentHandle;
   }
 
@@ -480,7 +489,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
     if (!_agreedToPrivacyPolicy) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -492,6 +501,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     final updatedName = _nameController.text.trim();
+    if (AuthService.instance.isLoggedIn) {
+      setState(() => _isSaving = true);
+      try {
+        final updatedUser = await AuthService.instance.updateProfile(
+          name: updatedName.isNotEmpty ? updatedName : widget.currentName,
+          email: _emailController.text.trim(),
+          phone: _phoneController.text.trim(),
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data profil berhasil disimpan'),
+            backgroundColor: AppColors.primary,
+            duration: Duration(seconds: 2),
+          ),
+        );
+        Navigator.pop(context, {
+          'name': updatedUser.name,
+          'handle': _username,
+        });
+      } on AuthException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _isSaving = false);
+        }
+      }
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Data profil berhasil disimpan'),
@@ -764,7 +809,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _agreedToPrivacyPolicy ? _handleSave : null,
+                  onPressed: (_agreedToPrivacyPolicy && !_isSaving) ? _handleSave : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _agreedToPrivacyPolicy
                         ? const Color(0xFF482D79)
