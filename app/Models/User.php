@@ -38,4 +38,24 @@ class User extends Authenticatable
     {
         return $this->password_hash;
     }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'user_id');
+    }
+
+    public function donations()
+    {
+        return $this->hasMany(Donation::class, 'donor_id', 'user_id');
+    }
+
+    public function campaigns()
+    {
+        return $this->hasMany(Campaign::class, 'operator_id', 'user_id');
+    }
+
+    public function celenganWallet()
+    {
+        return $this->hasOne(CelenganWallet::class, 'user_id', 'user_id');
+    }
 }

@@ -8,27 +8,39 @@ class RefundNotificationRow extends StatelessWidget {
   final bool showKampanyeDihentikanBadge;
   final bool showDetailButton;
   final String subtitle;
+  final String campaignName;
+  final String donationAmount;
+  final String refundAmount;
+  final bool isRead;
+  final VoidCallback? onTap;
 
   const RefundNotificationRow({
     super.key,
     this.showKampanyeDihentikanBadge = true,
     this.showDetailButton = true,
     this.subtitle = 'Rabu, 28 Oktober 2026 • Refund 100% dari kampanye',
+    this.campaignName = 'Darurat Karhutla Kalimantan',
+    this.donationAmount = 'Rp 100.000',
+    this.refundAmount = '+ Rp 100.000',
+    this.isRead = true,
+    this.onTap,
   });
 
   void _openRefundDetail(BuildContext context) {
+    onTap?.call();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const RefundDetailScreen(
-          campaignName: 'Darurat Karhutla Kalimantan',
-          donationAmount: 'Rp 100.000',
-          refundAmount: '+ Rp 100.000',
+        builder: (_) => RefundDetailScreen(
+          campaignName: campaignName,
+          donationAmount: donationAmount,
+          refundAmount: refundAmount,
         ),
       ),
     );
   }
 
   void _openCelengan(BuildContext context) {
+    onTap?.call();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const CelenganBenevoScreen(),
@@ -40,7 +52,8 @@ class RefundNotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () => _openRefundDetail(context),
-      child: Padding(
+      child: Container(
+        color: isRead ? Colors.transparent : const Color(0xFFFAF7FF),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,10 +61,21 @@ class RefundNotificationRow extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Expanded(
+                if (!isRead) ...[
+                  Container(
+                    width: 7,
+                    height: 7,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF53388A),
+                    ),
+                  ),
+                ],
+                Expanded(
                   child: Text(
-                    'Darurat Karhutla Kalimantan',
-                    style: TextStyle(
+                    campaignName,
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF1F1A28),
@@ -97,9 +121,9 @@ class RefundNotificationRow extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        '+ Rp 100.000',
-                        style: TextStyle(
+                      Text(
+                        refundAmount,
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF26183F),
@@ -170,13 +194,13 @@ class RefundNotificationRow extends StatelessWidget {
                   ),
                   GestureDetector(
                     onTap: () => _openCelengan(context),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        _SmallRpCoinBadge(),
-                        SizedBox(width: 5),
+                        const _SmallRpCoinBadge(),
+                        const SizedBox(width: 5),
                         Text(
-                          '+ Rp 100.000',
-                          style: TextStyle(
+                          refundAmount,
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF26183F),

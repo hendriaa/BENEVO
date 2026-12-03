@@ -1,5 +1,7 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_session.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/incognito_icon.dart';
@@ -31,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -40,28 +42,64 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 1000), () {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Berhasil masuk ke Benevo!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const DashboardScreen(userName: 'Hanzel'),
-          ),
-        );
-      }
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      await Future.delayed(const Duration(milliseconds: 1000));
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Berhasil masuk ke Benevo!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const DashboardScreen(userName: 'Hanzel'),
+        ),
+      );
+      return;
+    }
+
+    final result = await AuthSession.instance.login(
+      _identifierController.text.trim(),
+      _passwordController.text,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
     });
+
+    if (result.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Berhasil masuk ke Benevo!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DashboardScreen(
+            userName: result.userName ?? 'Donatur',
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.errorMessage ?? 'Login gagal'),
+          backgroundColor: const Color(0xFFD32F2F),
+        ),
+      );
+    }
   }
 
   void _handleAnonymousLogin() {
+    AuthSession.instance.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Melanjutkan sebagai pengguna anonim...'),

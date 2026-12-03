@@ -1,29 +1,90 @@
 import 'package:flutter/material.dart';
+import '../models/notification_item_model.dart';
 import '../screens/transaction_success_screen.dart';
+import 'inbox_state_views.dart';
 import 'refund_notification_row.dart';
 
 class DonationHistoryItem {
+  final int? notificationId;
   final String title;
   final String date;
+  final String transactionTime;
   final String paymentMethod;
   final String amount;
   final String category;
   final String imagePath;
   final String transactionId;
+  final String totalCollected;
+  final String donorName;
+  final bool isRead;
+  final bool isRefund;
 
   const DonationHistoryItem({
+    this.notificationId,
     required this.title,
     required this.date,
+    this.transactionTime = '',
     required this.paymentMethod,
     required this.amount,
     this.category = 'Bencana Alam',
     this.imagePath = 'assets/images/campaigns/s2_ntt.png',
     this.transactionId = '#INV-20260927-334458',
+    this.totalCollected = 'Rp467.325.098',
+    this.donorName = 'Donatur Benevo',
+    this.isRead = true,
+    this.isRefund = false,
   });
+
+  factory DonationHistoryItem.fromNotification(NotificationItemModel n) {
+    final isRefund = n.notificationType == 'donation_refund' ||
+        n.notificationType == 'payment_refunded' ||
+        n.status == 'refunded';
+    final displayDate =
+        n.tanggalRingkas.isNotEmpty ? n.tanggalRingkas : n.tanggalFormatted;
+
+    return DonationHistoryItem(
+      notificationId: n.notificationId,
+      title: n.campaignTitle.isNotEmpty ? n.campaignTitle : n.title,
+      date: displayDate,
+      transactionTime: n.tanggalFormatted.isNotEmpty ? n.tanggalFormatted : displayDate,
+      paymentMethod: n.paymentMethod ?? (isRefund ? 'Celengan Benevo' : 'QRIS'),
+      amount: n.nominalFormatted ?? 'Rp 0',
+      category: n.campaignCategory,
+      imagePath: n.campaignImage,
+      transactionId: n.transactionCode,
+      totalCollected: n.collectedAmountFormatted,
+      donorName: n.donorName,
+      isRead: n.isRead,
+      isRefund: isRefund,
+    );
+  }
 }
 
 class RiwayatTabView extends StatelessWidget {
-  const RiwayatTabView({super.key});
+  final List<NotificationItemModel>? apiItems;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMorePages;
+  final String? errorMessage;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onRetry;
+  final VoidCallback? onLoadMore;
+  final ValueChanged<int>? onMarkAsRead;
+  final bool useLegacyFixture;
+
+  const RiwayatTabView({
+    super.key,
+    this.apiItems,
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMorePages = false,
+    this.errorMessage,
+    this.onRefresh,
+    this.onRetry,
+    this.onLoadMore,
+    this.onMarkAsRead,
+    this.useLegacyFixture = false,
+  });
 
   static const List<DonationHistoryItem> items = [
     DonationHistoryItem(
@@ -102,40 +163,105 @@ class RiwayatTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalCount = items.length + 1;
+    if (useLegacyFixture && apiItems == null) {
+      final totalCount = items.length + 1;
+      return ListView.separated(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: totalCount,
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return const RefundNotificationRow(
+              showKampanyeDihentikanBadge: false,
+              showDetailButton: false,
+              subtitle: 'Rabu, 28 Oktober 2026 • Celengan Benevo',
+            );
+          }
+          return RiwayatItemRow(item: items[index - 1]);
+        },
+      );
+    }
 
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: totalCount,
-      separatorBuilder: (_, _) => const Divider(
-        height: 1,
-        thickness: 1,
-        color: Color(0xFFE8E4F0),
-      ),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return const RefundNotificationRow(
-            showKampanyeDihentikanBadge: false,
-            showDetailButton: false,
-            subtitle: 'Rabu, 28 Oktober 2026 • Celengan Benevo',
+    final liveList = apiItems ?? const <NotificationItemModel>[];
+
+    return InboxTabStateWrapper(
+      isLoading: isLoading,
+      isLoadingMore: isLoadingMore,
+      hasMorePages: hasMorePages,
+      errorMessage: errorMessage,
+      isEmpty: liveList.isEmpty,
+      emptyMessage: 'Belum ada riwayat donasi pada akun Anda.',
+      onRetry: onRetry,
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: liveList.length + (hasMorePages || isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) {
+          if (index >= liveList.length) {
+            return InboxLoadMoreFooter(
+              isLoadingMore: isLoadingMore,
+              hasMorePages: hasMorePages,
+              onLoadMore: onLoadMore,
+            );
+          }
+
+          final notification = liveList[index];
+          final mapped = DonationHistoryItem.fromNotification(notification);
+          if (mapped.isRefund) {
+            return RefundNotificationRow(
+              showKampanyeDihentikanBadge: false,
+              showDetailButton: false,
+              campaignName: mapped.title,
+              subtitle: '${mapped.date} • ${mapped.paymentMethod}',
+              donationAmount: mapped.amount.replaceFirst('+ ', ''),
+              refundAmount: mapped.amount.startsWith('+') ? mapped.amount : '+ ${mapped.amount}',
+              isRead: mapped.isRead,
+              onTap: () => onMarkAsRead?.call(notification.notificationId),
+            );
+          }
+
+          return RiwayatItemRow(
+            item: mapped,
+            onTap: () => onMarkAsRead?.call(notification.notificationId),
           );
-        }
-        return RiwayatItemRow(item: items[index - 1]);
-      },
+        },
+      ),
     );
   }
 }
 
 class RiwayatItemRow extends StatelessWidget {
   final DonationHistoryItem item;
+  final VoidCallback? onTap;
 
-  const RiwayatItemRow({super.key, required this.item});
+  const RiwayatItemRow({
+    super.key,
+    required this.item,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveTime = item.transactionTime.isNotEmpty
+        ? item.transactionTime
+        : '${item.date}, 14:32 WIB';
+
     return InkWell(
       onTap: () {
+        onTap?.call();
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (context) => TransactionSuccessScreen(
@@ -143,28 +269,47 @@ class RiwayatItemRow extends StatelessWidget {
               campaignTitle: item.title,
               campaignCategory: item.category,
               campaignImage: item.imagePath,
-              totalCollected: 'Rp467.325.098',
-              transactionTime: '${item.date}, 14:32 WIB',
+              totalCollected: item.totalCollected,
+              transactionTime: effectiveTime,
               paymentMethod: item.paymentMethod,
-              donorName: 'Hanzel Canary',
+              donorName: item.donorName,
               donationAmount: item.amount,
             ),
           ),
         );
       },
-      child: Padding(
+      child: Container(
+        color: item.isRead ? Colors.transparent : const Color(0xFFFAF7FF),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              item.title,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1F1A28),
-                height: 1.3,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (!item.isRead) ...[
+                  Container(
+                    width: 7,
+                    height: 7,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF53388A),
+                    ),
+                  ),
+                ],
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1F1A28),
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(

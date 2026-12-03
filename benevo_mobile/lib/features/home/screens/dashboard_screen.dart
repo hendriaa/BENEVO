@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_session.dart';
 import '../widgets/campaign_card.dart';
 import '../widgets/category_item.dart';
 import '../widgets/benevo_bottom_nav_bar.dart';
@@ -1064,8 +1065,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(ctx);
+                        await AuthSession.instance.logout();
+                        if (!context.mounted) return;
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (_) => const LoginScreen()),

@@ -1,22 +1,74 @@
 import 'package:flutter/material.dart';
+import '../models/notification_item_model.dart';
+import 'inbox_state_views.dart';
 import 'refund_notification_row.dart';
 
 class KabarUpdateItem {
+  final int? notificationId;
   final String type;
   final String title;
   final String info;
   final String detailStory;
+  final bool isRead;
 
   const KabarUpdateItem({
+    this.notificationId,
     required this.type,
     required this.title,
     required this.info,
     required this.detailStory,
+    this.isRead = true,
   });
+
+  factory KabarUpdateItem.fromNotification(NotificationItemModel n) {
+    final typeLabel = n.statusLabel.isNotEmpty
+        ? n.statusLabel
+        : (n.notificationType == 'campaign_disbursement'
+            ? 'Pencairan Dana'
+            : 'Kabar terbaru');
+
+    final infoText = n.ringkasan.isNotEmpty
+        ? n.ringkasan
+        : (n.nominalFormatted != null
+            ? '${n.tanggalRingkas} • Sebesar: ${n.nominalFormatted}'
+            : '${n.tanggalRingkas} • ${n.message}');
+
+    return KabarUpdateItem(
+      notificationId: n.notificationId,
+      type: typeLabel,
+      title: n.campaignTitle.isNotEmpty ? n.campaignTitle : n.title,
+      info: infoText,
+      detailStory: n.detailStory.isNotEmpty ? n.detailStory : n.message,
+      isRead: n.isRead,
+    );
+  }
 }
 
 class KabarTabView extends StatelessWidget {
-  const KabarTabView({super.key});
+  final List<NotificationItemModel>? apiItems;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMorePages;
+  final String? errorMessage;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onRetry;
+  final VoidCallback? onLoadMore;
+  final ValueChanged<int>? onMarkAsRead;
+  final bool useLegacyFixture;
+
+  const KabarTabView({
+    super.key,
+    this.apiItems,
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMorePages = false,
+    this.errorMessage,
+    this.onRefresh,
+    this.onRetry,
+    this.onLoadMore,
+    this.onMarkAsRead,
+    this.useLegacyFixture = false,
+  });
 
   static const List<KabarUpdateItem> items = [
     KabarUpdateItem(
@@ -58,49 +110,132 @@ class KabarTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalCount = items.length + 1;
+    if (useLegacyFixture && apiItems == null) {
+      final totalCount = items.length + 1;
+      return ListView.separated(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: totalCount,
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return const RefundNotificationRow();
+          }
+          return KabarItemRow(item: items[index - 1]);
+        },
+      );
+    }
 
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: totalCount,
-      separatorBuilder: (_, _) => const Divider(
-        height: 1,
-        thickness: 1,
-        color: Color(0xFFE8E4F0),
+    final liveList = apiItems ?? const <NotificationItemModel>[];
+
+    return InboxTabStateWrapper(
+      isLoading: isLoading,
+      isLoadingMore: isLoadingMore,
+      hasMorePages: hasMorePages,
+      errorMessage: errorMessage,
+      isEmpty: liveList.isEmpty,
+      emptyMessage: 'Belum ada kabar perkembangan kampanye.',
+      onRetry: onRetry,
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: liveList.length + (hasMorePages || isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) {
+          if (index >= liveList.length) {
+            return InboxLoadMoreFooter(
+              isLoadingMore: isLoadingMore,
+              hasMorePages: hasMorePages,
+              onLoadMore: onLoadMore,
+            );
+          }
+
+          final notification = liveList[index];
+          if (notification.notificationType == 'campaign_stopped') {
+            final amountRaw = notification.nominalFormatted ?? 'Rp 100.000';
+            final refundFormatted = amountRaw.startsWith('+') ? amountRaw : '+ $amountRaw';
+            return RefundNotificationRow(
+              showKampanyeDihentikanBadge: true,
+              showDetailButton: true,
+              campaignName: notification.campaignTitle.isNotEmpty
+                  ? notification.campaignTitle
+                  : notification.title,
+              subtitle: notification.ringkasan.isNotEmpty
+                  ? notification.ringkasan
+                  : '${notification.tanggalRingkas} • Refund 100% dari kampanye',
+              donationAmount: amountRaw.replaceFirst('+ ', ''),
+              refundAmount: refundFormatted,
+              isRead: notification.isRead,
+              onTap: () => onMarkAsRead?.call(notification.notificationId),
+            );
+          }
+
+          return KabarItemRow(
+            item: KabarUpdateItem.fromNotification(notification),
+            onOpenDetail: () => onMarkAsRead?.call(notification.notificationId),
+          );
+        },
       ),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return const RefundNotificationRow();
-        }
-        return KabarItemRow(item: items[index - 1]);
-      },
     );
   }
 }
 
 class KabarItemRow extends StatelessWidget {
   final KabarUpdateItem item;
+  final VoidCallback? onOpenDetail;
 
-  const KabarItemRow({super.key, required this.item});
+  const KabarItemRow({
+    super.key,
+    required this.item,
+    this.onOpenDetail,
+  });
 
   @override
   Widget build(BuildContext context) {
     final separatorIndex = item.info.indexOf('•');
     final hasAmountHighlight = item.info.contains('Sebesar:');
 
-    return Padding(
+    return Container(
+      color: item.isRead ? Colors.transparent : const Color(0xFFFAF7FF),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            item.type,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1A28),
-            ),
+          Row(
+            children: [
+              if (!item.isRead) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFF53388A),
+                  ),
+                ),
+              ],
+              Expanded(
+                child: Text(
+                  item.type,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1F1A28),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 3),
           Text(
@@ -149,7 +284,10 @@ class KabarItemRow extends StatelessWidget {
           SizedBox(
             height: 28,
             child: ElevatedButton(
-              onPressed: () => _showUpdateDetailModal(context, item),
+              onPressed: () {
+                onOpenDetail?.call();
+                _showUpdateDetailModal(context, item);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF53388A),
                 foregroundColor: Colors.white,
