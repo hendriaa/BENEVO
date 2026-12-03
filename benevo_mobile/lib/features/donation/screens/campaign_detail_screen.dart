@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/campaign_service.dart';
 import '../../auth/widgets/benevo_logo.dart';
 import '../models/campaign_model.dart';
 import '../widgets/nominal_selection_bottom_sheet.dart';
+import '../widgets/report_campaign_bottom_sheet.dart';
+import '../widgets/report_success_dialog.dart';
 import 'payment_screen.dart';
 
 class CampaignDetailScreen extends StatefulWidget {
   final CampaignModel? campaign;
   final bool openDonationImmediately;
+  final bool openReportImmediately;
   final bool isEmbeddedInDashboard;
 
   const CampaignDetailScreen({
     super.key,
     this.campaign,
     this.openDonationImmediately = false,
+    this.openReportImmediately = false,
     this.isEmbeddedInDashboard = false,
   });
 
@@ -24,50 +29,24 @@ class CampaignDetailScreen extends StatefulWidget {
 
 class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
   bool _isFavorite = false;
-  late CampaignModel _campaign;
+  late final CampaignModel _campaign;
 
   @override
   void initState() {
     super.initState();
     _campaign = widget.campaign ?? CampaignModel.nttEarthquakeCampaign;
-    final parsedId = int.tryParse(_campaign.id);
-    if (parsedId != null) {
-      _loadDetailFromApi(parsedId);
-    }
     if (widget.openDonationImmediately) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _openDonationBottomSheet();
         }
       });
-    }
-  }
-
-  Future<void> _loadDetailFromApi(int campaignId) async {
-    try {
-      final detail = await CampaignService.instance.getCampaignDetail(campaignId);
-      if (!mounted) return;
-      setState(() {
-        _campaign = CampaignModel(
-          id: detail.campaignId.toString(),
-          title: detail.title,
-          category: (detail.categoryName ?? _campaign.category).toUpperCase(),
-          imageUrl: detail.coverImageUrl ?? _campaign.imageUrl,
-          currentAmount: detail.danaTerkumpul,
-          targetAmount: detail.targetAmount,
-          donorsCount: detail.jumlahDonatur,
-          updatesCount: _campaign.updatesCount,
-          disbursementsCount: detail.jumlahPencairan,
-          organizerName: detail.penggalang ?? _campaign.organizerName,
-          organizerAvatarUrl: _campaign.organizerAvatarUrl,
-          isOrganizerVerified: _campaign.isOrganizerVerified,
-          storyDate: detail.startDate ?? _campaign.storyDate,
-          storyContent: detail.description,
-          urgentNeeds: _campaign.urgentNeeds,
-        );
+    } else if (widget.openReportImmediately) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openReportBottomSheet();
+        }
       });
-    } catch (_) {
-      // Tetap tampilkan data awal jika offline/test
     }
   }
 
@@ -85,13 +64,49 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => PaymentScreen(
-            campaignId: int.tryParse(_campaign.id),
             campaignTitle: _campaign.title,
             initialAmount: selectedAmount,
           ),
         ),
       );
     }
+  }
+
+  Future<void> _openReportBottomSheet() async {
+    final result = await ReportCampaignBottomSheet.show(
+      context,
+      campaignTitle: _campaign.title,
+    );
+
+    if (result == null || !mounted) return;
+
+    if (AuthService.instance.isLoggedIn) {
+      final campaignId = int.tryParse(_campaign.id) ?? 1;
+      try {
+        await CampaignService.instance.reportCampaign(
+          campaignId: campaignId,
+          reason: result.reportType,
+          description: result.reason,
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: const Color(0xFFD62828),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
+    await ReportSuccessDialog.show(
+      context,
+      campaignTitle: _campaign.title,
+      reportType: result.reportType,
+    );
   }
 
   void _showNotification(String message) {
@@ -145,6 +160,14 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Laporkan Kampanye',
+            icon: const Icon(
+              Icons.outlined_flag_rounded,
+              color: Color(0xFF5B457D),
+            ),
+            onPressed: _openReportBottomSheet,
+          ),
           IconButton(
             icon: const Icon(Icons.share_outlined, color: Color(0xFF5B457D)),
             onPressed: () => _showNotification('Membagikan program donasi...'),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\CampaignController;
+use App\Http\Controllers\Api\CampaignReportController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DonationController;
 use Illuminate\Http\Request;
@@ -21,10 +22,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthApiController::class, 'me']);
     Route::match(['put', 'patch'], '/profile', [AuthApiController::class, 'updateProfile']);
     Route::get('/celengan', [DonationController::class, 'celengan']);
+    Route::post('/campaigns/{id}/report', [CampaignReportController::class, 'store'])->where('id', '[0-9]+');
+    Route::get('/my-reports', [CampaignReportController::class, 'myReports']);
     Route::post('/logout', [AuthApiController::class, 'logout']);
 });
 
 // Endpoint publik (tanpa login)
+Route::get('/report-reasons', [CampaignReportController::class, 'reasons']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{id}', [CampaignController::class, 'show'])->where('id', '[0-9]+');

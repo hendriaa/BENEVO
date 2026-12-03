@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../constants/api_config.dart';
+import 'auth_service.dart';
 
 class ApiCategory {
   final int categoryId;
@@ -210,5 +211,43 @@ class CampaignService {
       throw Exception('Format detail kampanye tidak valid');
     }
     return ApiCampaignDetail.fromJson(data);
+  }
+
+  Future<void> reportCampaign({
+    required int campaignId,
+    required String reason,
+    String? description,
+  }) async {
+    final token = AuthService.instance.token;
+    if (token == null || token.isEmpty) {
+      throw Exception('Silakan login terlebih dahulu untuk melaporkan kampanye.');
+    }
+
+    final uri = Uri.parse('${ApiConfig.baseUrl}/campaigns/$campaignId/report');
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({
+            'reason': reason,
+            'description': description,
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      String message = 'Gagal mengirim laporan (${response.statusCode})';
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+          message = decoded['message'] as String;
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
   }
 }
