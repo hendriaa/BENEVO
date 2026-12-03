@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -17,14 +18,30 @@ class RoleMiddleware
         }
 
         if (!in_array($user->role, $roles)) {
-            // Jika admin membuka rute operator, arahkan ke dashboard admin
-            if ($user->role === 'admin') {
-                return redirect()->route('dashboard');
-            }
+            DB::table('audit_logs')->insert([
+                'user_id'     => $user->id,
+                'action'      => 'UNAUTHORIZED_ACTION',
+                'entity_type' => 'users',
+                'entity_id'   => null,
+                'details'     => json_encode([
+                    'event_type'     => 'UNAUTHORIZED_ACTION',
+                    'sub_action'     => 'ACCESS_RESTRICTED_ROUTE',
+                    'result'         => 'DENIED',
+                    'status_code'    => 403,
+                    'actor_role'     => $user->role,
+                    'required_roles' => $roles,
+                    'route'          => $request->path(),
+                    'method'         => $request->method(),
+                    'request_id'     => $request->header('X-Request-ID'),
+                ]),
+                'ip_address'  => $request->ip(),
+                'created_at'  => now(),
+            ]);
 
-            // Jika operator membuka rute admin, arahkan ke dashboard operator
-            if ($user->role === 'operator') {
-                return redirect()->route('operator.dashboard');
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Anda tidak punya akses ke halaman ini.',
+                ], 403);
             }
 
             abort(403, 'Anda tidak punya akses ke halaman ini.');
