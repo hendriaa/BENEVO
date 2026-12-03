@@ -1,4 +1,4 @@
-m nggimport 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'core/constants/colors.dart';
 import 'features/auth/screens/register_screen.dart';
 
