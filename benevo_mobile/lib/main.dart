@@ -1,9 +1,11 @@
-m nggimport 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'core/constants/colors.dart';
-import 'features/auth/screens/register_screen.dart';
+import 'core/services/auth_service.dart';
+import 'features/home/screens/dashboard_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AuthService.instance.restoreSession();
   runApp(const BenevoApp());
 }
 
@@ -24,7 +26,7 @@ class BenevoApp extends StatelessWidget {
           primary: AppColors.primary,
         ),
       ),
-      home: const RegisterScreen(),
+      home: const DashboardScreen(),
     );
   }
 }

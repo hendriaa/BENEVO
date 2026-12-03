@@ -11,10 +11,7 @@ class NominalSelectionBottomSheet extends StatefulWidget {
     required this.onProceed,
   });
 
-  static Future<int?> show(
-    BuildContext context, {
-    int initialAmount = 50000,
-  }) {
+  static Future<int?> show(BuildContext context, {int initialAmount = 50000}) {
     return showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -81,9 +78,9 @@ class _NominalSelectionBottomSheetState
 
   String _formatNumber(int number) {
     return number.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 
   void _selectPreset(int amount) {
@@ -148,7 +145,7 @@ class _NominalSelectionBottomSheetState
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -205,9 +202,7 @@ class _NominalSelectionBottomSheetState
               controller: _customController,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.right,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-              ],
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: _onCustomChanged,
               style: const TextStyle(
                 fontSize: 15,
@@ -230,10 +225,7 @@ class _NominalSelectionBottomSheetState
           const SizedBox(height: 4),
           const Text(
             'Min. Donasi sebesar Rp1.000',
-            style: TextStyle(
-              fontSize: 10,
-              color: Color(0xFF757575),
-            ),
+            style: TextStyle(fontSize: 10, color: Color(0xFF757575)),
           ),
 
           const SizedBox(height: 24),

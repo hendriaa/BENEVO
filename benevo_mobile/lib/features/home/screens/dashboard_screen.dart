@@ -51,7 +51,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _profileUserName = widget.userName;
     if (!widget.isAnonymous && AuthService.instance.currentUser != null) {
       final u = AuthService.instance.currentUser!;
-      _profileUserName = u.name;
+      if (u.name.isNotEmpty) {
+        _profileUserName = u.name;
+      }
+      if (u.email.isNotEmpty) {
+        _profileHandle = u.email;
+      }
       if (u.totalDonated > 0 || u.campaignsSupported > 0) {
         _totalDonated = u.totalDonated;
         _campaignsSupported = u.campaignsSupported;

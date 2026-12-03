@@ -146,17 +146,43 @@ class AuthApiController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name'  => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . $user->user_id . ',user_id'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'name'        => ['required', 'string', 'max:100'],
+            'email'       => ['required', 'email', 'max:150', 'unique:users,email,' . $user->user_id . ',user_id'],
+            'phone'       => ['nullable', 'string', 'max:20'],
+            'nik'         => ['nullable', 'string', 'max:20'],
+            'gender'      => ['nullable', 'string', 'max:20'],
+            'birth_place' => ['nullable', 'string', 'max:100'],
+            'birth_date'  => ['nullable', 'string', 'max:50'],
+            'avatar'      => ['nullable', 'image', 'max:2048'],
         ]);
 
+        $avatarPath = $user->avatar;
+        if ($request->hasFile('avatar')) {
+            if ($avatarPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($avatarPath)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($avatarPath);
+            }
+            $avatarPath = $request->file('avatar')->store('avatars', 'public');
+        }
+
         $user->update([
-            'name'  => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
-            'phone' => isset($validated['phone']) && trim($validated['phone']) !== ''
+            'name'        => trim($validated['name']),
+            'email'       => strtolower(trim($validated['email'])),
+            'phone'       => isset($validated['phone']) && trim($validated['phone']) !== ''
                 ? trim($validated['phone'])
                 : null,
+            'nik'         => isset($validated['nik']) && trim($validated['nik']) !== ''
+                ? trim($validated['nik'])
+                : $user->nik,
+            'gender'      => isset($validated['gender']) && trim($validated['gender']) !== ''
+                ? trim($validated['gender'])
+                : $user->gender,
+            'birth_place' => isset($validated['birth_place']) && trim($validated['birth_place']) !== ''
+                ? trim($validated['birth_place'])
+                : $user->birth_place,
+            'birth_date'  => isset($validated['birth_date']) && trim($validated['birth_date']) !== ''
+                ? trim($validated['birth_date'])
+                : $user->birth_date,
+            'avatar'      => $avatarPath,
         ]);
 
         return response()->json([
@@ -275,6 +301,11 @@ class AuthApiController extends Controller
             'name'                => $user->name,
             'email'               => $user->email,
             'phone'               => $user->phone,
+            'nik'                 => $user->nik,
+            'gender'              => $user->gender,
+            'birth_place'         => $user->birth_place,
+            'birth_date'          => $user->birth_date,
+            'avatar'              => $user->avatar ? asset('storage/' . $user->avatar) : null,
             'role'                => $user->role,
             'is_active'           => (bool) $user->is_active,
             'total_donated'       => (int) ($paidStats->total_donated ?? 0),
