@@ -10,6 +10,8 @@ class AuthUser {
   final String? phone;
   final String role;
   final bool isActive;
+  final int totalDonated;
+  final int campaignsSupported;
 
   const AuthUser({
     required this.userId,
@@ -18,6 +20,8 @@ class AuthUser {
     this.phone,
     required this.role,
     required this.isActive,
+    this.totalDonated = 0,
+    this.campaignsSupported = 0,
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,8 @@ class AuthUser {
       phone: json['phone'] as String?,
       role: (json['role'] as String?) ?? 'donatur',
       isActive: json['is_active'] == true || json['is_active'] == 1,
+      totalDonated: (json['total_donated'] as num?)?.toInt() ?? 0,
+      campaignsSupported: (json['campaigns_supported'] as num?)?.toInt() ?? 0,
     );
   }
 }

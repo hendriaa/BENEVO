@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/services/donation_service.dart';
 import '../../refund/widgets/app_top_bar.dart';
 import '../models/celengan_history_item_model.dart';
 import '../widgets/celengan_balance_card.dart';
@@ -10,13 +12,22 @@ import '../../home/screens/dashboard_screen.dart';
 /// Screen displaying the user's Celengan Benevo (savings piggy-bank):
 ///  • Balance card with gradient background
 ///  • Usage note
-///  • History of incoming refunds
+///  • History of incoming refunds / debit usage
 ///  • "Kembali ke Beranda" button
-class CelenganBenevoScreen extends StatelessWidget {
-  /// Current celengan balance (formatted string).
+class CelenganBenevoScreen extends StatefulWidget {
+  /// Optional initial balance override (formatted string).
   final String balance;
 
-  /// Dummy history data — replace with real data source later.
+  const CelenganBenevoScreen({
+    super.key,
+    this.balance = 'Rp 125.000',
+  });
+
+  @override
+  State<CelenganBenevoScreen> createState() => _CelenganBenevoScreenState();
+}
+
+class _CelenganBenevoScreenState extends State<CelenganBenevoScreen> {
   static const List<CelenganHistoryItemModel> _dummyHistory = [
     CelenganHistoryItemModel(
       title: 'Refund Kampanye dihentikan',
@@ -32,10 +43,46 @@ class CelenganBenevoScreen extends StatelessWidget {
     ),
   ];
 
-  const CelenganBenevoScreen({
-    super.key,
-    this.balance = 'Rp 125.000',
-  });
+  late String _balanceText;
+  late List<CelenganHistoryItemModel> _historyItems;
+
+  @override
+  void initState() {
+    super.initState();
+    _balanceText = widget.balance;
+    _historyItems = _dummyHistory;
+    if (AuthService.instance.isLoggedIn) {
+      _loadCelenganFromApi();
+    }
+  }
+
+  String _formatNumber(int amount) {
+    return amount.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
+  }
+
+  Future<void> _loadCelenganFromApi() async {
+    try {
+      final summary = await DonationService.instance.getCelengan();
+      if (!mounted) return;
+      setState(() {
+        _balanceText = 'Rp ${_formatNumber(summary.balance)}';
+        _historyItems = summary.transactions.map((tx) {
+          final isDebit = tx.type.toLowerCase() == 'debit';
+          return CelenganHistoryItemModel(
+            title: isDebit ? 'Penggunaan Saldo Celengan' : 'Dana Masuk Celengan',
+            campaignName: tx.description ?? (tx.donationId != null ? 'Donasi #${tx.donationId}' : 'Celengan Benevo'),
+            date: tx.createdAt ?? '-',
+            amount: '${isDebit ? '-' : '+'} Rp ${_formatNumber(tx.amount)}',
+          );
+        }).toList();
+      });
+    } catch (_) {
+      // Fallback ke data awal jika offline/test
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +102,8 @@ class CelenganBenevoScreen extends StatelessWidget {
                   children: [
                     // Balance card
                     CelenganBalanceCard(
-                      balance: balance,
+                      balance: _balanceText,
                       onDonasi: () {
-                        // TODO: navigate to donation catalog
                         Navigator.of(context).pop();
                       },
                     ),
@@ -68,7 +114,7 @@ class CelenganBenevoScreen extends StatelessWidget {
                     const SizedBox(height: 24),
 
                     // History section
-                    const CelenganHistoryList(items: _dummyHistory),
+                    CelenganHistoryList(items: _historyItems),
                     const SizedBox(height: 24),
                   ],
                 ),

@@ -66,6 +66,7 @@ void main() {
 
     // Test Celengan Bonus Switch (second switch: Screen 2 vs Screen 3)
     expect(find.text('Rp100.000'), findsWidgets); // Total is 100.000 before bonus
+    await tester.ensureVisible(switches.last);
     await tester.tap(switches.last); // Turn on Celengan bonus (-Rp 25.000)
     await tester.pumpAndSettle();
     expect(find.text('Rp75.000'), findsOneWidget); // Total becomes 75.000

@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Benevo CMS Platform - Rekapitulasi Dana</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <style>
+@extends('layouts.app')
+
+@section('title', 'Rekapitulasi Dana')
+
+@push('styles')
+<style>
         :root {
             --bg-page: #f5f0fa;
             --bg-sidebar: #ffffff;
@@ -119,9 +114,71 @@
             border-radius: 50%;
         }
 
+        .brand-platform-sub {
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: #6d3ca1;
+            margin-top: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Modus Operasi Banner */
+        .mode-banner {
+            margin-top: 28px;
+            background-color: #f0e8fc;
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .mode-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .mode-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #61389e;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .mode-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #3b2260;
+            line-height: 1.2;
+        }
+
+        .mode-sub {
+            font-size: 0.76rem;
+            color: #6d3ca1;
+            font-weight: 500;
+            line-height: 1.2;
+            margin-top: 2px;
+        }
+
+        .mode-badge {
+            background-color: #f2d8b4;
+            color: #8a5515;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            box-shadow: inset 0 0 0 1px rgba(112, 78, 22, 0.08);
+            flex-shrink: 0;
+        }
+
         .nav-section {
-            margin-top: 8px;
-            flex: 1;
+            margin-top: 24px;
         }
 
         .nav-section-title {
@@ -392,156 +449,415 @@
             letter-spacing: -0.025em;
         }
 
-        /* Card 1: Rekap Table Card */
-        .rekap-card {
+        /* Top 2 Metric Cards */
+        .metrics-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .metric-card {
             background-color: var(--bg-card);
             border-radius: 20px;
-            border: 1.5px solid var(--brand-border-card);
             padding: 24px 28px;
-            box-shadow: 0 4px 20px rgba(100, 60, 150, 0.06);
+            box-shadow: 0 4px 18px rgba(100, 60, 150, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .metric-label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #2b2c34;
+        }
+
+        .metric-val-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .metric-val {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #1f1b26;
+            letter-spacing: -0.02em;
+        }
+
+        .trend-arrow {
+            width: 24px;
+            height: 24px;
+            color: #5c3899;
+        }
+
+        /* Generic Content Card */
+        .content-card {
+            background-color: var(--bg-card);
+            border-radius: 20px;
+            padding: 26px 28px;
+            box-shadow: 0 4px 18px rgba(100, 60, 150, 0.05);
             display: flex;
             flex-direction: column;
             gap: 18px;
+        }
+
+        .card-header-flex {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--brand-purple-dark);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .card-subtitle {
+            font-size: 0.8rem;
+            color: #888c99;
+            font-weight: 500;
+            margin-top: 3px;
+        }
+
+        .card-header-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .ctrl-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #dcd3ea;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #4a4e5a;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .ctrl-pill svg {
+            width: 14px;
+            height: 14px;
+            color: #6d3ca1;
+        }
+
+        .ctrl-pill .caret {
+            font-size: 0.7rem;
+            color: #797c88;
+            margin-left: 2px;
+        }
+
+        .legend-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #3b3c44;
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot-yellow {
+            background-color: #f2be3b;
+        }
+
+        .dot-purple {
+            background-color: #5a3994;
+        }
+
+        .dot-purple-bright {
+            background-color: #873be8;
+        }
+
+        /* Card 2: Aktivitas Dana */
+        .aktivitas-body {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+
+        .chart-with-arrows {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .carousel-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background-color: #e5e0ed;
+            color: #797c88;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+
+        .carousel-arrow:hover {
+            background-color: #d8d1e3;
+            color: #333;
+        }
+
+        .carousel-arrow svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .aktivitas-side-stats {
+            width: 230px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .stat-pill-box {
+            background: #ffffff;
+            border: 1.5px solid #ece4f6;
+            border-radius: 16px;
+            padding: 16px 18px;
+            box-shadow: 0 2px 10px rgba(100, 60, 150, 0.04);
+        }
+
+        .stat-pill-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #4b4e5a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-inline-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .stat-pill-amount {
+            font-size: 1.22rem;
+            font-weight: 800;
+            color: #1f1b26;
+            margin: 6px 0 10px 0;
+        }
+
+        .stat-segments {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+        }
+
+        .stat-segments .seg {
+            flex: 1;
+            height: 8px;
+            border-radius: 3px;
+        }
+
+        .seg-purple {
+            background-color: #522d86;
+        }
+
+        .seg-yellow {
+            background-color: #f2be3b;
+        }
+
+        .seg-gray {
+            background-color: #e8e3f0;
+        }
+
+        /* Card 3: Data Mutasi Table */
+        .action-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1.5px solid #d9cfee;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #4a4e5a;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .action-filter-btn:hover {
+            border-color: #855cb8;
+            color: #855cb8;
+        }
+
+        .action-filter-btn svg {
+            width: 15px;
+            height: 15px;
+            color: #6d3ca1;
+        }
+
+        .table-container {
+            width: 100%;
             overflow-x: auto;
         }
 
-        .rekap-card-title {
-            font-size: 1.12rem;
-            font-weight: 800;
-            color: #1f1b26;
-        }
-
-        .rekap-table {
+        .mutasi-table {
             width: 100%;
             border-collapse: separate;
             border-spacing: 0;
             text-align: left;
         }
 
-        .rekap-table th {
-            padding: 14px 18px;
-            font-size: 0.92rem;
-            font-weight: 700;
-            color: #ffffff;
-            background-color: var(--brand-purple-header);
-            border: 1px solid #7c52ba;
+        .mutasi-table th {
+            background-color: #cbbde4;
+            color: #1f1b26;
+            font-size: 0.85rem;
+            font-weight: 800;
+            padding: 12px 16px;
+            border: none;
+            letter-spacing: -0.01em;
         }
 
-        .rekap-table th:first-child {
+        .mutasi-table th:first-child {
             border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
         }
 
-        .rekap-table th:last-child {
+        .mutasi-table th:last-child {
             border-top-right-radius: 10px;
-            text-align: center;
+            border-bottom-right-radius: 10px;
         }
 
-        .rekap-table td {
-            padding: 16px 18px;
-            font-size: 0.9rem;
+        .mutasi-table td {
+            padding: 14px 16px;
+            font-size: 0.88rem;
             color: #1f1b26;
             vertical-align: middle;
-            border: 1px solid #e8e0f3;
-            background-color: #ffffff;
+            border-bottom: 1px solid #f0eaf7;
         }
 
-        .col-campaign-name {
+        .mutasi-table tr:hover td {
+            background-color: #faf7fd;
+        }
+
+        .mutasi-table .td-id {
+            font-weight: 700;
+            color: #1f1b26;
+            font-size: 0.82rem;
+        }
+
+        .mutasi-table .td-time,
+        .mutasi-table .td-donor {
+            font-weight: 600;
+            color: #1f1b26;
+            line-height: 1.35;
+        }
+
+        .mutasi-table .sub-line {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: #888c99;
+            margin-top: 2px;
+        }
+
+        .mutasi-table .td-campaign {
             font-weight: 600;
             color: #272132;
         }
 
-        .col-target-amount {
-            font-weight: 500;
-            color: #6e677c;
+        .mutasi-table .td-channel {
+            font-weight: 600;
+            color: #333;
         }
 
-        .col-target-amount strong {
-            color: #583296;
-            font-weight: 800;
-        }
-
-        .col-tersalurkan {
+        .mutasi-table .td-amount {
             font-weight: 700;
-            color: #272132;
-        }
-
-        .col-saldo {
-            font-weight: 700;
-            color: #272132;
-        }
-
-        .col-status {
-            text-align: center;
-        }
-
-        /* Status Pills */
-        .status-pill {
-            display: inline-block;
-            padding: 5px 16px;
-            border-radius: 9999px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-transform: capitalize;
-        }
-
-        .status-pill.aktif {
-            background-color: var(--badge-green-bg);
-            color: var(--badge-green-text);
-        }
-
-        .status-pill.dibekukan {
-            background-color: var(--badge-blue-bg);
-            color: var(--badge-blue-text);
-        }
-
-        .status-pill.selesai {
-            background-color: var(--badge-orange-bg);
-            color: var(--badge-orange-text);
-        }
-
-        /* Total Highlight Row */
-        .rekap-total-row td {
-            background-color: var(--brand-purple-header);
-            color: #ffffff;
-            font-weight: 800;
-            border-color: #7c52ba;
-        }
-
-        .rekap-total-row td:first-child {
-            border-bottom-left-radius: 10px;
-        }
-
-        .rekap-total-row td:last-child {
-            border-bottom-right-radius: 10px;
-        }
-
-        /* Card 2: Pie Chart Card */
-        .pie-chart-card {
-            background-color: var(--bg-card);
-            border-radius: 20px;
-            border: 1.5px solid var(--brand-border-card);
-            padding: 24px 28px;
-            box-shadow: 0 4px 20px rgba(100, 60, 150, 0.06);
-            max-width: 380px;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-        }
-
-        .pie-chart-title {
-            font-size: 1.05rem;
-            font-weight: 800;
             color: #1f1b26;
         }
 
-        .chart-box {
-            position: relative;
-            width: 100%;
-            height: 280px;
+        /* Pagination */
+        .table-pagination-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+        }
+
+        .pagination-info {
+            font-size: 0.8rem;
+            color: #888c99;
+            font-weight: 500;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pg-arrow-btn,
+        .pg-num-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid #e0d7ee;
+            background: #ffffff;
+            color: #555866;
             display: flex;
             align-items: center;
             justify-content: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .pg-arrow-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .pg-num-btn.active {
+            background-color: #855cb8;
+            border-color: #855cb8;
+            color: #ffffff;
+        }
+
+        .pg-arrow-btn:hover,
+        .pg-num-btn:hover {
+            border-color: #855cb8;
+            color: #855cb8;
+        }
+        .pg-num-btn.active:hover {
+            color: #ffffff;
         }
 
         /* ================= LOGOUT MODAL ================= */
@@ -552,17 +868,18 @@
             backdrop-filter: blur(2px);
             -webkit-backdrop-filter: blur(2px);
             z-index: 99999;
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.25s ease, visibility 0.25s ease;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
         }
 
         .logout-modal-backdrop.show {
-            opacity: 1;
-            visibility: visible;
+            display: flex !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
         }
 
         .logout-modal-card {
@@ -671,349 +988,476 @@
             transform: translateY(-1px);
             box-shadow: 0 8px 22px rgba(255, 64, 64, 0.45);
         }
+        /* ========== PENCAIRAN DANA & MODALS ========== */
+        .pencairan-section-title { font-size: 1.25rem; font-weight: 800; color: #2d174e; margin-top: 28px; margin-bottom: 14px; }
+        .pencairan-filter-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+        .pencairan-tab { padding: 7px 20px; border-radius: 10px; border: 1.5px solid #d8c9f0; background: #ffffff; color: #5b4876; font-family: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+        .pencairan-tab:hover { border-color: #855cb8; color: #2d174e; }
+        .pencairan-tab.active { background: #64409b; border-color: #64409b; color: #ffffff; }
+        .pencairan-table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; }
+        .pencairan-table thead th { background: linear-gradient(90deg, #4b2d7a 0%, #7652ad 100%); color: #ffffff; font-size: 0.82rem; font-weight: 700; padding: 13px 16px; text-align: left; }
+        .pencairan-table tbody td { padding: 14px 16px; border-bottom: 1px solid #f0e8fc; font-size: 0.86rem; color: #1f1b26; vertical-align: middle; }
+        .pencairan-table tbody tr:hover td { background-color: #faf6ff; }
+        .pencairan-id { font-weight: 700; color: #2d174e; font-size: 0.84rem; }
+        .pencairan-badge { display: inline-flex; align-items: center; justify-content: center; padding: 5px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; min-width: 92px; }
+        .pencairan-badge.menunggu { background: #fef0c7; color: #b54708; }
+        .pencairan-badge.disetujui { background: #d1fadf; color: #027a48; }
+        .pencairan-badge.ditolak { background: #fee4e2; color: #b42318; }
+        .pencairan-action-btn { background: none; border: none; color: #64409b; cursor: pointer; padding: 6px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; transition: background 0.2s; }
+        .pencairan-action-btn:hover { background: #f3ecfc; }
+        .pencairan-action-btn svg { width: 18px; height: 18px; }
+        .pencairan-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f0e8fc; font-size: 0.84rem; font-weight: 600; color: #5b4876; }
+        .pencairan-pagination { display: flex; gap: 6px; align-items: center; }
+        .pencairan-page-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #d8c9f0; background: #fff; color: #64409b; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .pencairan-page-btn.active { background: #64409b; border-color: #64409b; color: #fff; }
+
+        /* Modals */
+        .benevo-modal-backdrop { position: fixed; inset: 0; background: rgba(31, 27, 38, 0.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+        .benevo-modal-backdrop.show { display: flex; }
+        .benevo-modal-box { background: #ffffff; border-radius: 20px; width: 100%; max-width: 680px; padding: 28px; box-shadow: 0 20px 50px rgba(45, 23, 78, 0.25); position: relative; max-height: 90vh; overflow-y: auto; }
+        .benevo-modal-box.narrow { max-width: 480px; }
+        .benevo-modal-title { font-size: 1.25rem; font-weight: 800; color: #2d174e; margin-bottom: 4px; }
+        .benevo-modal-subtitle { font-size: 0.86rem; font-weight: 600; color: #6e727e; margin-bottom: 18px; }
+        .detail-summary-table { width: 100%; border-collapse: collapse; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 1px solid #e9e2f5; }
+        .detail-summary-table th { background: linear-gradient(90deg, #4b2d7a 0%, #7652ad 100%); color: #fff; font-size: 0.78rem; font-weight: 700; padding: 10px 12px; text-align: left; }
+        .detail-summary-table td { padding: 12px; font-size: 0.84rem; color: #1f1b26; background: #faf8fd; font-weight: 600; }
+        .doc-section-label { font-size: 0.9rem; font-weight: 700; color: #2d174e; margin-bottom: 10px; }
+        .doc-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid #d8c9f0; border-radius: 10px; margin-bottom: 10px; font-size: 0.86rem; font-weight: 600; color: #2d174e; background: #fff; }
+        .doc-item-badge { padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; }
+        .doc-item-badge.pdf { background: #fee4e2; color: #b42318; }
+        .doc-item-badge.doc { background: #e0f2fe; color: #026aa2; }
+        .modal-btn-row { display: flex; gap: 12px; margin-top: 22px; }
+        .modal-btn-row.vertical { flex-direction: column; gap: 10px; }
+        .btn-outline-danger { flex: 1; padding: 11px 18px; border-radius: 10px; border: 1.5px solid #f04438; background: #fff; color: #d92d20; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+        .btn-outline-danger:hover { background: #fef3f2; }
+        .btn-solid-purple { flex: 1; padding: 11px 18px; border-radius: 10px; border: none; background: #64409b; color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+        .btn-solid-purple:hover { background: #523382; }
+        .btn-solid-danger { width: 100%; padding: 12px 18px; border-radius: 10px; border: none; background: #e62e2d; color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+        .btn-solid-danger:hover { background: #c81e1e; }
+        .btn-outline-neutral { width: 100%; padding: 11px 18px; border-radius: 10px; border: 1.5px solid #d8c9f0; background: #fff; color: #2d174e; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+        .btn-outline-neutral:hover { background: #faf6ff; }
+        .reject-textarea { width: 100%; min-height: 110px; padding: 12px; border-radius: 10px; border: 1.5px solid #d8c9f0; font-family: inherit; font-size: 0.86rem; resize: vertical; outline: none; margin-bottom: 12px; }
+        .reject-textarea:focus { border-color: #64409b; }
+        .reject-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .reject-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid #d8c9f0; background: #faf8fd; font-size: 0.78rem; font-weight: 600; color: #5b4876; cursor: pointer; }
+        .reject-chip:hover { border-color: #64409b; color: #2d174e; }
+        .modal-warning-text { font-size: 0.78rem; color: #6e727e; line-height: 1.4; margin-bottom: 14px; }
+        .approve-info-box { background: #faf8fd; border: 1px solid #e9e2f5; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+        .approve-info-label { font-size: 0.76rem; font-weight: 700; color: #6e727e; text-transform: uppercase; margin-bottom: 2px; }
+        .approve-info-val { font-size: 0.92rem; font-weight: 700; color: #2d174e; margin-bottom: 10px; }
+        .approve-nominal { font-size: 1.35rem; font-weight: 800; color: #2d174e; }
+        .approve-checklist { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+        .approve-check-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; font-weight: 600; color: #1f1b26; cursor: pointer; }
+        .approve-check-item input { margin-top: 3px; accent-color: #64409b; width: 16px; height: 16px; cursor: pointer; }
     </style>
-</head>
-<body>
+@endpush
 
-    <!-- ---------------- SIDEBAR ---------------- -->
-    <aside class="sidebar">
-        <!-- Brand Logo & Wordmark -->
-        <a href="{{ route('operator.dashboard') }}" class="sidebar-brand">
-            <div class="brand-logo-badge" aria-hidden="true">
-                <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo">
-            </div>
-            <div class="brand-text-block">
-                <div class="brand-wordmark-wrap">
-                    <span class="brand-wordmark">Benevo</span>
-                    <span class="brand-yellow-dot" aria-hidden="true"></span>
+@section('content')
+<h1 class="page-title">Rekaptulasi Dana</h1>
+
+            <!-- Top 2 Metric Cards -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-label">Total Dana Terkumpul</div>
+                    <div class="metric-val-wrap">
+                        <span class="metric-val">RP 689.721.095</span>
+                        <svg class="trend-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
+                        </svg>
+                    </div>
                 </div>
-            </div>
-        </a>
-
-        <!-- Section: Menu Utama -->
-        <div class="nav-section">
-            <div class="nav-section-title">Menu Utama</div>
-            <ul class="nav-list">
-                <li>
-                    <a href="{{ route('operator.dashboard') }}" class="nav-link">
-                        <!-- Dashboard Grid Icon -->
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <div class="metric-card">
+                    <div class="metric-label">Total Dana Tersalurkan</div>
+                    <div class="metric-val-wrap">
+                        <span class="metric-val">RP 532.775.241</span>
+                        <svg class="trend-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="7" y1="17" x2="17" y2="7"></line>
+                            <polyline points="7 7 17 7 17 17"></polyline>
                         </svg>
-                        Dashboard
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('manajemen-kampanye') }}" class="nav-link">
-                        <!-- Manajemen Kampanye -->
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 11l18-5v12L3 14v-3z"/>
-                            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
-                        </svg>
-                        Manajemen Kampanye
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('donatur') }}" class="nav-link">
-                        <!-- Pemasukan Dana Donasi -->
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                            <line x1="16" y1="13" x2="8" y2="13"/>
-                            <line x1="16" y1="17" x2="8" y2="17"/>
-                            <line x1="10" y1="9" x2="8" y2="9"/>
-                        </svg>
-                        Pemasukan Dana Donasi
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('catatan-pengeluaran-donasi') }}" class="nav-link">
-                        <!-- Catatan Pengeluaran Donasi -->
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-                            <path d="M12 11h4"/>
-                            <path d="M12 16h4"/>
-                            <path d="M8 11h.01"/>
-                            <path d="M8 16h.01"/>
-                        </svg>
-                        Catatan Pengeluaran Donasi
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('rekapitulasi-dana') }}" class="nav-link active">
-                        <!-- Rekapitulasi Dana (ACTIVE) -->
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
-                            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
-                            <path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
-                        </svg>
-                        Rekapitulasi Dana
-                    </a>
-                </li>
-            </ul>
-        </div>
-
-        <!-- Sidebar Bottom: Log out -->
-        <div class="sidebar-footer">
-            <button type="button" class="logout-btn" onclick="openLogoutModal()" aria-label="Log out">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                    <polyline points="16 17 21 12 16 7"/>
-                    <line x1="21" y1="12" x2="9" y2="12"/>
-                </svg>
-                <span>Log out</span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- ---------------- MAIN CONTENT WRAPPER ---------------- -->
-    <div class="main-wrapper">
-        <!-- Top Navbar -->
-        <header class="topbar">
-            <!-- Search bar -->
-            <div class="search-container">
-                <span class="search-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"/>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                    </svg>
-                </span>
-                <input type="text" class="search-input" placeholder="Cari Apapun...">
-            </div>
-
-            <!-- Right Actions -->
-            <div class="topbar-right">
-                <!-- Date Filter Dropdown -->
-                <button class="date-picker-btn" type="button">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8" y1="2" x2="8" y2="6"/>
-                        <line x1="3" y1="10" x2="21" y2="10"/>
-                    </svg>
-                    <span>30 Hari Terakhir</span>
-                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:10px; height:10px; margin-left:2px;">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </button>
-
-                <!-- Notifications -->
-                <button class="icon-action-btn" type="button" aria-label="Notifikasi">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
-                    <span class="notif-badge-dot"></span>
-                </button>
-
-                <!-- Help -->
-                <button class="help-action-btn" type="button" aria-label="Bantuan">?</button>
-
-                <!-- Profile -->
-                <div class="profile-pill">
-                    <svg class="profile-avatar" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="18" cy="18" r="18" fill="#e9dbcb"/>
-                        <path d="M18 19c3.31 0 6-2.69 6-6s-2.69-6-6-6-6 2.69-6 6 2.69 6 6 6z" fill="#3b2b23"/>
-                        <circle cx="18" cy="14" r="4.2" fill="#eac6a6"/>
-                        <path d="M7.5 32c1.8-6 5.5-8 10.5-8s8.7 2 10.5 8" fill="#588157"/>
-                    </svg>
-                    <div class="profile-info">
-                        <span class="profile-name">Van Gogh</span>
-                        <span class="profile-role">Operator</span>
                     </div>
                 </div>
             </div>
-        </header>
 
-        <!-- Main Content Area -->
-        <main class="content-area">
-            <h1 class="page-title">Rekapitulasi Dana</h1>
-
-            <!-- Card 1: Rekap Table Card -->
-            <div class="rekap-card">
-                <h2 class="rekap-card-title">Rekap seluruh penggunaan Dana pada Kampanye</h2>
-
-                <table class="rekap-table">
-                    <thead>
-                        <tr>
-                            <th>Kampanye</th>
-                            <th>Dana Terkumpul / Target</th>
-                            <th>Tersalurkan</th>
-                            <th>Saldo</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- Row 1 -->
-                        <tr>
-                            <td class="col-campaign-name">Bantu Korban Banjir Bandung Fontaine</td>
-                            <td class="col-target-amount"><strong>Rp 40.000.000</strong> / Rp 65.000.000</td>
-                            <td class="col-tersalurkan">Rp 35.000.000</td>
-                            <td class="col-saldo">Rp 35.000.000</td>
-                            <td class="col-status"><span class="status-pill aktif">Aktif</span></td>
-                        </tr>
-
-                        <!-- Row 2 -->
-                        <tr>
-                            <td class="col-campaign-name">Sumbangan Berkah Panti Asuhan Fathul</td>
-                            <td class="col-target-amount"><strong>Rp 43.500.000</strong> / Rp 65.000.000</td>
-                            <td class="col-tersalurkan">Rp 10.000.000</td>
-                            <td class="col-saldo">Rp 33.500.000</td>
-                            <td class="col-status"><span class="status-pill dibekukan">Dibekukan</span></td>
-                        </tr>
-
-                        <!-- Row 3 -->
-                        <tr>
-                            <td class="col-campaign-name">Pengecoran jalan desa purukan</td>
-                            <td class="col-target-amount"><strong>Rp 51.900.000</strong> / Rp 67.000.000</td>
-                            <td class="col-tersalurkan">Rp 25.000.000</td>
-                            <td class="col-saldo">Rp 26.900.000</td>
-                            <td class="col-status"><span class="status-pill selesai">selesai</span></td>
-                        </tr>
-
-                        <!-- Row 4 -->
-                        <tr>
-                            <td class="col-campaign-name">Penanaman 250.000 pohon di Sumatra</td>
-                            <td class="col-target-amount"><strong>Rp 89.300.000</strong> / Rp 100.000.000</td>
-                            <td class="col-tersalurkan">Rp 20.000.000</td>
-                            <td class="col-saldo">Rp 69.300.000</td>
-                            <td class="col-status"><span class="status-pill aktif">Aktif</span></td>
-                        </tr>
-
-                        <!-- Row 5 -->
-                        <tr>
-                            <td class="col-campaign-name">Beasiswa untuk anak - anak desa pelosok</td>
-                            <td class="col-target-amount"><strong>Rp 57.790.000</strong> / Rp 90.000.000</td>
-                            <td class="col-tersalurkan">Rp 17.000.000</td>
-                            <td class="col-saldo">Rp 40.790.000</td>
-                            <td class="col-status"><span class="status-pill aktif">Aktif</span></td>
-                        </tr>
-
-                        <!-- Summary Row -->
-                        <tr class="rekap-total-row">
-                            <td>Total seluruh Kampanye</td>
-                            <td>Rp 282.490.000 / Rp 387.000.000</td>
-                            <td>Rp 107.000.000</td>
-                            <td>Rp 175.490.000</td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Card 2: Pie Chart Card -->
-            <div class="pie-chart-card">
-                <h2 class="pie-chart-title">Penggunaan dana per kategori</h2>
-                <div class="chart-box">
-                    <canvas id="categoryPieChart"></canvas>
+            <!-- Card 1: Arus Dana (Line Chart) -->
+            <div class="content-card">
+                <div class="card-header-flex">
+                    <div>
+                        <h2 class="card-title">Arus Dana</h2>
+                        <p class="card-subtitle">rekapitulasi dana yang terkumpul dan telah tersalurkan selama 30 hari</p>
+                    </div>
+                    <div class="card-header-controls">
+                        <button type="button" class="ctrl-pill">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span>October</span>
+                            <span class="caret">▾</span>
+                        </button>
+                        <div class="legend-group">
+                            <span class="legend-item"><span class="legend-dot dot-yellow"></span>Terkumpul</span>
+                            <span class="legend-item"><span class="legend-dot dot-purple"></span>Tersalurkan</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="height: 250px; width: 100%; position: relative;">
+                    <canvas id="arusDanaChart"></canvas>
                 </div>
             </div>
-        </main>
-    </div>
 
-    <!-- Chart Configuration Script -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const ctx = document.getElementById('categoryPieChart').getContext('2d');
-
-            new Chart(ctx, {
-                type: 'pie',
-                data: {
-                    labels: ['Perlengkapan (22%)', 'Kebutuhan Pokok (12%)', 'Pakaian (16%)', 'Obat Obatan (22%)', 'Sembako (28%)'],
-                    datasets: [{
-                        data: [22, 12, 16, 22, 28],
-                        backgroundColor: [
-                            '#8e62d4', // Perlengkapan - Purple
-                            '#c4a11f', // Kebutuhan Pokok - Gold/Yellow
-                            '#4a1f28', // Pakaian - Deep burgundy/brown
-                            '#59212c', // Obat-obatan - Deep wine
-                            '#3b2668'  // Sembako - Dark purple/navy
-                        ],
-                        borderWidth: 1.5,
-                        borderColor: '#ffffff'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                boxWidth: 12,
-                                padding: 12,
-                                font: {
-                                    family: 'Plus Jakarta Sans',
-                                    size: 11,
-                                    weight: '600'
-                                },
-                                color: '#3f3a4b'
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: '#2d164d',
-                            titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: '700' },
-                            bodyFont: { family: 'Plus Jakarta Sans', size: 12, weight: '600' },
-                            padding: 10,
-                            cornerRadius: 8,
-                            callbacks: {
-                                label: function(context) {
-                                    return ' ' + context.label;
-                                }
-                            }
-                        }
-                    }
-                }
-        });
-
-        function openLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            if (modal) {
-                modal.classList.add('show');
-                document.body.style.overflow = 'hidden';
-            }
-        }
-
-        function closeLogoutModal() {
-            const modal = document.getElementById('logoutModal');
-            if (modal) {
-                modal.classList.remove('show');
-                document.body.style.overflow = '';
-            }
-        }
-
-        document.addEventListener('click', function(e) {
-            const logoutModal = document.getElementById('logoutModal');
-            if (e.target === logoutModal) {
-                closeLogoutModal();
-            }
-        });
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeLogoutModal();
-            }
-        });
-    </script>
-
-    <!-- ================= LOGOUT MODAL POPUP ================= -->
-    <div class="logout-modal-backdrop" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
-        <div class="logout-modal-card">
-            <div class="logout-modal-logo">
-                <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo" class="logout-modal-logo-img">
-                <span class="logout-modal-logo-text">Benevo</span>
+            <!-- Card 2: Aktivitas Dana (Grouped Bar Chart + Side Stats) -->
+            <div class="content-card">
+                <div class="card-header-flex">
+                    <div>
+                        <h2 class="card-title">Aktivitas Dana</h2>
+                        <p class="card-subtitle">Rekapitulasi dana yang masuk dan cair setiap minggu</p>
+                    </div>
+                    <div class="card-header-controls">
+                        <button type="button" class="ctrl-pill">
+                            <span>October</span>
+                            <span class="caret">▾</span>
+                        </button>
+                        <div class="legend-group">
+                            <span class="legend-item"><span class="legend-dot dot-yellow"></span>Pencairan</span>
+                            <span class="legend-item"><span class="legend-dot dot-purple-bright"></span>Pemasukan</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="aktivitas-body">
+                    <div class="chart-with-arrows">
+                        <button type="button" class="carousel-arrow" aria-label="Sebelumnya">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <div style="height: 230px; flex: 1; position: relative;">
+                            <canvas id="aktivitasDanaChart"></canvas>
+                        </div>
+                        <button type="button" class="carousel-arrow" aria-label="Selanjutnya">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    </div>
+                    <div class="aktivitas-side-stats">
+                        <div class="stat-pill-box">
+                            <div class="stat-pill-label">Pemasukan <span class="stat-inline-dot dot-purple-bright"></span></div>
+                            <div class="stat-pill-amount">Rp 12.450.761</div>
+                            <div class="stat-segments">
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                                <span class="seg seg-purple"></span>
+                            </div>
+                        </div>
+                        <div class="stat-pill-box">
+                            <div class="stat-pill-label">Pencairan <span class="stat-inline-dot dot-yellow"></span></div>
+                            <div class="stat-pill-amount">Rp 9.323.117</div>
+                            <div class="stat-segments">
+                                <span class="seg seg-yellow"></span>
+                                <span class="seg seg-yellow"></span>
+                                <span class="seg seg-yellow"></span>
+                                <span class="seg seg-yellow"></span>
+                                <span class="seg seg-yellow"></span>
+                                <span class="seg seg-gray"></span>
+                                <span class="seg seg-gray"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <h2 class="logout-modal-title" id="logoutModalTitle">Apakah anda yakin untuk Keluar?</h2>
+            <!-- Card: Pencairan Dana (Daftar Pengajuan) -->
+            <h2 class="pencairan-section-title" id="pencairanDana">Pencairan Dana</h2>
+            <div class="content-card" style="margin-bottom: 24px;">
+                <div class="pencairan-filter-tabs" id="pencairanFilterTabs">
+                    <button type="button" class="pencairan-tab active" data-filter="semua">Semua</button>
+                    <button type="button" class="pencairan-tab" data-filter="menunggu">Menunggu</button>
+                    <button type="button" class="pencairan-tab" data-filter="disetujui">Disetujui</button>
+                    <button type="button" class="pencairan-tab" data-filter="ditolak">Ditolak</button>
+                </div>
 
-            <div class="logout-modal-actions">
-                <button type="button" class="logout-btn-cancel" onclick="closeLogoutModal()">Batal</button>
-                <form action="{{ route('logout') }}" method="POST" style="display:contents;">@csrf<button type="submit" class="logout-btn-confirm">Keluar</button></form>
-        </div>
-    </div>
-</body>
-</html>
+                <div class="table-container">
+                    <table class="pencairan-table" id="pencairanTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 14%;">ID</th>
+                                <th style="width: 34%;">Nama Kampanye</th>
+                                <th style="width: 22%;">Jumlah</th>
+                                <th style="width: 18%;">Status</th>
+                                <th style="width: 12%; text-align: center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-status="menunggu" data-id="PD-2026-041" data-kampanye="Bantu Anak Yatim Dhuafa untuk Pendidikan" data-jumlah="Rp 65.000.000" data-rekening="Bank BCA 10***7890 - Surya Cahya" data-tujuan="Pembayaran SPP & perlengkapan sekolah 50 anak yatim">
+                                <td class="pencairan-id">PD-2026-041</td>
+                                <td>Bantu Anak Yatim Dhuafa untuk Pendidikan</td>
+                                <td><strong>Rp 65.000.000</strong></td>
+                                <td><span class="pencairan-badge menunggu">Menunggu</span></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr data-status="disetujui" data-id="PD-2026-040" data-kampanye="Renovasi Masjid Al-Ikhlas" data-jumlah="Rp 42.500.000" data-rekening="Bank Mandiri 13***4421 - Yayasan Al-Ikhlas" data-tujuan="Pembelian material bangunan tahap 2">
+                                <td class="pencairan-id">PD-2026-040</td>
+                                <td>Renovasi Masjid Al-Ikhlas</td>
+                                <td><strong>Rp 42.500.000</strong></td>
+                                <td><span class="pencairan-badge disetujui">Disetujui</span></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr data-status="disetujui" data-id="PD-2026-039" data-kampanye="Bantu Korban Banjir Bandang Demak" data-jumlah="Rp 30.000.000" data-rekening="Bank BRI 02***9912 - Posko Peduli Demak" data-tujuan="Pengadaan sembako, selimut, dan obat-obatan">
+                                <td class="pencairan-id">PD-2026-039</td>
+                                <td>Bantu Korban Banjir Bandang Demak</td>
+                                <td><strong>Rp 30.000.000</strong></td>
+                                <td><span class="pencairan-badge disetujui">Disetujui</span></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr data-status="ditolak" data-id="PD-2026-038" data-kampanye="Pengadaan Ambulans Gratis Daerah" data-jumlah="Rp 120.000.000" data-rekening="Bank BNI 08***3310 - Komunitas Sehat" data-tujuan="Pembelian 1 unit mobil ambulans">
+                                <td class="pencairan-id">PD-2026-038</td>
+                                <td>Pengadaan Ambulans Gratis Daerah</td>
+                                <td><strong>Rp 120.000.000</strong></td>
+                                <td><span class="pencairan-badge ditolak">Ditolak</span></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr data-status="menunggu" data-id="PD-2026-037" data-kampanye="Beasiswa Santri Berprestasi" data-jumlah="Rp 25.000.000" data-rekening="Bank BSI 71***5540 - Pondok Nurul Huda" data-tujuan="Beasiswa semester ganjil 20 santri">
+                                <td class="pencairan-id">PD-2026-037</td>
+                                <td>Beasiswa Santri Berprestasi</td>
+                                <td><strong>Rp 25.000.000</strong></td>
+                                <td><span class="pencairan-badge menunggu">Menunggu</span></td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pencairan-footer">
+                    <span id="pencairanCountInfo">Menampilkan 5 dari 10 Lainnya</span>
+                    <div class="pencairan-pagination">
+                        <button type="button" class="pencairan-page-btn">&lsaquo;</button>
+                        <button type="button" class="pencairan-page-btn active">1</button>
+                        <button type="button" class="pencairan-page-btn">&rsaquo;</button>
+                    </div>
+                </div>
+            </div>
+@endsection
+
+@push('scripts')
+<script>
+        // 1. Arus Dana Line Chart
+        (function () {
+            const ctx1 = document.getElementById('arusDanaChart');
+            if (ctx1 && typeof Chart !== 'undefined') {
+                new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: ['0','1','2','3','4','5','6','7','8','9','11','13','15','17','18','21','23','25','27','29'],
+                        datasets: [
+                            {
+                                label: 'Terkumpul',
+                                data: [580, 800, 720, 930, 750, 690, 310, 380, 75, 740, 110, 910, 600, 770, 105, 420, 290, 380, 75, 870],
+                                borderColor: '#f5c443',
+                                backgroundColor: '#ffffff',
+                                borderWidth: 2,
+                                pointRadius: 4,
+                                tension: 0.25
+                            },
+                            {
+                                label: 'Tersalurkan',
+                                data: [710, 210, 520, 440, 930, 450, 650, 300, 410, 715, 830, 760, 840, 450, 930, 460, 760, 890, 860, 710],
+                                borderColor: '#5b3296',
+                                backgroundColor: '#ffffff',
+                                borderWidth: 2,
+                                pointRadius: 4,
+                                tension: 0.25
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, max: 1000, ticks: { stepSize: 250 } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // 2. Aktivitas Dana Grouped Bar Chart
+            const ctx2 = document.getElementById('aktivitasDanaChart');
+            if (ctx2 && typeof Chart !== 'undefined') {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['0', '1', '2', '3', '4', '5', '6', '7'],
+                        datasets: [
+                            { label: 'Pencairan', data: [70, 20, 50, 75, 85, 10, 14, 2], backgroundColor: '#f5c443', borderRadius: 4, barThickness: 14 },
+                            { label: 'Pemasukan', data: [25, 95, 60, 44, 80, 6, 26, 3], backgroundColor: '#8b2cf5', borderRadius: 4, barThickness: 14 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        })();
+
+        let currentPencairanRow = null;
+
+        // Terapkan status tersimpan dari halaman peninjauan (sekali pakai / temporary)
+        (function applySavedPencairanStatuses() {
+            const statuses = JSON.parse(localStorage.getItem('benevo_pencairan_statuses') || '{}');
+            document.querySelectorAll('#pencairanTable tbody tr').forEach(row => {
+                const saved = statuses[row.dataset.id];
+                if (saved === 'disetujui' || saved === 'ditolak') {
+                    row.dataset.status = saved;
+                    const badge = row.querySelector('.pencairan-badge');
+                    if (badge) {
+                        badge.className = 'pencairan-badge ' + saved;
+                        badge.textContent = saved === 'disetujui' ? 'Disetujui' : 'Ditolak';
+                    }
+                }
+            });
+            localStorage.removeItem('benevo_pencairan_statuses');
+        })();
+
+        // Filter tabs Pencairan Dana
+        document.querySelectorAll('#pencairanFilterTabs .pencairan-tab').forEach(tab => {
+            tab.addEventListener('click', function () {
+                document.querySelectorAll('#pencairanFilterTabs .pencairan-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.dataset.filter;
+                const rows = document.querySelectorAll('#pencairanTable tbody tr');
+                let visibleCount = 0;
+                rows.forEach(row => {
+                    const match = filter === 'semua' || row.dataset.status === filter;
+                    row.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+                document.getElementById('pencairanCountInfo').textContent = `Menampilkan ${visibleCount} pengajuan`;
+            });
+        });
+
+        // Otomatis aktifkan tab jika ada parameter ?tab=menunggu
+        (function () {
+            const tabParam = new URLSearchParams(window.location.search).get('tab');
+            if (tabParam) {
+                const targetTab = document.querySelector(`#pencairanFilterTabs .pencairan-tab[data-filter="${tabParam}"]`);
+                if (targetTab) targetTab.click();
+            }
+        })();
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('show');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function openDetailPencairan(btn) {
+            currentPencairanRow = btn.closest('tr');
+            const d = currentPencairanRow.dataset;
+            const params = new URLSearchParams({
+                id: d.id,
+                kampanye: d.kampanye,
+                jumlah: d.jumlah,
+                rekening: d.rekening,
+                tujuan: d.tujuan
+            });
+            window.location.href = "{{ route('peninjauan-pencairan-dana') }}?" + params.toString();
+        }
+
+        function openTolakModal() {
+            if (!currentPencairanRow) return;
+            document.getElementById('tolakModalId').textContent = currentPencairanRow.dataset.id;
+            document.getElementById('tolakReasonInput').value = '';
+            closeModal('detailPencairanModal');
+            openModal('tolakPencairanModal');
+        }
+
+        function openSetujuModal() {
+            if (!currentPencairanRow) return;
+            const d = currentPencairanRow.dataset;
+            document.getElementById('setujuModalId').textContent = d.id;
+            document.getElementById('setujuRekening').textContent = d.rekening;
+            document.getElementById('setujuNominal').textContent = d.jumlah;
+            document.querySelectorAll('#setujuPencairanModal .approve-check').forEach(cb => cb.checked = false);
+            closeModal('detailPencairanModal');
+            openModal('setujuPencairanModal');
+        }
+
+        function setRejectReason(text) {
+            document.getElementById('tolakReasonInput').value = text;
+        }
+
+        function confirmTolakPencairan() {
+            const reason = document.getElementById('tolakReasonInput').value.trim();
+            if (!reason) {
+                alert('Silakan isi alasan penolakan terlebih dahulu.');
+                return;
+            }
+            if (currentPencairanRow) {
+                currentPencairanRow.dataset.status = 'ditolak';
+                const badge = currentPencairanRow.querySelector('.pencairan-badge');
+                badge.className = 'pencairan-badge ditolak';
+                badge.textContent = 'Ditolak';
+            }
+            closeModal('tolakPencairanModal');
+        }
+
+        function confirmSetujuPencairan() {
+            const checks = document.querySelectorAll('#setujuPencairanModal .approve-check');
+            const allChecked = Array.from(checks).every(cb => cb.checked);
+            if (!allChecked) {
+                alert('Harap centang semua poin verifikasi terlebih dahulu.');
+                return;
+            }
+            if (currentPencairanRow) {
+                currentPencairanRow.dataset.status = 'disetujui';
+                const badge = currentPencairanRow.querySelector('.pencairan-badge');
+                badge.className = 'pencairan-badge disetujui';
+                badge.textContent = 'Disetujui';
+            }
+            closeModal('setujuPencairanModal');
+        }
+
+        // Event delegation untuk tombol aksi Pencairan Dana
+        document.addEventListener('click', function (e) {
+            const actionBtn = e.target.closest('.pencairan-action-btn');
+            if (actionBtn) {
+                e.preventDefault();
+                openDetailPencairan(actionBtn);
+            }
+        });
+
+        // Tutup modal jika klik backdrop
+        document.querySelectorAll('.benevo-modal-backdrop').forEach(backdrop => {
+            backdrop.addEventListener('click', function (e) {
+                if (e.target === this) this.classList.remove('show');
+            });
+        });
+    </script>
+@endpush

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/auth_service.dart';
 import '../../../../core/services/donation_service.dart';
 import '../widgets/payment_method_widgets.dart';
 import 'donation_success_screen.dart';
@@ -23,6 +24,7 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   late int _amount;
+  int _celenganBalance = 25000;
   bool _isAnonymous = false;
   bool _useCelenganBonus = false;
   PaymentType _selectedPayment = PaymentType.qris;
@@ -32,6 +34,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void initState() {
     super.initState();
     _amount = widget.initialAmount;
+    if (AuthService.instance.isLoggedIn) {
+      _loadCelenganBalance();
+    }
+  }
+
+  Future<void> _loadCelenganBalance() async {
+    try {
+      final summary = await DonationService.instance.getCelengan();
+      if (!mounted) return;
+      setState(() {
+        _celenganBalance = summary.balance;
+      });
+    } catch (_) {
+      // Tetap gunakan default jika offline/test
+    }
+  }
+
+  int get _celenganDiscount {
+    if (!_useCelenganBonus || _celenganBalance <= 0) return 0;
+    final maxDeduct = _amount > 1000 ? _amount - 1000 : _amount;
+    return _celenganBalance.clamp(0, maxDeduct);
   }
 
   String _formatNumber(int val) {
@@ -46,9 +69,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   void _processPayment() {
-    final totalAmount = _useCelenganBonus
-        ? (_amount - 25000).clamp(1000, 999999999)
-        : _amount;
+    final totalAmount = (_amount - _celenganDiscount).clamp(0, 999999999);
 
     final selectedItem = PaymentMethodItem.availableMethods.firstWhere(
       (m) => m.type == _selectedPayment,
@@ -66,6 +87,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Future<void> _navigateToSuccess(String methodTitle, int finalAmount) async {
     String txId =
         'BNV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+    int displayedAmount = finalAmount;
 
     if (widget.campaignId != null) {
       try {
@@ -76,8 +98,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
           isAnonymous: _isAnonymous,
           useCelengan: _useCelenganBonus,
         );
-        await DonationService.instance.confirmDonation(created.donationId);
+        if (created.status != 'paid') {
+          await DonationService.instance.confirmDonation(created.donationId);
+        }
         txId = 'BNV-${created.donationId}';
+        displayedAmount = created.payableAmount;
+      } on DonationApiException catch (e) {
+        if (e.statusCode == 422 || e.statusCode == 401 || e.statusCode == 403) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(e.message),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+          return;
+        }
+        // Tetap lanjut ke halaman sukses jika offline/test
       } catch (_) {
         // Tetap lanjut ke halaman sukses jika offline/test
       }
@@ -88,7 +125,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       MaterialPageRoute(
         builder: (_) => DonationSuccessScreen(
           campaignTitle: widget.campaignTitle,
-          amount: finalAmount,
+          amount: displayedAmount,
           paymentMethod: methodTitle,
           isAnonymous: _isAnonymous,
           transactionId: txId,
@@ -310,9 +347,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = _useCelenganBonus
-        ? (_amount - 25000).clamp(1000, 999999999)
-        : _amount;
+    final totalAmount = (_amount - _celenganDiscount).clamp(0, 999999999);
 
     final qrisMethod = PaymentMethodItem.availableMethods
         .firstWhere((m) => m.type == PaymentType.qris);
@@ -593,9 +628,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Text(
-                    '-Rp 25.000',
-                    style: TextStyle(
+                  Text(
+                    '-Rp ${_formatNumber(_celenganBalance)}',
+                    style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFFD4A017),

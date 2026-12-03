@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/services/campaign_service.dart';
+import '../../../core/services/donation_service.dart';
 import '../widgets/campaign_card.dart';
 import '../widgets/category_item.dart';
 import '../widgets/benevo_bottom_nav_bar.dart';
@@ -36,11 +39,103 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final ScrollController _categoryScrollController = ScrollController();
   late String _profileUserName;
   String _profileHandle = '@hn.zell_';
+  int? _celenganBalance;
+  int? _totalDonated;
+  int? _campaignsSupported;
+  List<Map<String, dynamic>>? _apiCategories;
+  List<ApiCampaignItem>? _apiCampaigns;
 
   @override
   void initState() {
     super.initState();
     _profileUserName = widget.userName;
+    if (!widget.isAnonymous && AuthService.instance.currentUser != null) {
+      final u = AuthService.instance.currentUser!;
+      _profileUserName = u.name;
+      if (u.totalDonated > 0 || u.campaignsSupported > 0) {
+        _totalDonated = u.totalDonated;
+        _campaignsSupported = u.campaignsSupported;
+      }
+    }
+    _loadDashboardData();
+  }
+
+  String _formatDotNumber(int amount) {
+    return amount.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
+  }
+
+  IconData _iconForCategory(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('bencana')) return Icons.flood_outlined;
+    if (lower.contains('balita') || lower.contains('anak')) {
+      return Icons.child_care_rounded;
+    }
+    if (lower.contains('medis') || lower.contains('kesehatan')) {
+      return Icons.medical_services_outlined;
+    }
+    if (lower.contains('pendidikan')) return Icons.school_outlined;
+    if (lower.contains('lingkungan')) return Icons.park_outlined;
+    if (lower.contains('sosial')) return Icons.groups_outlined;
+    if (lower.contains('infrastruktur')) return Icons.apartment_outlined;
+    if (lower.contains('usaha') || lower.contains('kreatif')) {
+      return Icons.storefront_outlined;
+    }
+    if (lower.contains('panti')) return Icons.family_restroom_rounded;
+    if (lower.contains('ibadah')) return Icons.mosque_outlined;
+    if (lower.contains('hewan')) return Icons.pets_outlined;
+    if (lower.contains('difabel')) return Icons.accessible_rounded;
+    return Icons.volunteer_activism_outlined;
+  }
+
+  Future<void> _loadDashboardData() async {
+    if (!widget.isAnonymous && AuthService.instance.isLoggedIn) {
+      try {
+        final user = await AuthService.instance.fetchProfile();
+        if (mounted) {
+          setState(() {
+            _profileUserName = user.name;
+            _totalDonated = user.totalDonated;
+            _campaignsSupported = user.campaignsSupported;
+          });
+        }
+      } catch (_) {}
+
+      try {
+        final celengan = await DonationService.instance.getCelengan();
+        if (mounted) {
+          setState(() {
+            _celenganBalance = celengan.balance;
+          });
+        }
+      } catch (_) {}
+    }
+
+    try {
+      final cats = await CampaignService.instance.getCategories();
+      if (mounted && cats.isNotEmpty) {
+        setState(() {
+          _apiCategories = cats
+              .map((c) => {
+                    'id': c.categoryId,
+                    'title': c.categoryName,
+                    'icon': _iconForCategory(c.categoryName),
+                  })
+              .toList();
+        });
+      }
+    } catch (_) {}
+
+    try {
+      final campaigns = await CampaignService.instance.getCampaigns(limit: 10);
+      if (mounted && campaigns.isNotEmpty) {
+        setState(() {
+          _apiCampaigns = campaigns;
+        });
+      }
+    } catch (_) {}
   }
 
   final List<String> _filters = [
@@ -312,9 +407,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Text(
-                                '25.000',
-                                style: TextStyle(
+                              Text(
+                                _celenganBalance != null
+                                    ? _formatDotNumber(_celenganBalance!)
+                                    : '25.000',
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF5D5769),
@@ -391,11 +488,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             const SizedBox(width: 12),
 
                             // Amount & Label
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  const Text(
                                     'Total Donasi yang telah anda salurkan',
                                     style: TextStyle(
                                       fontSize: 10,
@@ -403,10 +500,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       color: Color(0xFF594575),
                                     ),
                                   ),
-                                  SizedBox(height: 2),
+                                  const SizedBox(height: 2),
                                   Text(
-                                    'RP 5.600.000',
-                                    style: TextStyle(
+                                    'RP ${_formatDotNumber(_totalDonated ?? 5600000)}',
+                                    style: const TextStyle(
                                       fontSize: 18.5,
                                       fontWeight: FontWeight.w900,
                                       color: Color(0xFF351D5C),
@@ -430,9 +527,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     color: const Color(0xFFF7DD56),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Text(
-                                    '26 kampanye',
-                                    style: TextStyle(
+                                  child: Text(
+                                    '${_campaignsSupported ?? 26} kampanye',
+                                    style: const TextStyle(
                                       fontSize: 8.5,
                                       fontWeight: FontWeight.w800,
                                       color: Color(0xFF45380A),
@@ -538,297 +635,354 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 18),
 
                   // Featured Campaign Card
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const CampaignDetailScreen(),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.10),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Main Featured Image with Tag Badges
-                          ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(22),
-                            ),
-                            child: Stack(
-                              children: [
-                                Image.asset(
-                                  'assets/images/campaigns/s2_ntt.png',
-                                  height: 180,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Container(
-                                    height: 180,
-                                    color: const Color(0xFFD9D0EB),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.image_rounded,
-                                        size: 48,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
+                  Builder(
+                    builder: (context) {
+                      final featured = (_apiCampaigns != null && _apiCampaigns!.isNotEmpty)
+                          ? _apiCampaigns!.first
+                          : null;
+                      final featuredTitle = featured?.title ??
+                          'Bantuan Bencana Gempa NTT: Sandang, Pangan, Papan';
+                      final featuredOrganizer = featured?.penggalang ?? 'Benevo';
+                      final featuredTarget = featured?.targetAmount ?? 1000000000;
+                      final featuredCollected = featured?.danaTerkumpul ?? 566000000;
+                      final featuredProgress = featuredTarget > 0
+                          ? (featuredCollected / featuredTarget).clamp(0.0, 1.0)
+                          : 0.0;
+                      final featuredDonors = featured != null
+                          ? '${_formatDotNumber(featured.jumlahDonatur)} Donatur'
+                          : '9.610 Donatur';
+                      final featuredTimeTag = featured != null
+                          ? (featured.sisaHari != null
+                              ? '${featured.sisaHari} Hari Lagi'
+                              : 'Kampanye Aktif')
+                          : 'Hingga 03/10/2030';
+                      final featuredImage = featured?.coverImageUrl ??
+                          'assets/images/campaigns/s2_ntt.png';
+                      final featuredModel = featured != null
+                          ? CampaignModel(
+                              id: featured.campaignId.toString(),
+                              title: featured.title,
+                              category: (featured.categoryName ?? 'SOSIAL').toUpperCase(),
+                              imageUrl: featuredImage,
+                              currentAmount: featuredCollected,
+                              targetAmount: featuredTarget,
+                              donorsCount: featured.jumlahDonatur,
+                              updatesCount: 0,
+                              disbursementsCount: 0,
+                              organizerName: featuredOrganizer,
+                              organizerAvatarUrl: 'assets/images/aktivis_avatar.png',
+                              storyDate: '-',
+                              storyContent: '',
+                              urgentNeeds: const [],
+                            )
+                          : null;
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => CampaignDetailScreen(
+                                  campaign: featuredModel,
                                 ),
-                                // Bottom-left Tag: "Hingga 03/10/2030"
-                                Positioned(
-                                  bottom: 10,
-                                  left: 10,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFDE87B),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      'Hingga 03/10/2030',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF4A3B05),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // Bottom-right Tag: "9.610 Donatur"
-                                Positioned(
-                                  bottom: 10,
-                                  right: 10,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF1E172C).withValues(alpha: 0.65),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      '9.610 Donatur',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(alpha: 0.10),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                          ),
-
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Title
-                                const Text(
-                                  'Bantuan Bencana Gempa NTT: Sandang, Pangan, Papan',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                    height: 1.3,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 6),
-
-                                // Organizer Line
-                                const Row(
-                                  children: [
-                                    Text(
-                                      'Benevo',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    SizedBox(width: 4),
-                                    Icon(
-                                      Icons.verified_rounded,
-                                      color: AppColors.primary,
-                                      size: 14,
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 10),
-
-                                // Progress Bar
+                                // Main Featured Image with Tag Badges
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: const LinearProgressIndicator(
-                                    value: 0.566,
-                                    minHeight: 7,
-                                    backgroundColor: Color(0xFFEFEAF7),
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF502E88),
-                                    ),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(22),
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      featuredImage.startsWith('http')
+                                          ? Image.network(
+                                              featuredImage,
+                                              height: 180,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) =>
+                                                  Container(
+                                                height: 180,
+                                                color: const Color(0xFFD9D0EB),
+                                                child: const Center(
+                                                  child: Icon(
+                                                    Icons.image_rounded,
+                                                    size: 48,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : Image.asset(
+                                              featuredImage,
+                                              height: 180,
+                                              width: double.infinity,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) =>
+                                                  Container(
+                                                height: 180,
+                                                color: const Color(0xFFD9D0EB),
+                                                child: const Center(
+                                                  child: Icon(
+                                                    Icons.image_rounded,
+                                                    size: 48,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                      Positioned(
+                                        bottom: 10,
+                                        left: 10,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFDE87B),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            featuredTimeTag,
+                                            style: const TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              color: Color(0xFF4A3B05),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        bottom: 10,
+                                        right: 10,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF1E172C).withValues(alpha: 0.65),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            featuredDonors,
+                                            style: const TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
 
-                                const SizedBox(height: 8),
-
-                                // Donation Stats (Stacked)
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Total Donasi:',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: Color(0xFF756F82),
-                                        fontWeight: FontWeight.w500,
+                                Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        featuredTitle,
+                                        style: const TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.textPrimary,
+                                          height: 1.3,
+                                        ),
                                       ),
-                                    ),
-                                    SizedBox(height: 3),
-                                    Text(
-                                      'RP 566.000.000 / 1.000.000.000',
-                                      style: TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF321B59),
-                                      ),
-                                    ),
-                                  ],
-                                ),
 
-                                const SizedBox(height: 14),
+                                      const SizedBox(height: 6),
 
-                                // Action Buttons: "Berdonasi", Share, Flag
-                                Row(
-                                  children: [
-                                    // "Berdonasi" button
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 46,
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const CampaignDetailScreen(
-                                                  openDonationImmediately: true,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            featuredOrganizer,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primary,
                                             ),
                                           ),
-                                          child: const Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                'Berdonasi',
-                                                style: TextStyle(
-                                                  fontSize: 14.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                              SizedBox(width: 6),
-                                              Icon(
-                                                Icons.favorite_border_rounded,
-                                                size: 18,
-                                              ),
-                                            ],
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.verified_rounded,
+                                            color: AppColors.primary,
+                                            size: 14,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: LinearProgressIndicator(
+                                          value: featuredProgress,
+                                          minHeight: 7,
+                                          backgroundColor: const Color(0xFFEFEAF7),
+                                          valueColor: const AlwaysStoppedAnimation<Color>(
+                                            Color(0xFF502E88),
                                           ),
                                         ),
                                       ),
-                                    ),
 
-                                    const SizedBox(width: 10),
+                                      const SizedBox(height: 8),
 
-                                    // Share button
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF8F7EBA),
-                                        borderRadius: BorderRadius.circular(14),
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Total Donasi:',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: Color(0xFF756F82),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            'RP ${_formatDotNumber(featuredCollected)} / ${_formatDotNumber(featuredTarget)}',
+                                            style: const TextStyle(
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: Color(0xFF321B59),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      child: IconButton(
-                                        icon: const Icon(
-                                          Icons.share_rounded,
-                                          color: Colors.white,
-                                          size: 20,
-                                        ),
-                                        onPressed: () => _showNotification(
-                                          'Bagikan kampanye Bencana NTT',
-                                        ),
-                                      ),
-                                    ),
 
-                                    const SizedBox(width: 8),
+                                      const SizedBox(height: 14),
 
-                                    // Flag / Report button
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEDE9F5),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: IconButton(
-                                        tooltip: 'Laporkan Kampanye',
-                                        icon: const Icon(
-                                          Icons.outlined_flag_rounded,
-                                          color: Color(0xFF5E5175),
-                                          size: 20,
-                                        ),
-                                        onPressed: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const CampaignDetailScreen(
-                                                openReportImmediately: true,
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: SizedBox(
+                                              height: 46,
+                                              child: ElevatedButton(
+                                                onPressed: () {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          CampaignDetailScreen(
+                                                        campaign: featuredModel,
+                                                        openDonationImmediately: true,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppColors.primary,
+                                                  foregroundColor: Colors.white,
+                                                  elevation: 0,
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(14),
+                                                  ),
+                                                ),
+                                                child: const Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Text(
+                                                      'Berdonasi',
+                                                      style: TextStyle(
+                                                        fontSize: 14.5,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    SizedBox(width: 6),
+                                                    Icon(
+                                                      Icons.favorite_border_rounded,
+                                                      size: 18,
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          );
-                                        },
+                                          ),
+
+                                          const SizedBox(width: 10),
+
+                                          Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF8F7EBA),
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                            child: IconButton(
+                                              icon: const Icon(
+                                                Icons.share_rounded,
+                                                color: Colors.white,
+                                                size: 20,
+                                              ),
+                                              onPressed: () => _showNotification(
+                                                'Bagikan kampanye $featuredTitle',
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(width: 8),
+
+                                          Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEDE9F5),
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                            child: IconButton(
+                                              tooltip: 'Laporkan Kampanye',
+                                              icon: const Icon(
+                                                Icons.outlined_flag_rounded,
+                                                color: Color(0xFF5E5175),
+                                                size: 20,
+                                              ),
+                                              onPressed: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        CampaignDetailScreen(
+                                                      campaign: featuredModel,
+                                                      openReportImmediately:
+                                                          true,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                ),
 
                   const SizedBox(height: 24),
 
@@ -866,29 +1020,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // Category Items Horizontal Scroll
                   SizedBox(
                     height: 104,
-                    child: ListView.separated(
-                      controller: _categoryScrollController,
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      itemCount: _categories.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final category = _categories[index];
-                        final title = category['title'] as String;
-                        final icon = category['icon'] as IconData;
+                    child: Builder(
+                      builder: (context) {
+                        final cats = _apiCategories ?? _categories;
+                        return ListView.separated(
+                          controller: _categoryScrollController,
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                          itemCount: cats.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final category = cats[index];
+                            final title = category['title'] as String;
+                            final icon = category['icon'] as IconData;
+                            final catId = category['id'] as int?;
 
-                        return CategoryItem(
-                          title: title,
-                          icon: icon,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CategoryCampaignsScreen(
-                                  categoryTitle: title,
-                                ),
-                              ),
+                            return CategoryItem(
+                              title: title,
+                              icon: icon,
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => CategoryCampaignsScreen(
+                                      categoryTitle: title,
+                                      categoryId: catId,
+                                    ),
+                                  ),
+                                );
+                              },
                             );
                           },
                         );
@@ -899,111 +1060,175 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 24),
 
                   // Secondary Campaigns (Bottom Cards)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: SecondaryCampaignCard(
-                            title: 'Bantuan Sekolah terpelosok di Maluku Utara',
-                            tag: 'Tercapai',
-                            imageAsset: 'assets/images/campaigns/s5_pendidikan.png',
-                            currentAmount: 131000000,
-                            targetAmount: 134000000,
-                            statusLabel: 'Terkumpul',
-                            rightLabel: 'Sisa Hari',
-                            rightValue: '3',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const CampaignDetailScreen(
-                                    campaign: CampaignModel(
-                                      id: 'campaign_maluku',
-                                      title:
-                                          'Bantuan Sekolah terpelosok di Maluku Utara',
-                                      category: 'PENDIDIKAN',
-                                      imageUrl:
-                                          'assets/images/campaigns/s5_pendidikan.png',
-                                      currentAmount: 131000000,
-                                      targetAmount: 134000000,
-                                      donorsCount: 420,
-                                      updatesCount: 3,
-                                      disbursementsCount: 1,
-                                      organizerName: 'Yayasan Peduli Maluku',
-                                      organizerAvatarUrl:
-                                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-                                      storyDate: '12 September 2026',
-                                      storyContent:
-                                          'Bantuan fasilitas pendidikan, perbaikan ruang kelas, dan perlengkapan belajar bagi murid di Halmahera.',
-                                      urgentNeeds: [
-                                        UrgentNeed(
-                                          title: 'Buku Pelajaran',
-                                          iconType: 'book',
+                  Builder(
+                    builder: (context) {
+                      final extra = (_apiCampaigns != null && _apiCampaigns!.length > 1)
+                          ? _apiCampaigns!.skip(1).take(2).toList()
+                          : const <ApiCampaignItem>[];
+                      if (extra.isNotEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (int i = 0; i < extra.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 14),
+                                Expanded(
+                                  child: SecondaryCampaignCard(
+                                    title: extra[i].title,
+                                    tag: extra[i].sisaHari != null
+                                        ? '${extra[i].sisaHari} Hari'
+                                        : 'Aktif',
+                                    imageAsset: extra[i].coverImageUrl ??
+                                        'assets/images/campaigns/s5_pendidikan.png',
+                                    currentAmount: extra[i].danaTerkumpul.toDouble(),
+                                    targetAmount: extra[i].targetAmount > 0
+                                        ? extra[i].targetAmount.toDouble()
+                                        : 1.0,
+                                    statusLabel: 'Terkumpul',
+                                    rightLabel: 'Donatur',
+                                    rightValue: extra[i].jumlahDonatur.toString(),
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => CampaignDetailScreen(
+                                            campaign: CampaignModel(
+                                              id: extra[i].campaignId.toString(),
+                                              title: extra[i].title,
+                                              category: (extra[i].categoryName ?? 'SOSIAL').toUpperCase(),
+                                              imageUrl: extra[i].coverImageUrl ??
+                                                  'assets/images/campaigns/s5_pendidikan.png',
+                                              currentAmount: extra[i].danaTerkumpul,
+                                              targetAmount: extra[i].targetAmount,
+                                              donorsCount: extra[i].jumlahDonatur,
+                                              updatesCount: 0,
+                                              disbursementsCount: 0,
+                                              organizerName: extra[i].penggalang ?? 'Benevo',
+                                              organizerAvatarUrl:
+                                                  'assets/images/aktivis_avatar.png',
+                                              storyDate: '-',
+                                              storyContent: '',
+                                              urgentNeeds: const [],
+                                            ),
+                                          ),
                                         ),
-                                        UrgentNeed(
-                                          title: 'Seragam Sekolah',
-                                          iconType: 'clothes',
-                                        ),
-                                      ],
-                                    ),
+                                      );
+                                    },
                                   ),
                                 ),
-                              );
-                            },
+                              ],
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: SecondaryCampaignCard(
-                            title:
-                                'Bantuan Infrastruktur Sekolah Prihatinkan di Papua Barat',
-                            tag: 'Hingga 20/10/2034',
-                            imageAsset: 'assets/images/campaigns/s2_anak_ntt.png',
-                            currentAmount: 121000000,
-                            targetAmount: 134000000,
-                            statusLabel: 'Tersedia',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const CampaignDetailScreen(
-                                    campaign: CampaignModel(
-                                      id: 'campaign_papua',
-                                      title:
-                                          'Bantuan Infrastruktur Sekolah Prihatinkan di Papua Barat',
-                                      category: 'INFRASTRUKTUR',
-                                      imageUrl:
-                                          'assets/images/campaigns/s2_anak_ntt.png',
-                                      currentAmount: 121000000,
-                                      targetAmount: 134000000,
-                                      donorsCount: 890,
-                                      updatesCount: 5,
-                                      disbursementsCount: 2,
-                                      organizerName: 'Komunitas Peduli Papua',
-                                      organizerAvatarUrl:
-                                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
-                                      storyDate: '5 Oktober 2026',
-                                      storyContent:
-                                          'Pembangunan ruang kelas baru dan jembatan penyeberangan aman untuk anak-anak sekolah di pedalaman Papua Barat.',
-                                      urgentNeeds: [
-                                        UrgentNeed(
-                                          title: 'Bahan Bangunan',
-                                          iconType: 'building',
+                        );
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: SecondaryCampaignCard(
+                                title: 'Bantuan Sekolah terpelosok di Maluku Utara',
+                                tag: 'Tercapai',
+                                imageAsset: 'assets/images/campaigns/s5_pendidikan.png',
+                                currentAmount: 131000000,
+                                targetAmount: 134000000,
+                                statusLabel: 'Terkumpul',
+                                rightLabel: 'Sisa Hari',
+                                rightValue: '3',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const CampaignDetailScreen(
+                                        campaign: CampaignModel(
+                                          id: 'campaign_maluku',
+                                          title:
+                                              'Bantuan Sekolah terpelosok di Maluku Utara',
+                                          category: 'PENDIDIKAN',
+                                          imageUrl:
+                                              'assets/images/campaigns/s5_pendidikan.png',
+                                          currentAmount: 131000000,
+                                          targetAmount: 134000000,
+                                          donorsCount: 420,
+                                          updatesCount: 3,
+                                          disbursementsCount: 1,
+                                          organizerName: 'Yayasan Peduli Maluku',
+                                          organizerAvatarUrl:
+                                              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
+                                          storyDate: '12 September 2026',
+                                          storyContent:
+                                              'Bantuan fasilitas pendidikan, perbaikan ruang kelas, dan perlengkapan belajar bagi murid di Halmahera.',
+                                          urgentNeeds: [
+                                            UrgentNeed(
+                                              title: 'Buku Pelajaran',
+                                              iconType: 'book',
+                                            ),
+                                            UrgentNeed(
+                                              title: 'Seragam Sekolah',
+                                              iconType: 'clothes',
+                                            ),
+                                          ],
                                         ),
-                                        UrgentNeed(
-                                          title: 'Fasilitas Air',
-                                          iconType: 'water',
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: SecondaryCampaignCard(
+                                title:
+                                    'Bantuan Infrastruktur Sekolah Prihatinkan di Papua Barat',
+                                tag: 'Hingga 20/10/2034',
+                                imageAsset: 'assets/images/campaigns/s2_anak_ntt.png',
+                                currentAmount: 121000000,
+                                targetAmount: 134000000,
+                                statusLabel: 'Tersedia',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const CampaignDetailScreen(
+                                        campaign: CampaignModel(
+                                          id: 'campaign_papua',
+                                          title:
+                                              'Bantuan Infrastruktur Sekolah Prihatinkan di Papua Barat',
+                                          category: 'INFRASTRUKTUR',
+                                          imageUrl:
+                                              'assets/images/campaigns/s2_anak_ntt.png',
+                                          currentAmount: 121000000,
+                                          targetAmount: 134000000,
+                                          donorsCount: 890,
+                                          updatesCount: 5,
+                                          disbursementsCount: 2,
+                                          organizerName: 'Komunitas Peduli Papua',
+                                          organizerAvatarUrl:
+                                              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
+                                          storyDate: '5 Oktober 2026',
+                                          storyContent:
+                                              'Pembangunan ruang kelas baru dan jembatan penyeberangan aman untuk anak-anak sekolah di pedalaman Papua Barat.',
+                                          urgentNeeds: [
+                                            UrgentNeed(
+                                              title: 'Bahan Bangunan',
+                                              iconType: 'building',
+                                            ),
+                                            UrgentNeed(
+                                              title: 'Fasilitas Air',
+                                              iconType: 'water',
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 90), // Bottom padding for floating nav bar

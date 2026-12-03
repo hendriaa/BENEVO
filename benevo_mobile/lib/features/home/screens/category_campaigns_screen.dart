@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/campaign_service.dart';
 import '../../donation/models/campaign_model.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 import 'sort_screen.dart';
 
 class CategoryCampaignsScreen extends StatefulWidget {
   final String categoryTitle;
+  final int? categoryId;
 
   const CategoryCampaignsScreen({
     super.key,
     this.categoryTitle = 'Bencana Alam',
+    this.categoryId,
   });
 
   @override
@@ -19,7 +22,10 @@ class CategoryCampaignsScreen extends StatefulWidget {
 
 class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
   late String _activeCategory;
+  int? _activeCategoryId;
   SortOption _currentSort = SortOption.palingMendesak;
+  List<ApiCategory> _apiCategories = const [];
+  List<Map<String, dynamic>>? _apiCampaigns;
 
   static const List<String> _categories = [
     'Bencana Alam',
@@ -109,9 +115,90 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
   void initState() {
     super.initState();
     _activeCategory = widget.categoryTitle;
+    _activeCategoryId = widget.categoryId;
+    _loadCategoryData();
+  }
+
+  String _mapSortToApi(SortOption sort) {
+    switch (sort) {
+      case SortOption.palingMendesak:
+        return 'mendesak';
+      case SortOption.palingSesuai:
+        return 'sesuai';
+      case SortOption.terbaru:
+        return 'terbaru';
+    }
+  }
+
+  String _formatRupiah(int amount) {
+    final s = amount.toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return 'Rp$buf';
+  }
+
+  Future<void> _loadCategoryData() async {
+    try {
+      final cats = await CampaignService.instance.getCategories();
+      if (!mounted) return;
+      int? resolvedId = _activeCategoryId;
+      if (resolvedId == null && cats.isNotEmpty) {
+        final match = cats.where(
+          (c) => c.categoryName.toLowerCase() == _activeCategory.toLowerCase(),
+        );
+        if (match.isNotEmpty) {
+          resolvedId = match.first.categoryId;
+        }
+      }
+      setState(() {
+        if (cats.isNotEmpty) {
+          _apiCategories = cats;
+        }
+        _activeCategoryId = resolvedId;
+      });
+    } catch (_) {
+      // Offline / test fallback
+    }
+    await _loadCampaignsFromApi();
+  }
+
+  Future<void> _loadCampaignsFromApi() async {
+    try {
+      final items = await CampaignService.instance.getCampaigns(
+        kategori: _activeCategoryId,
+        urutkan: _mapSortToApi(_currentSort),
+      );
+      if (!mounted) return;
+      setState(() {
+        _apiCampaigns = items.map((c) {
+          final target = c.targetAmount > 0 ? c.targetAmount : 1;
+          return {
+            'id': c.campaignId.toString(),
+            'title': c.title,
+            'category': c.categoryName ?? _activeCategory,
+            'image': c.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
+            'organizer': c.penggalang ?? 'Benevo',
+            'collected': _formatRupiah(c.danaTerkumpul),
+            'collectedNum': c.danaTerkumpul,
+            'targetNum': target,
+            'progress': (c.danaTerkumpul / target).clamp(0.0, 1.0),
+            'daysLeft': (c.sisaHari ?? 30).toString(),
+            'daysLeftNum': c.sisaHari ?? 30,
+          };
+        }).toList();
+      });
+    } catch (_) {
+      // Fallback ke data statis jika offline/test
+    }
   }
 
   List<Map<String, dynamic>> get _sortedCampaigns {
+    if (_apiCampaigns != null) {
+      return _apiCampaigns!;
+    }
     final list = List<Map<String, dynamic>>.from(_allCampaigns);
     switch (_currentSort) {
       case SortOption.palingMendesak:
@@ -167,18 +254,25 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: _categories.length,
+                  itemCount: _apiCategories.isNotEmpty
+                      ? _apiCategories.length
+                      : _categories.length,
                   separatorBuilder: (_, _) => const Divider(
                     height: 1,
                     color: Color(0xFFEFEBF5),
                   ),
                   itemBuilder: (_, index) {
-                    final cat = _categories[index];
-                    final isSelected = cat == _activeCategory;
+                    final catName = _apiCategories.isNotEmpty
+                        ? _apiCategories[index].categoryName
+                        : _categories[index];
+                    final catId = _apiCategories.isNotEmpty
+                        ? _apiCategories[index].categoryId
+                        : null;
+                    final isSelected = catName == _activeCategory;
                     return ListTile(
                       dense: true,
                       title: Text(
-                        cat,
+                        catName,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight:
@@ -196,8 +290,12 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                             )
                           : null,
                       onTap: () {
-                        setState(() => _activeCategory = cat);
+                        setState(() {
+                          _activeCategory = catName;
+                          _activeCategoryId = catId;
+                        });
                         Navigator.of(ctx).pop();
+                        _loadCampaignsFromApi();
                       },
                     );
                   },
@@ -223,6 +321,7 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
       setState(() {
         _currentSort = result;
       });
+      _loadCampaignsFromApi();
     }
   }
 

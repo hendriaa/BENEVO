@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/services/campaign_service.dart';
+import '../../donation/models/campaign_model.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -228,7 +229,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           child: _buildRecommendationItem(
                             imagePath: c['image']!,
                             title: c['title']!,
-                            onTap: () => _openCampaign(c['title']!),
+                            onTap: () => _openCampaign(
+                              c['title']!,
+                              id: c['id'],
+                              image: c['image'],
+                              organizer: c['tags'],
+                            ),
                           ),
                         ),
                       ),
@@ -544,10 +550,34 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  void _openCampaign(String title) {
+  void _openCampaign(
+    String title, {
+    String? id,
+    String? image,
+    String? organizer,
+  }) {
+    final campaign = (id != null && int.tryParse(id) != null)
+        ? CampaignModel(
+            id: id,
+            title: title,
+            category: 'KAMPANYE',
+            imageUrl: image ?? 'assets/images/campaigns/s2_ntt.png',
+            currentAmount: 0,
+            targetAmount: 1,
+            donorsCount: 0,
+            updatesCount: 0,
+            disbursementsCount: 0,
+            organizerName: organizer ?? 'Benevo',
+            organizerAvatarUrl: 'assets/images/aktivis_avatar.png',
+            storyDate: '-',
+            storyContent: '',
+            urgentNeeds: const [],
+          )
+        : null;
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const CampaignDetailScreen(),
+        builder: (_) => CampaignDetailScreen(campaign: campaign),
       ),
     );
   }

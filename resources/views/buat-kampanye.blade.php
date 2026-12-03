@@ -1240,7 +1240,7 @@
             </a>
 
             <span class="breadcrumb-sep">&rsaquo;</span>
-            <a href="{{ route('operator.dashboard') }}" class="breadcrumb-link">Menu Utama</a>
+            <a href="{{ route('operator.manajemen-kampanye') }}" class="breadcrumb-link">Manajemen Kampanye</a>
             <span class="breadcrumb-sep">&rsaquo;</span>
             <span class="breadcrumb-current">Buat Kampanye</span>
         </div>
@@ -1324,8 +1324,8 @@
                     <p class="category-card-desc">perawatan intensif PICU/NICU kelainan kongenital, &amp; gizi.</p>
                 </div>
 
-                <!-- 3. Bantuan Medis (Default selected) -->
-                <div class="category-card selected" onclick="selectCategory('Bantuan Medis', this)">
+                <!-- 3. Bantuan Medis -->
+                <div class="category-card" onclick="selectCategory('Bantuan Medis', this)">
                     <span class="category-badge-plus">+</span>
                     <div class="category-icon-box">🩺</div>
                     <h3 class="category-card-title">Bantuan Medis</h3>
@@ -1404,7 +1404,7 @@
 
             <!-- Bottom Action Navigation -->
             <div class="bottom-nav-bar" style="margin-top: 30px;">
-                <a href="{{ route('manajemen-kampanye') }}" class="btn-nav-back">
+                <a href="{{ route('operator.manajemen-kampanye') }}" class="btn-nav-back">
                     &larr; Kembali Ke Manajemen Kampanye
                 </a>
                 <button type="button" class="btn-nav-next" onclick="goToStep(2)">
@@ -1440,29 +1440,29 @@
                 <div class="fields-grid-2">
                     <div class="form-field-group">
                         <label class="form-label">Judul Kampanye<span class="required-star">*</span></label>
-                        <input type="text" class="input-box" id="inputJudul" value="Bantuan Operasi Kanker Pak Anton" placeholder="Minimal 15 Karakter">
+                        <input type="text" class="input-box" id="inputJudul" value="" placeholder="Masukkan judul kampanye..." placeholder="Minimal 15 Karakter">
                     </div>
                     <div class="form-field-group">
                         <label class="form-label">Nama Penggalang Dana<span class="required-star">*</span></label>
-                        <input type="text" class="input-box" id="inputPenggalang" value="Harelyn Laluan Madani" placeholder="Minimal 5 Karakter">
+                        <input type="text" class="input-box" id="inputPenggalang" value="" placeholder="Masukkan nama penggalang dana..." placeholder="Minimal 5 Karakter">
                     </div>
                 </div>
 
                 <div class="fields-grid-2">
                     <div class="form-field-group">
                         <label class="form-label">Target Kebutuhan Dana Donasi<span class="required-star">*</span></label>
-                        <input type="text" class="input-box" id="inputTarget" value="Rp 85.000.000" placeholder="Masukkan Nominal">
+                        <input type="text" class="input-box" id="inputTarget" value="" placeholder="Rp 0" placeholder="Masukkan Nominal">
                     </div>
                     <div class="form-field-group">
                         <label class="form-label">Tanggal Penggalangan Dana<span class="required-star">*</span></label>
                         <div class="date-range-wrap">
                             <div class="input-with-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                <input type="text" value="20 Okt 2026">
+                                <input type="text" value="" placeholder="Tanggal mulai">
                             </div>
                             <div class="input-with-icon">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                                <input type="text" value="27 Okt 2026">
+                                <input type="text" value="" placeholder="Tanggal berakhir">
                             </div>
                         </div>
                     </div>
@@ -1472,7 +1472,7 @@
                     <label class="form-label">Lokasi Pelaksanaan / Domisili Medis<span class="required-star">*</span></label>
                     <div class="input-with-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        <input type="text" id="inputLokasi" value="Kepulauan Riau - Kota Batam" placeholder="Pilih Lokasi">
+                        <input type="text" id="inputLokasi" value="" placeholder="Contoh: Kepulauan Riau - Kota Batam" placeholder="Pilih Lokasi">
                     </div>
                     <span class="field-subtext">Isi dengan nama provinsi - Kabupaten/ Kota</span>
                 </div>
@@ -1516,11 +1516,11 @@
                 <div class="fields-grid-2">
                     <div class="form-field-group">
                         <label class="form-label">Nama lengkap Pasien<span class="required-star">*</span></label>
-                        <input type="text" class="input-box" id="inputPasien" value="Antoni NasiPad" placeholder="Nama Lengkap">
+                        <input type="text" class="input-box" id="inputPasien" value="" placeholder="Nama Lengkap" placeholder="Nama Lengkap">
                     </div>
                     <div class="form-field-group">
                         <label class="form-label">Hubungan dengan Penggalang Dana<span class="required-star">*</span></label>
-                        <input type="text" class="input-box" value="Tetangga Perumahan" placeholder="Anda sebagai siapa">
+                        <input type="text" class="input-box" value="" placeholder="Anda sebagai siapa" placeholder="Anda sebagai siapa">
                     </div>
                 </div>
 
@@ -1528,13 +1528,13 @@
                     <label class="form-label">Rumah Sakit / Faskes Rujukan Perawatan<span class="required-star">*</span></label>
                     <div class="input-with-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h6M12 6v6"/></svg>
-                        <input type="text" id="inputRS" value="Rs Awal Bros, Kota Batam" placeholder="Masukkan Nama Rumah Sakit">
+                        <input type="text" id="inputRS" value="" placeholder="Masukkan Nama Rumah Sakit" placeholder="Masukkan Nama Rumah Sakit">
                     </div>
                 </div>
 
                 <div class="form-field-group">
                     <label class="form-label">Diagnosis Medis Singkat</label>
-                    <input type="text" class="input-box" value="Tetralogy of Fallot (Kelainan Jantung Bawaan Sianotik) - Memerlukan Operasi Rekonstruksi &amp; Kateterisasi Jantung Segera" placeholder="Penjelasan medis Ringkas">
+                    <input type="text" class="input-box" value="" placeholder="Penjelasan medis Ringkas" placeholder="Penjelasan medis Ringkas">
                 </div>
             </div>
 
@@ -1622,7 +1622,7 @@
                     </div>
                     <div class="form-field-group">
                         <label class="form-label">Nama Pemilik Rekening</label>
-                        <input type="text" class="input-box" value="Harelyn Laluan Madani">
+                        <input type="text" class="input-box" value="" placeholder="Masukkan nama penggalang dana...">
                     </div>
                 </div>
 
@@ -1798,7 +1798,7 @@
 
                 <!-- Terms agreement -->
                 <label class="agreement-box">
-                    <input type="checkbox" class="agreement-checkbox" checked id="termsAgreeCheck">
+                    <input type="checkbox" class="agreement-checkbox" id="termsAgreeCheck">
                     <span class="agreement-text">
                         Saya menyatakan dengan sungguh-sungguh bahwa seluruh informasi, identitas medis, rencana anggaran, dan dokumen yang diunggah adalah sah, akurat, dan dapat dipertanggungjawabkan sesuai hukum yang berlaku.
                     </span>
@@ -1838,7 +1838,7 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         let currentStep = 1;
-        let selectedCategory = 'Bantuan Medis';
+        let selectedCategory = '';
 
         function selectCategory(categoryName, element) {
             selectedCategory = categoryName;
@@ -1849,6 +1849,14 @@
         }
 
         function goToStep(step) {
+            if (step > 1 && !selectedCategory) {
+                alert('Harap pilih salah satu kategori penggalangan dana terlebih dahulu sebelum melanjutkan.');
+                return;
+            }
+            if (step === 2) {
+                window.location.href = "{{ route('operator.kampanye.create.step2') }}?kategori=" + encodeURIComponent(selectedCategory);
+                return;
+            }
             currentStep = step;
 
             // Hide all step views
