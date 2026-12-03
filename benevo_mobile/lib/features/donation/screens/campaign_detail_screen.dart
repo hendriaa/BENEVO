@@ -3,17 +3,21 @@ import '../../../../core/constants/colors.dart';
 import '../../auth/widgets/benevo_logo.dart';
 import '../models/campaign_model.dart';
 import '../widgets/nominal_selection_bottom_sheet.dart';
+import '../widgets/report_campaign_bottom_sheet.dart';
+import '../widgets/report_success_dialog.dart';
 import 'payment_screen.dart';
 
 class CampaignDetailScreen extends StatefulWidget {
   final CampaignModel? campaign;
   final bool openDonationImmediately;
+  final bool openReportImmediately;
   final bool isEmbeddedInDashboard;
 
   const CampaignDetailScreen({
     super.key,
     this.campaign,
     this.openDonationImmediately = false,
+    this.openReportImmediately = false,
     this.isEmbeddedInDashboard = false,
   });
 
@@ -33,6 +37,12 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _openDonationBottomSheet();
+        }
+      });
+    } else if (widget.openReportImmediately) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openReportBottomSheet();
         }
       });
     }
@@ -56,6 +66,21 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             initialAmount: selectedAmount,
           ),
         ),
+      );
+    }
+  }
+
+  Future<void> _openReportBottomSheet() async {
+    final result = await ReportCampaignBottomSheet.show(
+      context,
+      campaignTitle: _campaign.title,
+    );
+
+    if (result != null && mounted) {
+      await ReportSuccessDialog.show(
+        context,
+        campaignTitle: _campaign.title,
+        reportType: result.reportType,
       );
     }
   }
@@ -111,6 +136,14 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Laporkan Kampanye',
+            icon: const Icon(
+              Icons.outlined_flag_rounded,
+              color: Color(0xFF5B457D),
+            ),
+            onPressed: _openReportBottomSheet,
+          ),
           IconButton(
             icon: const Icon(Icons.share_outlined, color: Color(0xFF5B457D)),
             onPressed: () => _showNotification('Membagikan program donasi...'),

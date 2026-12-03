@@ -801,14 +801,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         borderRadius: BorderRadius.circular(14),
                                       ),
                                       child: IconButton(
+                                        tooltip: 'Laporkan Kampanye',
                                         icon: const Icon(
                                           Icons.outlined_flag_rounded,
                                           color: Color(0xFF5E5175),
                                           size: 20,
                                         ),
-                                        onPressed: () => _showNotification(
-                                          'Laporkan kampanye ini',
-                                        ),
+                                        onPressed: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const CampaignDetailScreen(
+                                                openReportImmediately: true,
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],
