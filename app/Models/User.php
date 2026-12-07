@@ -42,4 +42,19 @@ class User extends Authenticatable
     {
         return '';
     }
+
+    public function campaigns()
+    {
+        return $this->hasMany(Campaign::class, 'operator_id', 'user_id');
+    }
+
+    public function donations()
+    {
+        return $this->hasMany(Donation::class, 'donor_id', 'user_id');
+    }
+
+    public function payoutTransactions()
+    {
+        return $this->hasMany(PayoutTransaction::class, 'created_by', 'user_id');
+    }
 }
