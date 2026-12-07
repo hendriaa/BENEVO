@@ -937,7 +937,6 @@
             <ul class="nav-list">
                 <li>
                     <a href="{{ route('operator.dashboard') }}" class="nav-link active">
-                        <!-- Dashboard Grid Icon (4 squares) -->
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="3" y="3" width="7" height="7" rx="1.5"/>
                             <rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -948,8 +947,7 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('manajemen-kampanye') }}" class="nav-link">
-                        <!-- Manajemen Kampanye / Megaphone Icon -->
+                    <a href="{{ route('operator.manajemen-kampanye') }}" class="nav-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 11l18-5v12L3 14v-3z"/>
                             <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
@@ -958,8 +956,15 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('donatur') }}" class="nav-link">
-                        <!-- Pemasukan Dana Donasi / Receipt Document Icon -->
+                    <a href="{{ route('operator.kategori.index') }}" class="nav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 7h16M4 12h16M4 17h10"/>
+                        </svg>
+                        Kategori Kampanye
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('operator.pemasukan-dana-donasi') }}" class="nav-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                             <polyline points="14 2 14 8 20 8"/>
@@ -971,8 +976,16 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('catatan-pengeluaran-donasi') }}" class="nav-link">
-                        <!-- Catatan Pengeluaran Donasi / Clipboard Note Icon -->
+                    <a href="{{ route('operator.pencairan-dana') }}" class="nav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2"/>
+                            <line x1="2" y1="10" x2="22" y2="10"/>
+                        </svg>
+                        Pencairan Dana
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('operator.catatan-pengeluaran-donasi') }}" class="nav-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
                             <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
@@ -985,8 +998,16 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('rekapitulasi-dana') }}" class="nav-link">
-                        <!-- Rekapitulasi Dana / Wallet Icon -->
+                    <a href="{{ route('operator.transaksi.index') }}" class="nav-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                            <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                        </svg>
+                        Kelola Transaksi
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('operator.rekapitulasi-dana') }}" class="nav-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
                             <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
@@ -1017,47 +1038,29 @@
         <!-- Top Navbar -->
         <header class="topbar">
             <!-- Search bar -->
-            <div class="search-container">
+            <form method="GET" action="{{ route('operator.manajemen-kampanye') }}" class="search-container">
                 <span class="search-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"/>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                     </svg>
                 </span>
-                <input type="text" class="search-input" placeholder="Cari Apapun...">
-            </div>
+                <input type="text" name="q" class="search-input" placeholder="Cari kampanye Anda...">
+            </form>
 
             <!-- Right Actions -->
             <div class="topbar-right">
-                <!-- Date Filter Dropdown -->
-                <button class="date-picker-btn" type="button">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8" y1="2" x2="8" y2="6"/>
-                        <line x1="3" y1="10" x2="21" y2="10"/>
-                    </svg>
-                    <span>30 Hari Terakhir</span>
-                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:10px; height:10px; margin-left:2px;">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </button>
-
-                <!-- Notifications -->
-                <button class="icon-action-btn" type="button" aria-label="Notifikasi">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
-                    <span class="notif-badge-dot"></span>
-                </button>
-
-                <!-- Help -->
-                <button class="help-action-btn" type="button" aria-label="Bantuan">?</button>
+                <form method="GET" action="{{ route('operator.dashboard') }}" style="display:inline-block;">
+                    <select name="period" onchange="this.form.submit()" class="date-picker-btn" aria-label="Filter Periode">
+                        <option value="7d" {{ $period === '7d' ? 'selected' : '' }}>7 Hari Terakhir</option>
+                        <option value="14d" {{ $period === '14d' ? 'selected' : '' }}>14 Hari Terakhir</option>
+                        <option value="30d" {{ $period === '30d' ? 'selected' : '' }}>30 Hari Terakhir</option>
+                        <option value="all" {{ $period === 'all' ? 'selected' : '' }}>Semua Periode</option>
+                    </select>
+                </form>
 
                 <!-- Profile -->
                 <div class="profile-pill">
-                    <!-- Illustrated Avatar -->
                     <svg class="profile-avatar" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="18" cy="18" r="18" fill="#e9dbcb"/>
                         <path d="M18 19c3.31 0 6-2.69 6-6s-2.69-6-6-6-6 2.69-6 6 2.69 6 6 6z" fill="#3b2b23"/>
@@ -1067,8 +1070,8 @@
                         <path d="M15.5 24l2.5 3 2.5-3" stroke="#ffffff" stroke-width="1.2"/>
                     </svg>
                     <div class="profile-info">
-                        <span class="profile-name">Harry Vaughan</span>
-                        <span class="profile-role">Admin</span>
+                        <span class="profile-name">{{ $operator->name }}</span>
+                        <span class="profile-role">{{ ucfirst($operator->role) }}</span>
                     </div>
                 </div>
             </div>
@@ -1076,124 +1079,116 @@
 
         <!-- Page Main Content -->
         <main class="content-area">
-            <h1 class="page-title">Dashboard</h1>
+            <h1 class="page-title">Dashboard Operator</h1>
 
-            <!-- ROW 1: 3 METRIC CARDS -->
+            <!-- ROW 1: METRIC CARDS -->
             <div class="metrics-row">
-                <!-- Card 1 -->
                 <div class="metric-card">
                     <div class="metric-label">Kampanye Aktif</div>
-                    <div class="metric-value">5</div>
+                    <div class="metric-value">{{ $activeCampaignCount }}</div>
                 </div>
-                <!-- Card 2 -->
                 <div class="metric-card">
-                    <div class="metric-label">Donasi hari ini</div>
-                    <div class="metric-value">Rp 9.596.221</div>
+                    <div class="metric-label">Donasi Hari Ini</div>
+                    <div class="metric-value">Rp {{ number_format($summary['donasi_hari_ini'], 0, ',', '.') }}</div>
                 </div>
-                <!-- Card 3 -->
                 <div class="metric-card">
-                    <div class="metric-label">Dana Terkumpul</div>
-                    <div class="metric-value">Rp 26.761.604</div>
+                    <div class="metric-label">Total Pemasukan ({{ $period === 'all' ? 'Semua' : $period }})</div>
+                    <div class="metric-value">Rp {{ number_format($summary['total_pemasukan'], 0, ',', '.') }}</div>
+                </div>
+            </div>
+
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-label">Dana Tersedia</div>
+                    <div class="metric-value" style="color:#583296;">Rp {{ number_format($summary['dana_tersedia'], 0, ',', '.') }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Pencairan Sukses</div>
+                    <div class="metric-value">Rp {{ number_format($summary['total_pencairan'], 0, ',', '.') }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Pengeluaran Tercatat</div>
+                    <div class="metric-value">Rp {{ number_format($summary['total_pengeluaran'], 0, ',', '.') }}</div>
                 </div>
             </div>
 
             <!-- ROW 2: AKTIVITAS SELURUH KAMPANYE -->
             <div class="activity-card">
                 <div class="activity-header">
-                    <h2 class="activity-title">Aktivitas seluruh Kampanye</h2>
+                    <h2 class="activity-title">Grafik Pemasukan &amp; Pencairan</h2>
                     <div class="activity-legend">
                         <div class="legend-item">
                             <span class="legend-dot yellow"></span>
-                            <span>Terkumpul</span>
+                            <span>Pemasukan Donasi</span>
                         </div>
                         <div class="legend-item">
                             <span class="legend-dot purple"></span>
-                            <span>Tersalurkan</span>
+                            <span>Pencairan Dana</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="activity-body">
-                    <!-- Dual Bar Chart with arrows -->
                     <div class="chart-carousel-wrapper">
-                        <button class="carousel-arrow-btn" type="button" aria-label="Sebelumnya">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="15 18 9 12 15 6"></polyline>
-                            </svg>
-                        </button>
-
                         <div class="chart-container">
                             <canvas id="campaignActivityChart"></canvas>
                         </div>
-
-                        <button class="carousel-arrow-btn" type="button" aria-label="Selanjutnya">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
-                        </button>
                     </div>
 
-                    <!-- Right side stats: Target & Durasi -->
-                    <div class="activity-side-stats">
+                    <div class="activity-side-stats" style="flex: 0 0 185px;">
                         <div class="side-stat-box">
-                            <span class="side-stat-title">Target</span>
-                            <span class="side-stat-number">78%</span>
+                            <span class="side-stat-title">Dalam Proses</span>
+                            <span class="side-stat-number" style="font-size:1.15rem;">Rp {{ number_format($summary['total_pencairan_proses'], 0, ',', '.') }}</span>
                         </div>
                         <div class="side-stat-box">
-                            <span class="side-stat-title">Durasi</span>
-                            <span class="side-stat-number">30 d</span>
+                            <span class="side-stat-title">Kampanye Aktif</span>
+                            <span class="side-stat-number">{{ $activeCampaignCount }}</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ROW 3: DROPDOWN BUTTON -->
-            <div class="filter-row">
-                <button type="button" class="campaign-filter-btn">
-                    <span>Kampanye Saya</span>
-                    <svg viewBox="0 0 24 24">
-                        <path d="M7 10l5 5 5-5z"/>
-                    </svg>
-                </button>
+            <!-- ROW 3: KAMPANYE SAYA CARD -->
+            <div class="filter-row" style="justify-content: space-between; gap: 12px;">
+                <span class="campaign-filter-btn" style="cursor:default;">Kampanye Saya</span>
+                <a href="{{ route('operator.buat-kampanye') }}" class="campaign-filter-btn" style="text-decoration:none; background:#6d3ca1; color:#fff; border-color:#6d3ca1;">+ Buat Kampanye</a>
             </div>
 
-            <!-- ROW 4: KAMPANYE SAYA CARD -->
             <div class="my-campaigns-card">
-                <!-- Item 1 -->
-                <div class="campaign-item-block">
-                    <div class="campaign-item-top">
-                        <span class="campaign-item-name">Bantu Korban Banjir Bandang Fontaine</span>
-                        <span class="campaign-badge-duration">4 hari</span>
+                @forelse($myCampaigns as $index => $camp)
+                    @php
+                        $collected = (float) ($camp->paid_donations_sum_amount ?? 0);
+                        $target = (float) $camp->target_amount;
+                        $pct = $target > 0 ? min(100, (int) round(($collected / $target) * 100)) : 0;
+                        $daysLeft = $camp->end_date ? max(0, (int) now()->startOfDay()->diffInDays($camp->end_date, false)) : null;
+                    @endphp
+                    <div class="campaign-item-block">
+                        <div class="campaign-item-top">
+                            <a href="{{ route('operator.detail-kampanye', $camp->campaign_id) }}" class="campaign-item-name" style="text-decoration:none; color:#1f1b26;">{{ $camp->title }}</a>
+                            <span class="campaign-badge-duration">
+                                {{ $daysLeft !== null ? $daysLeft . ' hari' : ucfirst($camp->status) }}
+                            </span>
+                        </div>
+                        <div class="campaign-track-wrap">
+                            <div class="campaign-track-fill" style="width: {{ $pct }}%;"></div>
+                        </div>
+                        <div class="campaign-progress-meta">
+                            <span class="percent-highlight">{{ $pct }}%</span>
+                            Rp {{ number_format($collected, 0, ',', '.') }} dari Rp {{ number_format($target, 0, ',', '.') }}
+                            &bull; Status: <strong>{{ ucfirst($camp->status) }}</strong>
+                        </div>
                     </div>
-                    <div class="campaign-track-wrap">
-                        <div class="campaign-track-fill" style="width: 60%;"></div>
+                    @if(!$loop->last)
+                        <div class="campaign-divider"></div>
+                    @endif
+                @empty
+                    <div style="padding: 18px 0; color: #6e727e; font-size: 0.92rem;">
+                        Belum ada kampanye yang Anda buat. Klik <strong>+ Buat Kampanye</strong> untuk mulai menggalang dana.
                     </div>
-                    <div class="campaign-progress-meta">
-                        <span class="percent-highlight">60%</span> dari 65.000.000
-                    </div>
-                </div>
+                @endforelse
 
-                <div class="campaign-divider"></div>
-
-                <!-- Item 2 -->
-                <div class="campaign-item-block">
-                    <div class="campaign-item-top">
-                        <span class="campaign-item-name">Sumbangan Berkah Panti Asuhan Fathul</span>
-                        <span class="campaign-badge-duration">4 hari</span>
-                    </div>
-                    <div class="campaign-track-wrap">
-                        <div class="campaign-track-fill" style="width: 87%;"></div>
-                    </div>
-                    <div class="campaign-progress-meta">
-                        <span class="percent-highlight">87%</span> dari 50.000.000
-                    </div>
-                </div>
-
-                <div class="campaign-divider"></div>
-
-                <!-- Footer link -->
                 <div class="campaign-footer-action">
-                    <a href="{{ route('manajemen-kampanye') }}" class="see-more-link">
+                    <a href="{{ route('operator.manajemen-kampanye') }}" class="see-more-link">
                         <span>Lihat Selengkapnya</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1201,6 +1196,42 @@
                         </svg>
                     </a>
                 </div>
+            </div>
+
+            <!-- ROW 4: TRANSAKSI TERBARU -->
+            <div class="my-campaigns-card">
+                <div class="campaign-item-top" style="margin-bottom: 12px;">
+                    <h2 class="activity-title" style="font-size:1.25rem;">Transaksi Terbaru</h2>
+                    <a href="{{ route('operator.transaksi.index') }}" class="see-more-link">Kelola Transaksi &rarr;</a>
+                </div>
+                @forelse($recentTransactions as $tx)
+                    <div class="campaign-item-block" style="padding: 10px 0;">
+                        <div class="campaign-item-top">
+                            <div>
+                                <div class="campaign-item-name">
+                                    {{ $tx->is_anonymous ? 'Orang Baik' : $tx->donor_name }}
+                                    <span style="font-weight:500; color:#6e727e; font-size:0.84rem;">— {{ $tx->campaign?->title ?? 'Kampanye' }}</span>
+                                </div>
+                                <div class="campaign-progress-meta" style="font-size:0.78rem;">
+                                    {{ $tx->latestPaymentTransaction?->provider_transaction_id ?? ('#BNV-' . $tx->donation_id) }}
+                                    &bull; {{ $tx->latestPaymentTransaction?->payment_method ?? '-' }}
+                                    &bull; {{ $tx->created_at?->format('d M Y H:i') }}
+                                </div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-weight:800; color:#583296;">Rp {{ number_format((float) $tx->amount, 0, ',', '.') }}</div>
+                                <span class="campaign-badge-duration">{{ strtoupper($tx->status) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    @if(!$loop->last)
+                        <div class="campaign-divider"></div>
+                    @endif
+                @empty
+                    <div style="padding: 12px 0; color: #6e727e; font-size: 0.9rem;">
+                        Belum ada transaksi donasi pada kampanye Anda.
+                    </div>
+                @endforelse
             </div>
         </main>
     </div>
@@ -1227,12 +1258,12 @@
         document.addEventListener('DOMContentLoaded', function() {
             const ctx = document.getElementById('campaignActivityChart').getContext('2d');
 
-            const labels = ['Sen, 12 Okt', 'Sel, 13 Okt', 'Wed, 14 Okt', 'Thu, 15 Okt', 'Fri, 16 Okt', 'Sat, 17 Okt', 'Sun, 17 Okt'];
+            const labels = @json($series['labels']);
 
-            // Tersalurkan: Purple bar
-            const tersalurkanData = [35, 68, 48, 44, 53, 55, 52];
-            // Terkumpul: Yellow bar
-            const terkumpulData = [92, 52, 18, 63, 8, 46, 36];
+            // Pencairan Dana: Purple bar
+            const tersalurkanData = @json($series['disbursed']);
+            // Pemasukan Donasi: Yellow bar
+            const terkumpulData = @json($series['income']);
 
             new Chart(ctx, {
                 type: 'bar',
@@ -1240,7 +1271,7 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: 'Tersalurkan',
+                            label: 'Pencairan Dana',
                             data: tersalurkanData,
                             backgroundColor: '#583296',
                             borderRadius: 3,
@@ -1249,7 +1280,7 @@
                             categoryPercentage: 0.62
                         },
                         {
-                            label: 'Terkumpul',
+                            label: 'Pemasukan Donasi',
                             data: terkumpulData,
                             backgroundColor: '#fae060',
                             borderRadius: 3,
@@ -1263,7 +1294,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: {
-                        duration: 1000,
+                        duration: 700,
                         easing: 'easeOutQuart'
                     },
                     plugins: {
@@ -1278,7 +1309,7 @@
                             cornerRadius: 8,
                             callbacks: {
                                 label: function(context) {
-                                    return ' ' + context.dataset.label + ': ' + context.raw + '%';
+                                    return ' ' + context.dataset.label + ': Rp ' + Number(context.raw || 0).toLocaleString('id-ID');
                                 }
                             }
                         }
@@ -1305,14 +1336,15 @@
                         },
                         y: {
                             display: true,
-                            min: 0,
-                            max: 100,
+                            beginAtZero: true,
                             grid: {
                                 color: '#ede7f4',
                                 drawTicks: false
                             },
                             ticks: {
-                                display: false
+                                callback: function(val) {
+                                    return 'Rp ' + Number(val).toLocaleString('id-ID');
+                                }
                             },
                             border: {
                                 display: false

@@ -37,6 +37,42 @@ class AuthLoginTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::create('categories', function (Blueprint $table) {
+            $table->bigIncrements('category_id');
+            $table->string('category_name', 100)->unique();
+            $table->text('description')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('created_at')->useCurrent();
+        });
+
+        Schema::create('campaigns', function (Blueprint $table) {
+            $table->bigIncrements('campaign_id');
+            $table->unsignedBigInteger('category_id');
+            $table->unsignedBigInteger('operator_id');
+            $table->string('title', 200);
+            $table->string('slug', 220)->unique();
+            $table->text('description');
+            $table->decimal('target_amount', 15, 2);
+            $table->date('start_date');
+            $table->date('end_date')->nullable();
+            $table->string('cover_image_url', 500)->nullable();
+            $table->string('status', 20)->default('draft');
+            $table->timestamps();
+        });
+
+        Schema::create('donations', function (Blueprint $table) {
+            $table->bigIncrements('donation_id');
+            $table->unsignedBigInteger('campaign_id');
+            $table->unsignedBigInteger('donor_id')->nullable();
+            $table->string('donor_name', 100);
+            $table->string('donor_email', 150)->nullable();
+            $table->decimal('amount', 15, 2);
+            $table->text('donor_message')->nullable();
+            $table->boolean('is_anonymous')->default(false);
+            $table->string('status', 20)->default('pending');
+            $table->timestamps();
+        });
+
         RateLimiter::clear('admin@benevo.org|127.0.0.1');
         RateLimiter::clear('operator@benevo.org|127.0.0.1');
         RateLimiter::clear('tidakada@benevo.org|127.0.0.1');
@@ -189,7 +225,8 @@ class AuthLoginTest extends TestCase
     {
         $this->actingAs($this->operator);
 
-        $this->get(route('beranda'))->assertForbidden();
+        // Root URL / mengarahkan operator ke dashboard operator, sementara halaman admin tetap 403
+        $this->get(route('beranda'))->assertRedirect(route('operator.dashboard'));
         $this->get(route('dashboard'))->assertForbidden();
         $this->get(route('kelola-akun-operator'))->assertForbidden();
         $this->get(route('pengajuan-kampanye'))->assertForbidden();
