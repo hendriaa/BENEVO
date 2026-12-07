@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../models/notification_item_model.dart';
 import '../screens/transaction_success_screen.dart';
 import '../screens/transaction_failed_screen.dart';
 import '../../donation/screens/payment_screen.dart';
 import '../../refund/screens/refund_detail_screen.dart';
+import 'inbox_state_views.dart';
 
 enum DonationStatusType {
   success,
@@ -12,31 +14,117 @@ enum DonationStatusType {
 }
 
 class DonationStatusItem {
+  final int? notificationId;
   final String statusText;
   final DonationStatusType type;
   final String totalDonation;
+  final int initialAmount;
   final String method;
   final String recipient;
   final String actionLabel;
   final String transactionId;
   final String campaignCategory;
   final String campaignImage;
+  final String totalCollected;
+  final String transactionTime;
+  final String donorName;
+  final String failureReason;
+  final bool isRead;
 
   const DonationStatusItem({
+    this.notificationId,
     required this.statusText,
     required this.type,
     required this.totalDonation,
+    this.initialAmount = 100000,
     required this.method,
     required this.recipient,
     required this.actionLabel,
     required this.transactionId,
     required this.campaignCategory,
     required this.campaignImage,
+    this.totalCollected = 'Rp467.325.098',
+    this.transactionTime = '27/09/2026, 14:32 WIB',
+    this.donorName = 'Donatur Benevo',
+    this.failureReason = 'Transaksi Dibatalkan Oleh Sistem Bank',
+    this.isRead = true,
   });
+
+  factory DonationStatusItem.fromNotification(NotificationItemModel n) {
+    final DonationStatusType type;
+    final String statusText;
+    final String actionLabel;
+
+    final rawStatus = (n.status ?? '').toLowerCase();
+    if (rawStatus == 'refunded' || n.notificationType == 'payment_refunded') {
+      type = DonationStatusType.refund;
+      statusText = n.statusLabel.isNotEmpty ? n.statusLabel : 'Refund Donasi Berhasil';
+      actionLabel = 'Detail Refund';
+    } else if (rawStatus == 'pending' || n.notificationType == 'payment_pending') {
+      type = DonationStatusType.pending;
+      statusText = n.statusLabel.isNotEmpty ? n.statusLabel : 'Menunggu Pembayaran';
+      actionLabel = 'Halaman Pembayaran';
+    } else if (rawStatus == 'failed' ||
+        rawStatus == 'expired' ||
+        rawStatus == 'cancelled' ||
+        n.notificationType == 'payment_failed' ||
+        n.notificationType == 'payment_expired' ||
+        n.notificationType == 'payment_cancelled') {
+      type = DonationStatusType.failed;
+      statusText = n.statusLabel.isNotEmpty ? n.statusLabel : 'Transaksi Donasi Gagal';
+      actionLabel = 'Ulang Transaksi';
+    } else {
+      type = DonationStatusType.success;
+      statusText = n.statusLabel.isNotEmpty ? n.statusLabel : 'Donasi Berhasil disalurkan!';
+      actionLabel = 'Rincian Transaksi';
+    }
+
+    return DonationStatusItem(
+      notificationId: n.notificationId,
+      statusText: statusText,
+      type: type,
+      totalDonation: (n.nominalFormatted ?? 'Rp 0').replaceFirst('+ ', ''),
+      initialAmount: (n.nominal ?? 100000).round(),
+      method: n.paymentMethod ?? 'QRIS',
+      recipient: n.campaignTitle.isNotEmpty ? n.campaignTitle : n.title,
+      actionLabel: actionLabel,
+      transactionId: n.transactionCode,
+      campaignCategory: n.campaignCategory,
+      campaignImage: n.campaignImage,
+      totalCollected: n.collectedAmountFormatted,
+      transactionTime: n.tanggalFormatted,
+      donorName: n.donorName,
+      failureReason: n.failureReason,
+      isRead: n.isRead,
+    );
+  }
 }
 
 class StatusTabView extends StatelessWidget {
-  const StatusTabView({super.key});
+  final List<NotificationItemModel>? apiItems;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMorePages;
+  final String? errorMessage;
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onRetry;
+  final VoidCallback? onLoadMore;
+  final ValueChanged<int>? onMarkAsRead;
+  final bool useLegacyFixture;
+
+  const StatusTabView({
+    super.key,
+    this.apiItems,
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMorePages = false,
+    this.errorMessage,
+    this.onRefresh,
+    this.onRetry,
+    this.onLoadMore,
+    this.onMarkAsRead,
+    this.useLegacyFixture = false,
+  });
 
   static const List<DonationStatusItem> items = [
     DonationStatusItem(
@@ -98,24 +186,71 @@ class StatusTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(
-        height: 1,
-        thickness: 1,
-        color: Color(0xFFE8E4F0),
+    if (useLegacyFixture && apiItems == null) {
+      return ListView.separated(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) => StatusItemRow(item: items[index]),
+      );
+    }
+
+    final liveList = apiItems ?? const <NotificationItemModel>[];
+
+    return InboxTabStateWrapper(
+      isLoading: isLoading,
+      isLoadingMore: isLoadingMore,
+      hasMorePages: hasMorePages,
+      errorMessage: errorMessage,
+      isEmpty: liveList.isEmpty,
+      emptyMessage: 'Belum ada status transaksi donasi.',
+      onRetry: onRetry,
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: liveList.length + (hasMorePages || isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          thickness: 1,
+          color: Color(0xFFE8E4F0),
+        ),
+        itemBuilder: (context, index) {
+          if (index >= liveList.length) {
+            return InboxLoadMoreFooter(
+              isLoadingMore: isLoadingMore,
+              hasMorePages: hasMorePages,
+              onLoadMore: onLoadMore,
+            );
+          }
+
+          final notification = liveList[index];
+          return StatusItemRow(
+            item: DonationStatusItem.fromNotification(notification),
+            onActionTap: () => onMarkAsRead?.call(notification.notificationId),
+          );
+        },
       ),
-      itemBuilder: (context, index) => StatusItemRow(item: items[index]),
     );
   }
 }
 
 class StatusItemRow extends StatelessWidget {
   final DonationStatusItem item;
+  final VoidCallback? onActionTap;
 
-  const StatusItemRow({super.key, required this.item});
+  const StatusItemRow({
+    super.key,
+    required this.item,
+    this.onActionTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -141,14 +276,25 @@ class StatusItemRow extends StatelessWidget {
         break;
     }
 
-    return Padding(
+    return Container(
+      color: item.isRead ? Colors.transparent : const Color(0xFFFAF7FF),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header row with status title followed by colored dot
           Row(
             children: [
+              if (!item.isRead) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFF53388A),
+                  ),
+                ),
+              ],
               Text(
                 item.statusText,
                 style: const TextStyle(
@@ -290,6 +436,8 @@ class StatusItemRow extends StatelessWidget {
   }
 
   void _handleAction(BuildContext context, DonationStatusItem item) {
+    onActionTap?.call();
+
     if (item.type == DonationStatusType.success) {
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -298,10 +446,10 @@ class StatusItemRow extends StatelessWidget {
             campaignTitle: item.recipient,
             campaignCategory: item.campaignCategory,
             campaignImage: item.campaignImage,
-            totalCollected: 'Rp467.325.098',
-            transactionTime: '27/09/2026, 14:32 WIB',
+            totalCollected: item.totalCollected,
+            transactionTime: item.transactionTime,
             paymentMethod: item.method,
-            donorName: 'Hanzel Canary',
+            donorName: item.donorName,
             donationAmount: item.totalDonation,
           ),
         ),
@@ -314,11 +462,11 @@ class StatusItemRow extends StatelessWidget {
             campaignTitle: item.recipient,
             campaignCategory: item.campaignCategory,
             campaignImage: item.campaignImage,
-            totalCollected: 'Rp127.321.984',
+            totalCollected: item.totalCollected,
             paymentMethod: item.method,
-            donorName: 'Hanzel Canary',
+            donorName: item.donorName,
             donationAmount: item.totalDonation,
-            failureReason: 'Transaksi Dibatalkan Oleh Sistem Bank',
+            failureReason: item.failureReason,
           ),
         ),
       );
@@ -335,9 +483,9 @@ class StatusItemRow extends StatelessWidget {
     } else {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (context) => const PaymentScreen(
-            campaignTitle: 'Patungan Untuk Hutan',
-            initialAmount: 100000,
+          builder: (context) => PaymentScreen(
+            campaignTitle: item.recipient,
+            initialAmount: item.initialAmount,
           ),
         ),
       );
