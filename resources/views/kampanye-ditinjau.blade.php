@@ -870,56 +870,25 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- Row 1 -->
+                            @forelse(($laporan ?? []) as $row)
                             <tr>
-                                <td><span class="td-id">K01</span></td>
-                                <td><div class="td-campaign-title">Bantuan Bencana Gempa NTT</div></td>
-                                <td><div class="td-report-type">Dugaan Penyalahgunaan Dana</div></td>
-                                <td><div class="td-desc">Dana terkumpul besar tetapi belum ada bukti penyaluran bantuan.</div></td>
+                                <td><span class="td-id">K{{ str_pad($row->report_id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                                <td><div class="td-campaign-title">{{ $row->title }}</div></td>
+                                <td><div class="td-report-type">{{ $row->reason }}</div></td>
+                                <td><div class="td-desc">{{ $row->report_description ?? '-' }}</div></td>
                                 <td class="td-status">
-                                    <a href="{{ route('detail-peninjauan-kampanye') }}" class="btn-tinjau">Tinjau</a>
+                                    @if($row->campaign_status === 'cancelled')
+                                        <span class="status-dibekukan-text">Dibekukan</span>
+                                    @else
+                                        <a href="{{ route('detail-peninjauan-kampanye', ['id' => $row->report_id]) }}" class="btn-tinjau">Tinjau</a>
+                                    @endif
                                 </td>
                             </tr>
-                            <!-- Row 2 (Image 3 target) -->
+                            @empty
                             <tr>
-                                <td><span class="td-id">K02</span></td>
-                                <td><div class="td-campaign-title">Darurat Karhutla Kalimantan</div></td>
-                                <td><div class="td-report-type">Penggunaan dana tidak transparan</div></td>
-                                <td><div class="td-desc">Laporan pengeluaran belum diperbarui selama 3 minggu.</div></td>
-                                <td class="td-status">
-                                    <a href="{{ route('detail-peninjauan-kampanye') }}" class="btn-tinjau">Tinjau</a>
-                                </td>
+                                <td colspan="5" style="text-align:center; padding: 24px; color: #757180;">Belum ada laporan kampanye.</td>
                             </tr>
-                            <!-- Row 3 -->
-                            <tr>
-                                <td><span class="td-id">K03</span></td>
-                                <td><div class="td-campaign-title">Bantuan Keselamatan Korban Banjir Aceh</div></td>
-                                <td><div class="td-report-type">Foto atau Konten menyesatkan</div></td>
-                                <td><div class="td-desc">Foto kegiatan tampak bukan dari lokasi bencana.</div></td>
-                                <td class="td-status">
-                                    <a href="{{ route('detail-peninjauan-kampanye') }}" class="btn-tinjau">Tinjau</a>
-                                </td>
-                            </tr>
-                            <!-- Row 4 -->
-                            <tr>
-                                <td><span class="td-id">K04</span></td>
-                                <td><div class="td-campaign-title">Sedekah untuk Panti Asuhan Nurani</div></td>
-                                <td><div class="td-report-type">Informasi Kampanye tidak jelas</div></td>
-                                <td><div class="td-desc">Informasi kampanye sangat sedikit informasi, dan tidak ada rincian yang jelas</div></td>
-                                <td class="td-status">
-                                    <span class="status-dibekukan-text">Dibekukan</span>
-                                </td>
-                            </tr>
-                            <!-- Row 5 -->
-                            <tr>
-                                <td><span class="td-id">K05</span></td>
-                                <td><div class="td-campaign-title">Penanaman 250.000 Pohon di Sumatra</div></td>
-                                <td><div class="td-report-type">Indikasi Kampanye palsu</div></td>
-                                <td><div class="td-desc">Data penerima dan lokasi penanaman tidak bisa diverifikasi.</div></td>
-                                <td class="td-status">
-                                    <span class="status-dibekukan-text">Dibekukan</span>
-                                </td>
-                            </tr>
+                            @endforelse
                         </tbody>
                     </table>
 

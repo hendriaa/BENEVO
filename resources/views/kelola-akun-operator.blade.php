@@ -494,11 +494,11 @@
                 <div class="stat-grid">
                     <div class="stat-card">
                         <div class="stat-card-label">Total Operator</div>
-                        <div class="stat-card-value">95</div>
+                        <div class="stat-card-value">{{ $totalOperator ?? 0 }}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-card-label">Ditangguhkan</div>
-                        <div class="stat-card-value">1</div>
+                        <div class="stat-card-value">{{ $ditangguhkanCount ?? 0 }}</div>
                     </div>
                     <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
                         <span class="refund-card-notif-dot" id="refundNotifDot" style="display: none;"></span>
@@ -520,71 +520,36 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @forelse(($operators ?? []) as $op)
                             <tr>
-                                <td><span class="operator-id">OP021</span></td>
-                                <td><span class="operator-name">Khayra Sakilla</span></td>
-                                <td>27 Jan 2024</td>
+                                <td><span class="operator-id">OP{{ str_pad($op->user_id, 3, '0', STR_PAD_LEFT) }}</span></td>
+                                <td><span class="operator-name">{{ $op->name }}</span></td>
+                                <td>{{ $op->created_at ? \Carbon\Carbon::parse($op->created_at)->format('d M Y') : '-' }}</td>
                                 <td>
-                                    <div class="session-badge online">
-                                        <span class="dot online"></span>
-                                        Online
+                                    <div class="session-badge {{ $op->is_active ? 'online' : 'offline' }}">
+                                        <span class="dot {{ $op->is_active ? 'online' : 'offline' }}"></span>
+                                        {{ $op->is_active ? 'Aktif' : 'Ditangguhkan' }}
                                     </div>
                                 </td>
-                                <td>6</td>
-                                <td><span class="status-badge aktif">Aktif</span></td>
-                            </tr>
-                            <tr>
-                                <td><span class="operator-id">OP022</span></td>
-                                <td><span class="operator-name">Anggun Dewanti</span></td>
-                                <td>20 Jan 2025</td>
+                                <td>{{ $op->total_campaigns ?? 0 }}</td>
                                 <td>
-                                    <div class="session-badge online">
-                                        <span class="dot online"></span>
-                                        Online
-                                    </div>
+                                    @if(!$op->is_active)
+                                        <form action="{{ route('admin.operator.aktifkan', $op->user_id) }}" method="POST" style="display:inline;">
+                                            @csrf
+                                            <button type="submit" class="status-badge ditangguhkan" style="border:none; cursor:pointer;">Ditangguhkan</button>
+                                        </form>
+                                    @elseif(($op->problem_campaigns ?? 0) >= 3)
+                                        <a href="{{ route('tangguhkan-operator', ['id' => $op->user_id]) }}" class="status-badge warning-tangguhkan" style="text-decoration: none;">Tangguhkan</a>
+                                    @else
+                                        <span class="status-badge aktif">Aktif</span>
+                                    @endif
                                 </td>
-                                <td>3</td>
-                                <td><span class="status-badge aktif">Aktif</span></td>
                             </tr>
+                            @empty
                             <tr>
-                                <td><span class="operator-id">OP023</span></td>
-                                <td><span class="operator-name">Fatma Azzahra</span></td>
-                                <td>15 Mar 2025</td>
-                                <td>
-                                    <div class="session-badge offline">
-                                        <span class="dot offline"></span>
-                                        18 menit lalu
-                                    </div>
-                                </td>
-                                <td>7</td>
-                                <td><span class="status-badge aktif">Aktif</span></td>
+                                <td colspan="6" style="text-align:center; padding: 24px; color: #757180;">Belum ada data operator di database.</td>
                             </tr>
-                            <tr>
-                                <td><span class="operator-id">OP024</span></td>
-                                <td><span class="operator-name">Hosieni Agatha</span></td>
-                                <td>17 Apr 2025</td>
-                                <td>
-                                    <div class="session-badge offline">
-                                        <span class="dot offline"></span>
-                                        5 jam lalu
-                                    </div>
-                                </td>
-                                <td>2</td>
-                                <td><span class="status-badge aktif">Aktif</span></td>
-                            </tr>
-                            <tr>
-                                <td><span class="operator-id">OP025</span></td>
-                                <td><a href="{{ route('tangguhkan-operator') }}" style="text-decoration: none;"><span class="operator-name">Yira Saki</span></a></td>
-                                <td>16 Sep 2025</td>
-                                <td>
-                                    <div class="session-badge offline">
-                                        <span class="dot offline"></span>
-                                        30 hari lalu
-                                    </div>
-                                </td>
-                                <td>5</td>
-                                <td><a href="{{ route('tangguhkan-operator') }}" class="status-badge warning-tangguhkan" style="text-decoration: none;">Tangguhkan</a></td>
-                            </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>

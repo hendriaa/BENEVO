@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 
 // Login & logout
@@ -19,18 +20,24 @@ Route::middleware('auth')->group(function () {
 
     // ===== Halaman khusus ADMIN =====
     Route::middleware('role:admin')->group(function () {
-        Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
-        Route::get('/rekapitulasi-dana', fn () => view('rekapitulasi-dana'))->name('rekapitulasi-dana');
-        Route::get('/peninjauan-pencairan-dana', fn () => view('peninjauan-pencairan-dana'))->name('peninjauan-pencairan-dana');
+        Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/rekapitulasi-dana', [AdminController::class, 'rekapitulasiDana'])->name('rekapitulasi-dana');
+        Route::get('/peninjauan-pencairan-dana', [AdminController::class, 'peninjauanPencairanDana'])->name('peninjauan-pencairan-dana');
+        Route::post('/peninjauan-pencairan-dana/{id}/setujui', [AdminController::class, 'setujuiPencairan'])->name('admin.pencairan.setujui');
+        Route::post('/peninjauan-pencairan-dana/{id}/tolak', [AdminController::class, 'tolakPencairan'])->name('admin.pencairan.tolak');
         Route::get('/manajemen-kampanye', fn () => view('manajemen-kampanye'))->name('manajemen-kampanye');
         Route::get('/donatur', fn () => view('donatur'))->name('donatur');
-        Route::get('/kelola-akun-operator', fn () => view('kelola-akun-operator'))->name('kelola-akun-operator');
+        Route::get('/kelola-akun-operator', [AdminController::class, 'kelolaAkunOperator'])->name('kelola-akun-operator');
+        Route::put('/kelola-akun-operator/{id}', [AdminController::class, 'updateOperator'])->name('admin.operator.update');
+        Route::post('/kelola-akun-operator/{id}/aktifkan', [AdminController::class, 'aktifkanOperator'])->name('admin.operator.aktifkan');
         Route::get('/pengajuan-kampanye', fn () => view('pengajuan-kampanye'))->name('pengajuan-kampanye');
         Route::get('/detail-pengajuan-kampanye', fn () => view('detail-pengajuan-kampanye'))->name('detail-pengajuan-kampanye');
-        Route::get('/tangguhkan-operator', fn () => view('tangguhkan-operator'))->name('tangguhkan-operator');
+        Route::get('/tangguhkan-operator', [AdminController::class, 'tangguhkanOperatorView'])->name('tangguhkan-operator');
+        Route::post('/tangguhkan-operator/{id}', [AdminController::class, 'tangguhkanOperator'])->name('admin.operator.tangguhkan');
         Route::get('/operator-refund', fn () => view('operator-refund'))->name('operator-refund');
-        Route::get('/kampanye-ditinjau', fn () => view('kampanye-ditinjau'))->name('kampanye-ditinjau');
-        Route::get('/detail-peninjauan-kampanye', fn () => view('detail-peninjauan-kampanye'))->name('detail-peninjauan-kampanye');
+        Route::get('/kampanye-ditinjau', [AdminController::class, 'kampanyeDitinjau'])->name('kampanye-ditinjau');
+        Route::get('/detail-peninjauan-kampanye', [AdminController::class, 'detailPeninjauanKampanye'])->name('detail-peninjauan-kampanye');
+        Route::post('/kampanye/{id}/bekukan', [AdminController::class, 'bekukanKampanye'])->name('admin.kampanye.bekukan');
     });
 
     // ===== Halaman khusus OPERATOR =====

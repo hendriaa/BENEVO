@@ -1,0 +1,395 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Campaign;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class AdminController extends Controller
+{
+    /**
+     * F012: Dashboard Admin & ringkasan metrik BENEVO.
+     */
+    public function dashboard(): View
+    {
+        $totalDanaTerkumpul = (int) DB::table('donations')
+            ->where('status', 'paid')
+            ->sum('amount');
+
+        $jumlahKampanye = (int) DB::table('campaigns')->count();
+
+        $jumlahDonatur = (int) DB::table('users')
+            ->where('role', 'donatur')
+            ->count();
+
+        $totalPencairan = (int) DB::table('payout_transactions')
+            ->where('status', 'success')
+            ->sum('amount');
+
+        $kampanyeTerbaru = Campaign::with('operator:user_id,name')
+            ->withSum(['donations as dana_terkumpul' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        return view('dashboard', compact(
+            'totalDanaTerkumpul',
+            'jumlahKampanye',
+            'jumlahDonatur',
+            'totalPencairan',
+            'kampanyeTerbaru'
+        ));
+    }
+
+    /**
+     * F012: Rekapitulasi Dana BENEVO.
+     */
+    public function rekapitulasiDana(): View
+    {
+        $totalMasuk = (int) DB::table('donations')
+            ->where('status', 'paid')
+            ->sum('amount');
+
+        $totalKeluar = (int) DB::table('payout_transactions')
+            ->where('status', 'success')
+            ->sum('amount');
+
+        $saldoBersih = max(0, $totalMasuk - $totalKeluar);
+
+        $transaksi = DB::table('financial_records')
+            ->orderByDesc('transaction_date')
+            ->limit(20)
+            ->get();
+
+        return view('rekapitulasi-dana', compact(
+            'totalMasuk',
+            'totalKeluar',
+            'saldoBersih',
+            'transaksi'
+        ));
+    }
+
+    /**
+     * F013: Daftar kampanye yang dilaporkan / ditinjau.
+     */
+    public function kampanyeDitinjau(): View
+    {
+        $laporan = DB::table('campaign_reports as cr')
+            ->join('campaigns as c', 'c.campaign_id', '=', 'cr.campaign_id')
+            ->leftJoin('users as u', 'u.user_id', '=', 'c.operator_id')
+            ->leftJoin('users as rep', 'rep.user_id', '=', 'cr.user_id')
+            ->select(
+                'cr.id as report_id',
+                'cr.reason',
+                'cr.description as report_description',
+                'cr.status as report_status',
+                'cr.created_at as reported_at',
+                'c.campaign_id',
+                'c.title',
+                'c.status as campaign_status',
+                'u.name as operator_name',
+                'rep.name as reporter_name'
+            )
+            ->orderByDesc('cr.created_at')
+            ->get();
+
+        return view('kampanye-ditinjau', compact('laporan'));
+    }
+
+    /**
+     * F013: Detail peninjauan laporan kampanye.
+     */
+    public function detailPeninjauanKampanye(Request $request): View
+    {
+        $reportId = $request->query('id');
+
+        $query = DB::table('campaign_reports as cr')
+            ->join('campaigns as c', 'c.campaign_id', '=', 'cr.campaign_id')
+            ->leftJoin('users as u', 'u.user_id', '=', 'c.operator_id')
+            ->leftJoin('users as rep', 'rep.user_id', '=', 'cr.user_id')
+            ->select(
+                'cr.id as report_id',
+                'cr.reason',
+                'cr.description as report_description',
+                'cr.status as report_status',
+                'cr.created_at as reported_at',
+                'c.campaign_id',
+                'c.title',
+                'c.description as campaign_description',
+                'c.target_amount',
+                'c.status as campaign_status',
+                'u.user_id as operator_id',
+                'u.name as operator_name',
+                'rep.name as reporter_name'
+            );
+
+        $detail = $reportId
+            ? $query->where('cr.id', $reportId)->first()
+            : $query->orderByDesc('cr.created_at')->first();
+
+        return view('detail-peninjauan-kampanye', compact('detail'));
+    }
+
+    /**
+     * F013 (+ F015 auto-suspend >= 3 kampanye bermasalah): Bekukan kampanye melanggar.
+     */
+    public function bekukanKampanye(Request $request, int $id): RedirectResponse
+    {
+        $campaign = Campaign::find($id);
+        if (!$campaign) {
+            return back()->with('error', 'Kampanye tidak ditemukan.');
+        }
+
+        $reason = trim((string) $request->input('reason', 'Terbukti melanggar ketentuan BENEVO'));
+
+        DB::transaction(function () use ($campaign, $reason) {
+            $oldStatus = $campaign->status;
+            $campaign->status = 'cancelled';
+            $campaign->save();
+
+            DB::table('campaign_status_logs')->insert([
+                'campaign_id' => $campaign->campaign_id,
+                'changed_by'  => auth()->id(),
+                'old_status'  => $oldStatus,
+                'new_status'  => 'cancelled',
+                'reason'      => $reason,
+                'changed_at'  => now(),
+            ]);
+
+            DB::table('campaign_reports')
+                ->where('campaign_id', $campaign->campaign_id)
+                ->update([
+                    'status'     => 'resolved',
+                    'checked_by' => auth()->id(),
+                ]);
+
+            // F015: Otomatis tangguhkan operator jika memiliki >= 3 kampanye bermasalah
+            $problemCount = Campaign::where('operator_id', $campaign->operator_id)
+                ->whereIn('status', ['cancelled', 'rejected'])
+                ->count();
+
+            if ($problemCount >= 3) {
+                User::where('user_id', $campaign->operator_id)
+                    ->where('role', 'operator')
+                    ->update(['is_active' => false]);
+            }
+        });
+
+        return redirect()
+            ->route('kampanye-ditinjau')
+            ->with('success', 'Kampanye berhasil dibekukan.');
+    }
+
+    /**
+     * F014: Halaman peninjauan pengajuan pencairan dana dari Operator.
+     */
+    public function peninjauanPencairanDana(Request $request): View
+    {
+        $requestId = $request->query('id');
+
+        $payoutRequests = DB::table('payout_requests as pr')
+            ->join('campaigns as c', 'c.campaign_id', '=', 'pr.campaign_id')
+            ->leftJoin('users as u', 'u.user_id', '=', 'pr.user_id')
+            ->select(
+                'pr.id',
+                'pr.campaign_id',
+                'pr.user_id',
+                'pr.amount',
+                'pr.reason',
+                'pr.status',
+                'pr.created_at',
+                'c.title as campaign_title',
+                'u.name as operator_name'
+            )
+            ->orderByDesc('pr.created_at')
+            ->get();
+
+        $selectedRequest = $requestId
+            ? $payoutRequests->firstWhere('id', (int) $requestId)
+            : $payoutRequests->first();
+
+        return view('peninjauan-pencairan-dana', compact('payoutRequests', 'selectedRequest'));
+    }
+
+    /**
+     * F014: Setujui & cairkan pengajuan dana Operator.
+     */
+    public function setujuiPencairan(Request $request, int $id): RedirectResponse
+    {
+        $payoutReq = DB::table('payout_requests')->where('id', $id)->first();
+        if (!$payoutReq) {
+            return back()->with('error', 'Pengajuan pencairan tidak ditemukan.');
+        }
+
+        $operator = User::find($payoutReq->user_id);
+
+        DB::transaction(function () use ($payoutReq, $operator) {
+            DB::table('payout_requests')
+                ->where('id', $payoutReq->id)
+                ->update([
+                    'status'      => 'approved',
+                    'approved_by' => auth()->id(),
+                    'approved_at' => now(),
+                ]);
+
+            DB::table('payout_transactions')->insert([
+                'campaign_id'             => $payoutReq->campaign_id,
+                'created_by'              => auth()->id(),
+                'provider'                => 'bank_transfer',
+                'external_transaction_id' => 'PO-REQ-' . $payoutReq->id . '-' . time(),
+                'recipient_name'          => $operator?->name ?? 'Operator Kampanye',
+                'amount'                  => $payoutReq->amount,
+                'description'             => $payoutReq->reason ?? 'Pencairan dana kampanye',
+                'status'                  => 'success',
+                'paid_at'                 => now(),
+                'created_at'              => now(),
+                'updated_at'              => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('peninjauan-pencairan-dana')
+            ->with('success', 'Pengajuan pencairan dana berhasil disetujui.');
+    }
+
+    /**
+     * F014: Tolak pengajuan pencairan dana Operator.
+     */
+    public function tolakPencairan(Request $request, int $id): RedirectResponse
+    {
+        $payoutReq = DB::table('payout_requests')->where('id', $id)->first();
+        if (!$payoutReq) {
+            return back()->with('error', 'Pengajuan pencairan tidak ditemukan.');
+        }
+
+        $reason = trim((string) $request->input('reason', 'Ditolak oleh Admin'));
+
+        DB::table('payout_requests')
+            ->where('id', $id)
+            ->update([
+                'status'      => 'rejected',
+                'approved_by' => auth()->id(),
+                'reason'      => $reason,
+            ]);
+
+        return redirect()
+            ->route('peninjauan-pencairan-dana')
+            ->with('success', 'Pengajuan pencairan dana ditolak.');
+    }
+
+    /**
+     * F015: Kelola akun Operator (melihat, mengubah, menangguhkan).
+     */
+    public function kelolaAkunOperator(): View
+    {
+        $operators = User::where('role', 'operator')
+            ->orderBy('user_id')
+            ->get()
+            ->map(function (User $op) {
+                $op->total_campaigns = Campaign::where('operator_id', $op->user_id)->count();
+                $op->problem_campaigns = Campaign::where('operator_id', $op->user_id)
+                    ->whereIn('status', ['cancelled', 'rejected'])
+                    ->count();
+                return $op;
+            });
+
+        $totalOperator = $operators->count();
+        $aktifCount = $operators->where('is_active', true)->count();
+        $ditangguhkanCount = $operators->where('is_active', false)->count();
+
+        return view('kelola-akun-operator', compact(
+            'operators',
+            'totalOperator',
+            'aktifCount',
+            'ditangguhkanCount'
+        ));
+    }
+
+    /**
+     * F015: Ubah data akun Operator.
+     */
+    public function updateOperator(Request $request, int $id): RedirectResponse
+    {
+        $operator = User::where('role', 'operator')->find($id);
+        if (!$operator) {
+            return back()->with('error', 'Akun operator tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'name'  => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . $operator->user_id . ',user_id'],
+            'phone' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $operator->update([
+            'name'  => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => isset($validated['phone']) && trim($validated['phone']) !== ''
+                ? trim($validated['phone'])
+                : null,
+        ]);
+
+        return redirect()
+            ->route('kelola-akun-operator')
+            ->with('success', 'Data akun operator berhasil diperbarui.');
+    }
+
+    /**
+     * F015: Halaman konfirmasi penangguhan akun Operator.
+     */
+    public function tangguhkanOperatorView(Request $request): View
+    {
+        $operatorId = $request->query('id');
+        $operator = $operatorId
+            ? User::where('role', 'operator')->find($operatorId)
+            : User::where('role', 'operator')->first();
+
+        $problemCount = $operator
+            ? Campaign::where('operator_id', $operator->user_id)
+                ->whereIn('status', ['cancelled', 'rejected'])
+                ->count()
+            : 0;
+
+        return view('tangguhkan-operator', compact('operator', 'problemCount'));
+    }
+
+    /**
+     * F015: Tangguhkan akun Operator.
+     */
+    public function tangguhkanOperator(int $id): RedirectResponse
+    {
+        $operator = User::where('role', 'operator')->find($id);
+        if (!$operator) {
+            return back()->with('error', 'Akun operator tidak ditemukan.');
+        }
+
+        $operator->is_active = false;
+        $operator->save();
+
+        return redirect()
+            ->route('kelola-akun-operator')
+            ->with('success', 'Akun operator berhasil ditangguhkan.');
+    }
+
+    /**
+     * F015: Aktifkan kembali akun Operator.
+     */
+    public function aktifkanOperator(int $id): RedirectResponse
+    {
+        $operator = User::where('role', 'operator')->find($id);
+        if (!$operator) {
+            return back()->with('error', 'Akun operator tidak ditemukan.');
+        }
+
+        $operator->is_active = true;
+        $operator->save();
+
+        return redirect()
+            ->route('kelola-akun-operator')
+            ->with('success', 'Akun operator berhasil diaktifkan kembali.');
+    }
+}

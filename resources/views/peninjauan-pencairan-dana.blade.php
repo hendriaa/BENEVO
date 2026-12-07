@@ -331,10 +331,10 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td>{{ request('operator', 'Harry Vaughan') }}</td>
-                        <td>{{ request('kampanye', 'Bantu Anak Yatim Dhuafa untuk Pendidikan') }}</td>
-                        <td>{{ request('rekening', 'Bank BCA 70****7890 • Rasya Defiya') }}</td>
-                        <td>{{ request('tujuan', 'Bantuan logistik dan kebutuhan pokok') }}</td>
+                        <td>{{ $selectedRequest->operator_name ?? request('operator', 'Harry Vaughan') }}</td>
+                        <td>{{ $selectedRequest->campaign_title ?? request('kampanye', 'Belum ada pengajuan pencairan') }}</td>
+                        <td>{{ request('rekening', 'Bank BCA 70****7890') }}</td>
+                        <td>{{ $selectedRequest->reason ?? request('tujuan', '-') }}</td>
                     </tr>
                 </tbody>
             </table>

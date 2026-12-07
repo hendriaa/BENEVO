@@ -1183,15 +1183,15 @@
             <div class="metrics-row">
                 <div class="metric-card">
                     <div class="metric-label">Total Dana Terkumpul</div>
-                    <div class="metric-value">Rp 689.721.095</div>
+                    <div class="metric-value">Rp {{ number_format($totalDanaTerkumpul ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-label">Jumlah Kampanye</div>
-                    <div class="metric-value">412</div>
+                    <div class="metric-value">{{ number_format($jumlahKampanye ?? 0, 0, ',', '.') }}</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-label">Jumlah Donatur</div>
-                    <div class="metric-value">755.248</div>
+                    <div class="metric-value">{{ number_format($jumlahDonatur ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
 
