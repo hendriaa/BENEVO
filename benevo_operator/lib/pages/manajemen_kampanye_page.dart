@@ -9,6 +9,7 @@ import '../widgets/operator_bottom_nav_bar.dart';
 import '../widgets/operator_filter_dropdown.dart';
 import '../widgets/operator_top_app_bar.dart';
 import 'detail_kampanye_page.dart';
+import 'pengajuan_galang_dana_page.dart';
 
 class ManajemenKampanyePage extends StatefulWidget {
   final String? operatorName;
@@ -58,12 +59,12 @@ class _ManajemenKampanyePageState extends State<ManajemenKampanyePage> {
     );
   }
 
-  void _showCreateCampaignPreview() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Form Buat Kampanye (Preview UI)'),
-        backgroundColor: AppColors.primary,
-        duration: Duration(seconds: 2),
+  void _openPengajuanGalangDana() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PengajuanGalangDanaPage(
+          operatorName: widget.operatorName,
+        ),
       ),
     );
   }
@@ -109,7 +110,7 @@ class _ManajemenKampanyePageState extends State<ManajemenKampanyePage> {
                     ),
                     child: ElevatedButton(
                       key: const ValueKey('create_campaign_button'),
-                      onPressed: _showCreateCampaignPreview,
+                      onPressed: _openPengajuanGalangDana,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.white,
