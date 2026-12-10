@@ -504,37 +504,15 @@
         <main class="right-panel">
             <h2 class="panel-heading">Benevo CMS Portal</h2>
             <p class="panel-sub">
-                Portal Manajemen &amp; Monitoring Donasi<br>
-                (admin &amp; operator)
+                Portal Manajemen &amp; Monitoring Donasi
             </p>
 
             <form action="{{ route('login.process') }}" method="POST" id="loginForm">
     @csrf
     <input type="hidden" name="role" id="roleField" value="admin">
-                <div class="role-section-label">Pilih Jenis Akses</div>
                 @if ($errors->any())
     <p style="color:#c0392b; font-size:0.85rem; margin-top:10px;">{{ $errors->first() }}</p>
 @endif
-
-                <div class="role-segment" role="tablist" aria-label="Pilih jenis akses">
-                    <button type="button" class="role-btn active" id="btnAdmin" onclick="selectRole('admin')">
-                        <!-- Admin person icon -->
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                            <path d="M12 12.5l1.2 2.5h-2.4z"/>
-                        </svg>
-                        Admin
-                    </button>
-                    <button type="button" class="role-btn" id="btnOperator" onclick="selectRole('operator')">
-                        <!-- Operator person icon -->
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 2C6.48 2 2 6.48 2 12v4c0 1.1.9 2 2 2h1v-6c0-3.87 3.13-7 7-7s7 3.13 7 7v6h1c1.1 0 2-.9 2-2v-4c0-5.52-4.48-10-10-10z"/>
-                            <path d="M12 14c1.66 0 3-1.34 3-3V9c0-1.66-1.34-3-3-3S9 7.34 9 9v2c0 1.66 1.34 3 3 3z"/>
-                            <path d="M7 16H6c-.55 0-1 .45-1 1v2c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-2c0-.55-.45-1-1-1zm11 0h-1c-.55 0-1 .45-1 1v2c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-2c0-.55-.45-1-1-1z"/>
-                        </svg>
-                        Operator
-                    </button>
-                </div>
 
                 <!-- Input: Email Atau ID -->
                 <div class="field-group">
@@ -588,48 +566,11 @@
                     </svg>
                     <span id="submitLabel">Masuk Sebagai Admin</span>
                 </button>
-
-                <!-- Forgot Password -->
-                <div class="forgot-pass-wrap">
-                    <a href="#" class="forgot-pass-link">Lupa Kata Sandi?</a>
-                </div>
             </form>
         </main>
     </div>
 
     <script>
-        let selectedRole = 'admin';
-
-        function selectRole(role) {
-            selectedRole = role;
-            document.getElementById('roleField').value = role;
-            const btnAdmin = document.getElementById('btnAdmin');
-            const btnOperator = document.getElementById('btnOperator');
-            const emailField = document.getElementById('emailField');
-            const submitLabel = document.getElementById('submitLabel');
-
-            if (role === 'admin') {
-                btnAdmin.classList.add('active');
-                btnOperator.classList.remove('active');
-                emailField.value = 'admin@benevo.org';
-                emailField.placeholder = 'admin@benevo.org';
-                submitLabel.textContent = 'Masuk Sebagai Admin';
-
-            } else {
-                btnOperator.classList.add('active');
-                btnAdmin.classList.remove('active');
-                emailField.value = 'operator@benevo.org';
-                emailField.placeholder = 'operator@benevo.org';
-                submitLabel.textContent = 'Masuk Sebagai Operator';
-
-            }
-        }
-
-        // Check URL params for preselected role
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('role') === 'operator') {
-            selectRole('operator');
-        }
 
         function togglePassword() {
             const passwordField = document.getElementById('passwordField');

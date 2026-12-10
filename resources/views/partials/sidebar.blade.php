@@ -20,7 +20,7 @@
             <li>
                 <a href="{{ route('operator.manajemen-kampanye') }}"
                    class="app-nav-link {{ request()->routeIs('operator.manajemen-kampanye') || request()->routeIs('operator.buat-kampanye') || request()->routeIs('buat-kampanye') ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="15" height="12" rx="2"/><path d="M3 8h15"/><circle cx="7.5" cy="11.5" r="1"/><path d="M10.5 11.5h4.5"/><circle cx="19" cy="15" r="2.2" fill="currentColor" stroke="none"/><path d="M15.2 20.5c.4-1.8 1.9-3 3.8-3s3.4 1.2 3.8 3H15.2z" fill="currentColor" stroke="none"/></svg>
                     <span>Manajemen Kampanye</span>
                 </a>
             </li>
@@ -63,14 +63,14 @@
             <li>
                 <a href="{{ route('manajemen-kampanye') }}"
                    class="app-nav-link {{ request()->routeIs('manajemen-kampanye') || request()->routeIs('pengajuan-kampanye') || request()->routeIs('detail-pengajuan-kampanye') || request()->routeIs('kampanye-ditinjau') || request()->routeIs('detail-peninjauan-kampanye') ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="15" height="12" rx="2"/><path d="M3 8h15"/><circle cx="7.5" cy="11.5" r="1"/><path d="M10.5 11.5h4.5"/><circle cx="19" cy="15" r="2.2" fill="currentColor" stroke="none"/><path d="M15.2 20.5c.4-1.8 1.9-3 3.8-3s3.4 1.2 3.8 3H15.2z" fill="currentColor" stroke="none"/></svg>
                     <span>Manajemen Kampanye</span>
                 </a>
             </li>
             <li>
                 <a href="{{ route('donatur') }}"
                    class="app-nav-link {{ request()->routeIs('donatur') ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="7.5" r="4"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5v1H4v-1z"/></svg>
                     <span>Donatur</span>
                 </a>
             </li>
@@ -82,8 +82,8 @@
         <ul class="app-nav-list">
             <li>
                 <a href="{{ route('kelola-akun-operator') }}"
-                   class="app-nav-link {{ request()->routeIs('kelola-akun-operator') || request()->routeIs('tangguhkan-operator') || request()->routeIs('operator-refund') ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                   class="app-nav-link {{ request()->routeIs('kelola-akun-operator') || request()->routeIs('tangguhkan-operator') || request()->routeIs('operator-refund') || request()->routeIs('pendaftaran-operator') || request()->routeIs('detail-pendaftaran-operator') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 19.5c0-3.2 2.9-5.5 6.5-5.5 1.1 0 2.1.2 3 .6-.4.8-.6 1.7-.6 2.7 0 .8.2 1.5.5 2.2H3z"/><path d="M18.5 13.5l.6 1.2c.3.1.6.2.9.4l1.2-.4.8 1.4-1 .8c.1.3.1.7 0 1l1 .8-.8 1.4-1.2-.4c-.3.2-.6.3-.9.4l-.6 1.2h-1.6l-.6-1.2c-.3-.1-.6-.2-.9-.4l-1.2.4-.8-1.4 1-.8c-.1-.3-.1-.7 0-1l-1-.8.8-1.4 1.2.4c.3-.2.6-.3.9-.4l.6-1.2h1.6zm-.8 2.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/></svg>
                     <span>Kelola Akun Operator</span>
                 </a>
             </li>

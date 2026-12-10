@@ -505,6 +505,10 @@
                         <div class="stat-card-label">Refund</div>
                         <div class="stat-card-value">5</div>
                     </a>
+                    <a href="{{ route('pendaftaran-operator') }}" class="stat-card" style="text-decoration: none; color: inherit; cursor: pointer;">
+                        <div class="stat-card-label">Pendaftaran Operator</div>
+                        <div class="stat-card-value">2</div>
+                    </a>
                 </div>
 
                 <div class="table-container">
