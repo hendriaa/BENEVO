@@ -18,7 +18,8 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _rememberAccount = true;
+  bool _rememberAccount = false;
+  bool _isOperator = true;
 
   @override
   void initState() {
@@ -109,10 +110,12 @@ class _LoginPageState extends State<LoginPage> {
                           transparentBackground: false,
                         ),
                         const SizedBox(height: 20),
-                        const Text(
-                          'Selamat Datang, Operator',
+                        Text(
+                          _isOperator
+                              ? 'Selamat Datang, Operator'
+                              : 'Selamat Datang Kembali',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 23.5,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textPrimary,
@@ -120,26 +123,40 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Kelola kampanye dan pantau donasi dengan mudah.',
+                        Text(
+                          _isOperator
+                              ? 'Kelola kampanye dan pantau donasi dengan mudah.'
+                              : 'Masuk Kembali untuk melanjutkan jejak\nkebaikan mu di benevo!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12.5,
                             height: 1.4,
                             fontWeight: FontWeight.w400,
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 24),
+                        _buildAccountSwitch(),
+                        const SizedBox(height: 24),
                         OperatorInputField(
-                          label: 'Username',
-                          hintText: 'masukkan nama anda',
-                          prefixIcon: Icons.person_rounded,
+                          label: _isOperator
+                              ? 'Username'
+                              : 'Email atau Nomor Handphone.',
+                          hintText: _isOperator
+                              ? 'masukkan nama anda'
+                              : 'Masukkan Email...',
+                          prefixIcon: _isOperator
+                              ? Icons.person_rounded
+                              : Icons.mail_outline_rounded,
                           controller: _usernameController,
-                          keyboardType: TextInputType.text,
+                          keyboardType: _isOperator
+                              ? TextInputType.text
+                              : TextInputType.emailAddress,
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Username tidak boleh kosong';
+                              return _isOperator
+                                  ? 'Username tidak boleh kosong'
+                                  : 'Email atau nomor handphone tidak boleh kosong';
                             }
                             return null;
                           },
@@ -255,6 +272,79 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
+                        if (!_isOperator) ...[
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              key: const ValueKey('donatur_anonymous_button'),
+                              onPressed: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Melanjutkan sebagai pengguna anonim...',
+                                    ),
+                                    backgroundColor: AppColors.primary,
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF9E86C8),
+                                foregroundColor: AppColors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Lanjutkan sebagai anonim',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Icon(
+                                    Icons.person_off_outlined,
+                                    size: 20,
+                                    color: AppColors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Belum punya akun benevo? ',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              GestureDetector(
+                                key: const ValueKey('donatur_register_link'),
+                                onTap: () {},
+                                child: const Text(
+                                  'Daftar Sekarang',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 32),
                       ],
                     ),
@@ -263,6 +353,87 @@ class _LoginPageState extends State<LoginPage> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAccountSwitch() {
+    return Container(
+      key: const ValueKey('account_role_switch'),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: const Color(0xFF7B57A6),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildSwitchTab(
+              key: const ValueKey('switch_donatur_tab'),
+              label: 'Donatur',
+              icon: Icons.person_rounded,
+              isSelected: !_isOperator,
+              onTap: () {
+                setState(() {
+                  _isOperator = false;
+                });
+              },
+            ),
+          ),
+          Expanded(
+            child: _buildSwitchTab(
+              key: const ValueKey('switch_operator_tab'),
+              label: 'Operator',
+              icon: Icons.manage_accounts_rounded,
+              isSelected: _isOperator,
+              onTap: () {
+                setState(() {
+                  _isOperator = true;
+                });
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSwitchTab({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFE5D4FF) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? const Color(0xFF2C1952) : AppColors.white,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? const Color(0xFF2C1952) : AppColors.white,
+              ),
+            ),
+          ],
         ),
       ),
     );

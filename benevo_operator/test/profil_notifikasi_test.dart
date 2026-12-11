@@ -22,6 +22,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('operator_logout_button')));
       await tester.pumpAndSettle();
 
+      expect(find.text('Yakin Anda mau Keluar dari\nAplikasi?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('operator_logout_confirm_button')));
+      await tester.pumpAndSettle();
+
       expect(find.byType(LoginPage), findsOneWidget);
     },
   );

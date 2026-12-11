@@ -28,6 +28,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
 
   String? _selectedCampaign;
   String? _selectedMethod;
+  bool? _selectedSuccessStatus;
   int _currentPage = 1;
 
   @override
@@ -43,7 +44,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
     );
   }
 
-  List<FundIncomeItem> get _filteredIncomes {
+  List<FundIncomeItem> get _filteredByCampaignAndMethod {
     return OperatorDummyData.fundIncomes.where((item) {
       final matchesCampaign = _selectedCampaign == null ||
           item.campaignFilterKey.toLowerCase() ==
@@ -51,6 +52,13 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
       final matchesMethod = _selectedMethod == null ||
           item.paymentMethod.toLowerCase() == _selectedMethod!.toLowerCase();
       return matchesCampaign && matchesMethod;
+    }).toList();
+  }
+
+  List<FundIncomeItem> get _filteredIncomes {
+    return _filteredByCampaignAndMethod.where((item) {
+      return _selectedSuccessStatus == null ||
+          item.isSuccess == _selectedSuccessStatus;
     }).toList();
   }
 
@@ -65,9 +73,10 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final baseFiltered = _filteredByCampaignAndMethod;
     final filtered = _filteredIncomes;
-    final successCount = filtered.where((item) => item.isSuccess).length;
-    final failedCount = filtered.where((item) => !item.isSuccess).length;
+    final successCount = baseFiltered.where((item) => item.isSuccess).length;
+    final failedCount = baseFiltered.where((item) => !item.isSuccess).length;
     final totalPages = math.max(1, (filtered.length / _pageSize).ceil());
     final safePage = _currentPage.clamp(1, totalPages);
     final startIndex = (safePage - 1) * _pageSize;
@@ -89,16 +98,56 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: DashboardStatCard(
-                        title: 'Berhasil',
-                        value: '$successCount',
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedSuccessStatus =
+                                _selectedSuccessStatus == true ? null : true;
+                            _currentPage = 1;
+                          });
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: _selectedSuccessStatus == true
+                                ? Border.all(
+                                    color: AppColors.primaryIndigo,
+                                    width: 2,
+                                  )
+                                : null,
+                          ),
+                          child: DashboardStatCard(
+                            title: 'Berhasil',
+                            value: '$successCount',
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
-                      child: DashboardStatCard(
-                        title: 'Gagal',
-                        value: '$failedCount',
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedSuccessStatus =
+                                _selectedSuccessStatus == false ? null : false;
+                            _currentPage = 1;
+                          });
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: _selectedSuccessStatus == false
+                                ? Border.all(
+                                    color: AppColors.primaryIndigo,
+                                    width: 2,
+                                  )
+                                : null,
+                          ),
+                          child: DashboardStatCard(
+                            title: 'Gagal',
+                            value: '$failedCount',
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -107,17 +156,18 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                 Row(
                   children: [
                     Expanded(
-                      flex: 4,
+                      flex: 5,
                       child: OperatorFilterDropdown(
                         key: const ValueKey('income_campaign_dropdown'),
                         placeholder: 'Kampanye',
                         selectedValue: _selectedCampaign,
                         options: OperatorDummyData.incomeCampaignOptions,
-                        menuWidth: 195,
-                        fontSize: 10.5,
+                        menuWidth: 200,
+                        fontSize: 11,
+                        expandContent: true,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
+                          horizontal: 12,
+                          vertical: 9,
                         ),
                         onSelected: (value) {
                           setState(() {
@@ -129,17 +179,18 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: OperatorFilterDropdown(
                         key: const ValueKey('income_method_dropdown'),
                         placeholder: 'Metode Pembayaran',
                         selectedValue: _selectedMethod,
                         options: OperatorDummyData.paymentMethodOptions,
-                        menuWidth: 165,
-                        fontSize: 10.5,
+                        menuWidth: 175,
+                        fontSize: 11,
+                        expandContent: true,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
+                          horizontal: 12,
+                          vertical: 9,
                         ),
                         onSelected: (value) {
                           setState(() {

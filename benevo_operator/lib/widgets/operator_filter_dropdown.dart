@@ -9,6 +9,7 @@ class OperatorFilterDropdown extends StatelessWidget {
   final double menuWidth;
   final EdgeInsetsGeometry padding;
   final double fontSize;
+  final bool expandContent;
 
   const OperatorFilterDropdown({
     super.key,
@@ -19,6 +20,7 @@ class OperatorFilterDropdown extends StatelessWidget {
     this.menuWidth = 175,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     this.fontSize = 11.5,
+    this.expandContent = false,
   });
 
   Future<void> _openMenu(BuildContext context) async {
@@ -118,7 +120,10 @@ class OperatorFilterDropdown extends StatelessWidget {
               ],
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: expandContent ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: expandContent
+                  ? MainAxisAlignment.spaceBetween
+                  : MainAxisAlignment.start,
               children: [
                 Flexible(
                   child: Text(
