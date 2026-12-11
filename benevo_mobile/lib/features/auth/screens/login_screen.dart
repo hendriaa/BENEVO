@@ -26,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _isLoading = false;
+  String _selectedRole = 'donatur';
 
   @override
   void dispose() {
@@ -162,6 +163,90 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget _buildRoleToggle() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      height: 36,
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF7D61AD),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFF53358D),
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          _buildRoleToggleItem(
+            key: const ValueKey('role_toggle_donatur'),
+            role: 'donatur',
+            label: 'Donatur',
+            icon: Icons.person_outline_rounded,
+          ),
+          _buildRoleToggleItem(
+            key: const ValueKey('role_toggle_operator'),
+            role: 'operator',
+            label: 'Operator',
+            icon: Icons.person_outline_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoleToggleItem({
+    required Key key,
+    required String role,
+    required String label,
+    required IconData icon,
+  }) {
+    final isSelected = _selectedRole == role;
+    return Expanded(
+      child: GestureDetector(
+        key: key,
+        onTap: () {
+          setState(() {
+            _selectedRole = role;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFDCD2F6) : Colors.transparent,
+            borderRadius: BorderRadius.circular(7.5),
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: isSelected
+                    ? const Color(0xFF3E2672)
+                    : const Color(0xFFEDE8F9),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? const Color(0xFF3E2672)
+                      : const Color(0xFFEDE8F9),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -244,7 +329,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 18),
+
+                          // Role Toggle: Donatur | Operator
+                          _buildRoleToggle(),
+
+                          const SizedBox(height: 20),
 
                           // Input: Email atau Nomor Handphone
                           CustomInputField(

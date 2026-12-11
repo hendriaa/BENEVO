@@ -17,15 +17,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 2. Find and tap "Berdonasi" on featured campaign
-    final berdonasiButton = find.widgetWithText(ElevatedButton, 'Berdonasi');
-    expect(berdonasiButton, findsOneWidget);
-    await tester.ensureVisible(berdonasiButton);
-    await tester.tap(berdonasiButton);
+    // 2. Tap an active (non-frozen) campaign on DashboardScreen
+    final activeCampaignTitle =
+        find.text('Bantuan Sekolah terpelosok di Maluku Utara');
+    expect(activeCampaignTitle, findsOneWidget);
+    await tester.ensureVisible(activeCampaignTitle);
+    await tester.tap(activeCampaignTitle);
     await tester.pumpAndSettle();
 
-    // 3. Verify CampaignDetailScreen & NominalSelectionBottomSheet are displayed directly
+    // 3. Verify CampaignDetailScreen and tap "DONASI SEKARANG"
     expect(find.byType(CampaignDetailScreen), findsOneWidget);
+    final donasiSekarangBtn =
+        find.widgetWithText(ElevatedButton, 'DONASI SEKARANG');
+    expect(donasiSekarangBtn, findsOneWidget);
+    await tester.tap(donasiSekarangBtn);
+    await tester.pumpAndSettle();
+
+    // Verify NominalSelectionBottomSheet is displayed
     expect(find.byType(NominalSelectionBottomSheet), findsOneWidget);
     expect(find.text('Rp50.000'), findsOneWidget);
     expect(find.text('Rp100.000'), findsOneWidget);

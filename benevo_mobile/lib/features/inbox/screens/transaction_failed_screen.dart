@@ -33,18 +33,7 @@ class TransactionFailedScreen extends StatelessWidget {
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                Color(0xFF53388A),
-                Color(0xFF6B459E),
-                Color(0xFFC4A559),
-                Color(0xFFE5C05E),
-              ],
-            ),
-          ),
+          color: const Color(0xFF53388A),
           child: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,

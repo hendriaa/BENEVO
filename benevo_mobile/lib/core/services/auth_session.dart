@@ -42,6 +42,10 @@ class AuthSession extends ChangeNotifier {
   String? get userEmail => _userEmail;
   String? get userRole => _userRole;
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
+  bool get isRegisteredDonatur =>
+      isLoggedIn &&
+      (_userRole?.toLowerCase() == 'donatur' ||
+          _userRole?.toLowerCase() == 'operator');
 
   void setSession({
     required String token,

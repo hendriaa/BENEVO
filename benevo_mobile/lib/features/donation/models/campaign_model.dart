@@ -14,6 +14,8 @@ class CampaignModel {
   final String storyDate;
   final String storyContent;
   final List<UrgentNeed> urgentNeeds;
+  final bool isFrozen;
+  final String frozenMessage;
 
   const CampaignModel({
     required this.id,
@@ -31,6 +33,8 @@ class CampaignModel {
     required this.storyDate,
     required this.storyContent,
     required this.urgentNeeds,
+    this.isFrozen = false,
+    this.frozenMessage = 'Kampanye ini sedang dibekukan',
   });
 
   double get progressPercentage =>
@@ -49,6 +53,7 @@ class CampaignModel {
     organizerName: 'Aktivis Indonesia',
     organizerAvatarUrl: 'assets/images/aktivis_avatar.png',
     isOrganizerVerified: true,
+    isFrozen: true,
     storyDate: '20 Agustus 2026',
     storyContent:
         'Teman-teman, NTT sedang khawatir dan warga terdampak gempa membutuhkan bantuan kita. Gempa tektonik berkekuatan M5,7 mengguncang wilayah Timur Laut Mbay, Kabupaten Nagekeo, Nusa Tenggara Timur, pada Sabtu (15/08). Guncangan gempa juga dirasakan di sejumlah wilayah NTT, termasuk Nagekeo, Manggarai Barat, Manggarai, Manggarai Timur, Ende, Sikka, Alor, dan Lembata. BMKG juga mengeluarkan peringatan potensi tsunami di sejumlah wilayah NTT, NTB, Sulawesi Selatan, dan Sulawesi Tenggara.\n\n'
