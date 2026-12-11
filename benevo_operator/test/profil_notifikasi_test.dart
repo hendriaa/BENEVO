@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:benevo_operator/pages/dashboard_page.dart';
-import 'package:benevo_operator/pages/login_page.dart';
+import 'package:benevo_mobile/features/auth/screens/login_screen.dart';
 import 'package:benevo_operator/pages/profil_page.dart';
 
 void main() {
@@ -26,7 +26,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('operator_logout_confirm_button')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(LoginScreen), findsOneWidget);
     },
   );
 

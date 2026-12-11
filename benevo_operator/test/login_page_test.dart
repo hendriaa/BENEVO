@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:benevo_operator/pages/dashboard_page.dart';
-import 'package:benevo_operator/pages/login_page.dart';
+import 'package:benevo_operator/utils/operator_navigation.dart';
 
 void main() {
-  testWidgets('LoginPage displays screenshot fields and validates empty input', (
-    WidgetTester tester,
-  ) async {
+  testWidgets(
+      'Operator LoginScreen displays screenshot fields and validates empty input',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginPage(),
+      MaterialApp(
+        home: buildOperatorLoginScreen(),
       ),
     );
 
@@ -18,33 +18,40 @@ void main() {
       find.text('Kelola kampanye dan pantau donasi dengan mudah.'),
       findsOneWidget,
     );
-    expect(find.text('Username'), findsOneWidget);
-    expect(find.text('masukkan nama anda'), findsOneWidget);
+    expect(find.text('Donatur'), findsOneWidget);
+    expect(find.text('Operator'), findsOneWidget);
+    expect(find.text('Email atau Nomor Handphone'), findsOneWidget);
+    expect(find.text('Masukkan Email...'), findsOneWidget);
     expect(find.text('Kata Sandi'), findsOneWidget);
+    expect(find.text('Lupa Kata Sandi?'), findsOneWidget);
     expect(find.text('Masukkan Kata Sandi...'), findsOneWidget);
     expect(find.text('Simpan Informasi akun'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Lanjutkan sebagai anonim'), findsNothing);
+    expect(find.text('Daftar Sekarang'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('operator_login_button')));
+    await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Username tidak boleh kosong'), findsOneWidget);
+    expect(
+      find.text('Email atau nomor handphone tidak boleh kosong'),
+      findsOneWidget,
+    );
     expect(find.text('Kata sandi tidak boleh kosong'), findsOneWidget);
   });
 
-  testWidgets('LoginPage navigates to DashboardPage when form is valid', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Operator LoginScreen navigates to DashboardPage when form is valid',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginPage(),
+      MaterialApp(
+        home: buildOperatorLoginScreen(),
       ),
     );
 
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Operator Benevo');
+    await tester.enterText(fields.at(0), 'operator@benevo.id');
     await tester.enterText(fields.at(1), 'Benevo123!');
-    await tester.tap(find.byKey(const ValueKey('operator_login_button')));
+    await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
     expect(find.byType(DashboardPage), findsOneWidget);

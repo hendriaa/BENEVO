@@ -6,10 +6,12 @@ import 'register_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   final Duration duration;
+  final WidgetBuilder? nextScreenBuilder;
 
   const SplashScreen({
     super.key,
     this.duration = const Duration(milliseconds: 4000), // Durasi 4 detik agar terlihat jelas oleh pengguna
+    this.nextScreenBuilder,
   });
 
   @override
@@ -48,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> {
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const RegisterScreen(),
+            widget.nextScreenBuilder?.call(context) ?? const RegisterScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,

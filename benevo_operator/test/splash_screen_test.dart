@@ -1,16 +1,19 @@
+import 'package:benevo_mobile/features/auth/screens/login_screen.dart';
+import 'package:benevo_mobile/features/auth/screens/splash_screen.dart';
+import 'package:benevo_mobile/features/auth/widgets/benevo_logo.dart';
+import 'package:benevo_operator/utils/operator_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:benevo_operator/pages/login_page.dart';
-import 'package:benevo_operator/pages/splash_screen.dart';
-import 'package:benevo_operator/widgets/benevo_logo.dart';
 
 void main() {
-  testWidgets('SplashScreen displays Benevo logo for 10 seconds before navigating to LoginPage', (
-    WidgetTester tester,
-  ) async {
+  testWidgets(
+      'Shared SplashScreen displays Benevo logo and transitions to Operator LoginScreen',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: SplashScreen(),
+      MaterialApp(
+        home: SplashScreen(
+          nextScreenBuilder: (_) => buildOperatorLoginScreen(),
+        ),
       ),
     );
 
@@ -19,17 +22,17 @@ void main() {
     expect(find.byType(BenevoLogo), findsOneWidget);
     expect(find.text('Benevo'), findsOneWidget);
 
-    // After 9 seconds, still on SplashScreen
-    await tester.pump(const Duration(seconds: 9));
+    // After 3 seconds, still on SplashScreen
+    await tester.pump(const Duration(seconds: 3));
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.byType(LoginPage), findsNothing);
+    expect(find.byType(LoginScreen), findsNothing);
 
-    // After 10 full seconds, automatically navigates to LoginPage
+    // After 4 full seconds, automatically navigates to LoginScreen
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(find.byType(SplashScreen), findsNothing);
-    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Selamat Datang, Operator'), findsOneWidget);
   });
 }

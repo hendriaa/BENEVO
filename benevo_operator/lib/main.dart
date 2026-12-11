@@ -1,6 +1,7 @@
+import 'package:benevo_mobile/features/auth/screens/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'config/app_colors.dart';
-import 'pages/splash_screen.dart';
+import 'utils/operator_navigation.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +25,9 @@ class BenevoOperatorApp extends StatelessWidget {
           primary: AppColors.primary,
         ),
       ),
-      home: const SplashScreen(),
+      home: SplashScreen(
+        nextScreenBuilder: (_) => buildOperatorLoginScreen(),
+      ),
     );
   }
 }
