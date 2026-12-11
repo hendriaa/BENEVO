@@ -424,7 +424,14 @@
             </div>
 
             <div class="modal-btn-col">
-                <button type="button" class="btn-solid-purple" onclick="submitSetuju()">Setujui</button>
+                @if(!empty($selectedRequest->id))
+                    <form id="formSetujuPencairan" action="{{ route('admin.pencairan.setujui', $selectedRequest->id) }}" method="POST" style="display:contents;">
+                        @csrf
+                        <button type="button" class="btn-solid-purple" onclick="submitSetuju()">Setujui</button>
+                    </form>
+                @else
+                    <button type="button" class="btn-solid-purple" onclick="submitSetuju()">Setujui</button>
+                @endif
                 <button type="button" class="btn-outline-neutral" onclick="closeModal('setujuModal')">Batal</button>
             </div>
         </div>
@@ -452,6 +459,13 @@
                 alert('Silakan isi alasan penolakan terlebih dahulu.');
                 return;
             }
+            const formTolak = document.getElementById('formTolakPencairan');
+            const hiddenReason = document.getElementById('hiddenTolakReasonInput');
+            if (formTolak && hiddenReason) {
+                hiddenReason.value = reason;
+                formTolak.submit();
+                return;
+            }
             savePencairanStatus('ditolak');
             window.location.href = "{{ route('rekapitulasi-dana') }}";
         }
@@ -463,6 +477,11 @@
                 return;
             }
             warning.style.display = 'none';
+            const formSetuju = document.getElementById('formSetujuPencairan');
+            if (formSetuju) {
+                formSetuju.submit();
+                return;
+            }
             savePencairanStatus('disetujui');
             window.location.href = "{{ route('rekapitulasi-dana') }}";
         }

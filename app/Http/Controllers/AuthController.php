@@ -13,13 +13,12 @@ class AuthController extends Controller
         return view('login');
     }
 
-    // Proses login
+    // Proses login (khusus Admin)
     public function login(Request $request)
     {
         $credentials = $request->validate([
             'email'    => ['required', 'email'],
             'password' => ['required'],
-            'role'     => ['required', 'in:admin,operator'],
         ]);
 
         $email = $credentials['email'];
@@ -59,20 +58,18 @@ class AuthController extends Controller
         if (
             !$user ||
             !$passwordMatches ||
-            $user->role !== $credentials['role'] ||
+            $user->role !== 'admin' ||
             !$user->is_active
         ) {
             return back()
-                ->withErrors(['email' => 'Email, kata sandi, atau jenis akses salah.'])
+                ->withErrors(['email' => 'Email, kata sandi, atau hak akses admin salah.'])
                 ->onlyInput('email');
         }
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return $user->role === 'admin'
-            ? redirect()->route('dashboard')
-            : redirect()->route('operator.dashboard');
+        return redirect()->route('dashboard');
     }
 
     // Logout

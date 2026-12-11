@@ -24,7 +24,6 @@ class AuthWebTest extends TestCase
         $response = $this->post('/login', [
             'email'    => $admin->email,
             'password' => 'password123',
-            'role'     => 'admin',
         ]);
 
         $response->assertRedirect(route('dashboard'));
@@ -35,7 +34,7 @@ class AuthWebTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_operator_can_login_and_logout_on_web(): void
+    public function test_operator_cannot_login_on_web(): void
     {
         $operator = User::create([
             'name'          => 'Web Operator',
@@ -48,14 +47,9 @@ class AuthWebTest extends TestCase
         $response = $this->post('/login', [
             'email'    => $operator->email,
             'password' => 'password123',
-            'role'     => 'operator',
         ]);
 
-        $response->assertRedirect(route('operator.dashboard'));
-        $this->assertAuthenticatedAs($operator);
-
-        $logoutResponse = $this->post('/logout');
-        $logoutResponse->assertRedirect(route('login'));
+        $response->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 }

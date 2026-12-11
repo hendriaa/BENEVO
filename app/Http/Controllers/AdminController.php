@@ -300,13 +300,80 @@ class AdminController extends Controller
         $totalOperator = $operators->count();
         $aktifCount = $operators->where('is_active', true)->count();
         $ditangguhkanCount = $operators->where('is_active', false)->count();
+        $pendaftaranCount = User::where('role', 'donatur')
+            ->whereNotNull('nik')
+            ->count();
 
         return view('kelola-akun-operator', compact(
             'operators',
             'totalOperator',
             'aktifCount',
-            'ditangguhkanCount'
+            'ditangguhkanCount',
+            'pendaftaranCount'
         ));
+    }
+
+    /**
+     * Daftar pendaftaran calon Operator yang menunggu tinjauan Admin.
+     */
+    public function pendaftaranOperator(): View
+    {
+        $pendaftar = User::where('role', 'donatur')
+            ->whereNotNull('nik')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('pendaftaran-operator', compact('pendaftar'));
+    }
+
+    /**
+     * Detail pendaftaran calon Operator.
+     */
+    public function detailPendaftaranOperator(Request $request): View
+    {
+        $id = $request->query('id');
+        $pendaftar = $id
+            ? User::find($id)
+            : User::where('role', 'donatur')->whereNotNull('nik')->orderByDesc('created_at')->first();
+
+        return view('detail-pendaftaran-operator', compact('pendaftar'));
+    }
+
+    /**
+     * Setujui pendaftaran calon Operator -> ubah role menjadi operator.
+     */
+    public function setujuiPendaftaranOperator(int $id): RedirectResponse
+    {
+        $user = User::find($id);
+        if (!$user) {
+            return back()->with('error', 'Data pendaftar tidak ditemukan.');
+        }
+
+        $user->role = 'operator';
+        $user->is_active = true;
+        $user->save();
+
+        return redirect()
+            ->route('pendaftaran-operator')
+            ->with('success', 'Pendaftaran operator disetujui.');
+    }
+
+    /**
+     * Tolak pendaftaran calon Operator.
+     */
+    public function tolakPendaftaranOperator(Request $request, int $id): RedirectResponse
+    {
+        $user = User::find($id);
+        if (!$user) {
+            return back()->with('error', 'Data pendaftar tidak ditemukan.');
+        }
+
+        $user->nik = null;
+        $user->save();
+
+        return redirect()
+            ->route('pendaftaran-operator')
+            ->with('success', 'Pendaftaran operator ditolak.');
     }
 
     /**

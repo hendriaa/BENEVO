@@ -1023,7 +1023,15 @@
                     <!-- Action Buttons -->
                     <div class="actions-row">
                         <a href="{{ route('kampanye-ditinjau') }}" class="btn-abaikan">Abaikan Laporan</a>
-                        <button type="button" class="btn-bekukan-action" onclick="openBekukanModal()">Bekukan Kampanye</button>
+                        @if(!empty($detail->campaign_id))
+                            <form id="formBekukanKampanye" action="{{ route('admin.kampanye.bekukan', $detail->campaign_id) }}" method="POST" style="display:contents;">
+                                @csrf
+                                <input type="hidden" name="reason" id="hiddenBekukanReason" value="Terbukti melanggar ketentuan BENEVO">
+                                <button type="submit" class="btn-bekukan-action">Bekukan Kampanye</button>
+                            </form>
+                        @else
+                            <button type="button" class="btn-bekukan-action" onclick="openBekukanModal()">Bekukan Kampanye</button>
+                        @endif
                     </div>
                 </div>
 @endsection
