@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../data/operator_dummy_data.dart';
+import '../pages/manajemen_kampanye_page.dart';
+import '../pages/pencairan_dana_page.dart';
 
 /// Model item notifikasi dummy untuk Mobile Operator BENEVO.
 class OperatorNotificationItem {
@@ -205,6 +208,20 @@ class _NotifikasiPopoverCardState extends State<_NotifikasiPopoverCard> {
                         setState(() {
                           item.isRead = true;
                         });
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        final isPencairan =
+                            item.title.toLowerCase().contains('pencairan');
+                        navigator.push(
+                          MaterialPageRoute(
+                            builder: (_) => isPencairan
+                                ? PencairanDanaPage(
+                                    campaign:
+                                        OperatorDummyData.managedCampaigns.first,
+                                  )
+                                : const ManajemenKampanyePage(),
+                          ),
+                        );
                       },
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),

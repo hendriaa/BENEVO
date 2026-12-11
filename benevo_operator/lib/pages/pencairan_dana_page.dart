@@ -47,7 +47,7 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
 
   String? _selectedBank;
   final List<SupportingDocument> _documents = [];
-  bool _isAgreed = true;
+  bool _isAgreed = false;
 
   @override
   void initState() {

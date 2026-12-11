@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../../core/constants/colors.dart';
 import '../widgets/payment_method_widgets.dart';
 import 'donation_success_screen.dart';
@@ -21,6 +22,7 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> {
   late int _amount;
   bool _isAnonymous = false;
+  final TextEditingController _anonymousEmailController = TextEditingController();
   bool _useCelenganBonus = false;
   PaymentType _selectedPayment = PaymentType.qris;
   bool _isMethodsExpanded = true;
@@ -381,31 +383,77 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Toggle Sembunyikan Nama Saya (Donasi Anonim)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'sembunyikan nama saya (donasi anonim)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF4A4A4A),
+              if (!AuthSession.instance.isLoggedIn) ...[
+                const Text(
+                  'Masukkan Email, untuk Konfirmasi Refund',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF4A4A4A),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _anonymousEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan Email...',
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF9E9E9E),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.mail_outline,
+                      size: 18,
+                      color: Color(0xFF9E9E9E),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFF503287)),
                     ),
                   ),
-                  Transform.scale(
-                    scale: 0.75,
-                    child: Switch(
-                      value: _isAnonymous,
-                      onChanged: (val) => setState(() => _isAnonymous = val),
-                      activeColor: const Color(0xFF503287),
-                      activeTrackColor:
-                          const Color(0xFF503287).withOpacity(0.4),
-                      inactiveThumbColor: Colors.white,
-                      inactiveTrackColor: const Color(0xFFD6D6D6),
+                ),
+              ] else ...[
+                // Toggle Sembunyikan Nama Saya (Donasi Anonim)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'sembunyikan nama saya (donasi anonim)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF4A4A4A),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    Transform.scale(
+                      scale: 0.75,
+                      child: Switch(
+                        value: _isAnonymous,
+                        onChanged: (val) => setState(() => _isAnonymous = val),
+                        activeThumbColor: const Color(0xFF503287),
+                        activeTrackColor:
+                            const Color(0xFF503287).withValues(alpha: 0.4),
+                        inactiveThumbColor: Colors.white,
+                        inactiveTrackColor: const Color(0xFFD6D6D6),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
 
               // 2. Pilih Metode Pembayaran Section Box
@@ -585,9 +633,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     scale: 0.75,
                     child: Switch(
                       value: _useCelenganBonus,
-                      activeColor: const Color(0xFF503287),
+                      activeThumbColor: const Color(0xFF503287),
                       activeTrackColor:
-                          const Color(0xFF503287).withOpacity(0.4),
+                          const Color(0xFF503287).withValues(alpha: 0.4),
                       inactiveThumbColor: Colors.white,
                       inactiveTrackColor: const Color(0xFFD6D6D6),
                       onChanged: (val) {

@@ -779,49 +779,55 @@ class _FormulirPengajuanKampanyePageState
                 color: const Color(0xFFDCD6E7),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Pengeluaran #${index + 1}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF7B7090),
-                              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pengeluaran #${index + 1}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF7B7090),
                             ),
-                            const SizedBox(height: 2),
-                            TextField(
-                              key: ValueKey('expense_title_$index'),
-                              controller: row.titleController,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF4A3D66),
-                              ),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
+                          ),
+                          const SizedBox(height: 2),
+                          TextField(
+                            key: ValueKey('expense_title_$index'),
+                            controller: row.titleController,
+                            maxLines: null,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF4A3D66),
                             ),
-                          ],
-                        ),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              hintText: 'Masukkan rincian...',
+                              hintStyle: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF9A90AE),
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Container(
-                      width: 1.2,
-                      color: Colors.white,
-                    ),
+                  ),
+                  Container(
+                    width: 1.2,
+                    height: 36,
+                    color: Colors.white,
+                  ),
                     Expanded(
                       flex: 4,
                       child: Padding(
@@ -872,7 +878,6 @@ class _FormulirPengajuanKampanyePageState
                     ),
                   ],
                 ),
-              ),
             );
           },
         ),

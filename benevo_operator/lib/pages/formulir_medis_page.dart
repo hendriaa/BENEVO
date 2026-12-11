@@ -83,9 +83,9 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
   bool _hasAdditionalDoc = false;
 
   // Step 5: Review declarations
-  bool _agreeRelevance = true;
-  bool _agreeValidity = true;
-  bool _agreeTerms = true;
+  bool _agreeRelevance = false;
+  bool _agreeValidity = false;
+  bool _agreeTerms = false;
 
   @override
   void initState() {
@@ -1004,46 +1004,50 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
                 color: const Color(0xFFDCD6E7),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Pengeluaran #${index + 1}',
-                              style: const TextStyle(
-                                fontSize: 9.5,
-                                color: Color(0xFF7B7090),
-                              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pengeluaran #${index + 1}',
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              color: Color(0xFF7B7090),
                             ),
-                            const SizedBox(height: 2),
-                            TextField(
-                              key: ValueKey('med_expense_title_$index'),
-                              controller: row.titleController,
-                              maxLines: null,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF3E3257),
-                              ),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
+                          ),
+                          const SizedBox(height: 2),
+                          TextField(
+                            key: ValueKey('med_expense_title_$index'),
+                            controller: row.titleController,
+                            maxLines: null,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF3E3257),
                             ),
-                          ],
-                        ),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              hintText: 'Masukkan rincian...',
+                              hintStyle: TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF9A90AE),
+                              ),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Container(width: 1.2, color: Colors.white),
+                  ),
+                  Container(width: 1.2, height: 34, color: Colors.white),
                     Expanded(
                       flex: 4,
                       child: Padding(
@@ -1092,97 +1096,8 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
                     ),
                   ],
                 ),
-              ),
             );
           },
-        ),
-        const SizedBox(height: 18),
-        const _MedSectionHeader('Metode Pencairan Dana'),
-        const SizedBox(height: 10),
-        const Text(
-          'Bank / e-wallet',
-          style: TextStyle(fontSize: 10.5, color: Color(0xFF624794)),
-        ),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: 0.62,
-            child: Builder(
-              builder: (fieldContext) {
-                return InkWell(
-                  key: const ValueKey('med_bank_dropdown'),
-                  onTap: () => _openBankMenu(fieldContext),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: _borderColor, width: 1),
-                    ),
-                    child: Row(
-                      children: [
-                        BankMethodBadge(bankLabel: _selectedBank),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _selectedBank,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF1E192B),
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_drop_down,
-                          size: 18,
-                          color: Color(0xFF6E6680),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Virtual Account / Nomor E-wallet',
-          style: TextStyle(fontSize: 10.5, color: Color(0xFF624794)),
-        ),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: 0.62,
-            child: _buildOutlinedField(
-              fieldKey: const ValueKey('med_va_field'),
-              controller: _accountNumberController,
-              hintText: 'Nomor rekening / VA',
-              keyboardType: TextInputType.number,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Nama pemilik metode pembayaran',
-          style: TextStyle(fontSize: 10.5, color: Color(0xFF624794)),
-        ),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: 0.62,
-            child: _buildOutlinedField(
-              fieldKey: const ValueKey('med_owner_field'),
-              controller: _accountHolderController,
-              hintText: 'Nama pemilik',
-            ),
-          ),
         ),
       ],
     );

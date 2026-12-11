@@ -52,13 +52,13 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
   }
 
   Future<void> _pickDate({required bool isStart}) async {
-    if (!_isEditingDates) return;
     final initial = _parseDate(isStart ? _startDate : _endDate);
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2024),
       lastDate: DateTime(2030),
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
     );
     if (picked == null || !mounted) return;
     final formatted =

@@ -1066,11 +1066,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () async {
+                        final navigator = Navigator.of(context);
                         Navigator.pop(ctx);
                         await AuthSession.instance.logout();
-                        if (!context.mounted) return;
-                        Navigator.pushAndRemoveUntil(
-                          context,
+                        if (!mounted) return;
+                        navigator.pushAndRemoveUntil(
                           MaterialPageRoute(builder: (_) => const LoginScreen()),
                           (route) => false,
                         );

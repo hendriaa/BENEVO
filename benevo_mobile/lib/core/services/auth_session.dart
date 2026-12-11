@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 
 class AuthLoginResult {
@@ -68,21 +68,24 @@ class AuthSession extends ChangeNotifier {
   }
 
   Future<AuthLoginResult> login(String email, String password) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/login');
-      final request = await client.postUrl(uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
-      request.write(jsonEncode({
-        'email': email.trim(),
-        'password': password,
-      }));
+      final response = await http
+          .post(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json; charset=utf-8',
+            },
+            body: jsonEncode({
+              'email': email.trim(),
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
-      final response = await request.close();
-      final body = await utf8.decodeStream(response);
       final Map<String, dynamic> decoded =
-          body.isNotEmpty ? (jsonDecode(body) as Map<String, dynamic>) : {};
+          response.body.isNotEmpty ? (jsonDecode(response.body) as Map<String, dynamic>) : {};
 
       if (response.statusCode == 200 && decoded['token'] != null) {
         final user = (decoded['user'] as Map<String, dynamic>?) ?? {};
@@ -104,8 +107,6 @@ class AuthSession extends ChangeNotifier {
       return AuthLoginResult.failure(
         'Tidak dapat terhubung ke server BENEVO (${ApiConfig.baseUrl}).',
       );
-    } finally {
-      client.close(force: true);
     }
   }
 
@@ -117,17 +118,17 @@ class AuthSession extends ChangeNotifier {
       return;
     }
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/logout');
-      final request = await client.postUrl(uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $currentToken');
-      await request.close();
+      await http.post(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $currentToken',
+        },
+      ).timeout(const Duration(seconds: 5));
     } catch (_) {
       // Abaikan error jaringan saat logout lokal
-    } finally {
-      client.close(force: true);
     }
   }
 }

@@ -4,6 +4,7 @@ import '../../../core/constants/colors.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/phone_input_field.dart';
+import '../../home/screens/dashboard_screen.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -62,16 +63,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
         setState(() {
           _isLoading = false;
         });
+        final registeredName = _nameController.text.trim().isNotEmpty
+            ? _nameController.text.trim()
+            : 'Donatur';
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Pendaftaran berhasil! Silakan masuk ke akun Anda.'),
+            content: Text('Pendaftaran berhasil! Selamat datang di Benevo.'),
             backgroundColor: AppColors.primary,
           ),
         );
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const LoginScreen(),
+            builder: (context) => DashboardScreen(userName: registeredName),
           ),
         );
       }

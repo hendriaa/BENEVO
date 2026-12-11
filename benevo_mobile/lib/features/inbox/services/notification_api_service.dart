@@ -20,9 +20,7 @@ class NotificationApiService {
   NotificationApiService({String? Function()? tokenProvider})
       : _tokenProvider = tokenProvider;
 
-  String? get _token => _tokenProvider != null
-      ? _tokenProvider!()
-      : AuthSession.instance.token;
+  String? get _token => _tokenProvider?.call() ?? AuthSession.instance.token;
 
   Future<NotificationPageResult> fetchNotifications({
     String category = 'semua',
