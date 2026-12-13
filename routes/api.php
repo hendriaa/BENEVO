@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\CampaignUpdateController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OperatorRegistrationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/me', [AuthApiController::class, 'me']);
     Route::match(['post', 'put', 'patch'], '/profile', [AuthApiController::class, 'updateProfile']);
+    Route::post('/operator-registration', [OperatorRegistrationController::class, 'store']);
+    Route::get('/operator-registration/status', [OperatorRegistrationController::class, 'status']);
     Route::get('/celengan', [DonationController::class, 'celengan']);
     Route::post('/campaigns/{id}/report', [CampaignReportController::class, 'store'])->where('id', '[0-9]+');
     Route::get('/my-reports', [CampaignReportController::class, 'myReports']);

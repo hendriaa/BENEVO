@@ -1,10 +1,19 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import '../../../core/config/api_config.dart';
 import '../../../core/constants/colors.dart';
-import 'fundraiser_category_screen.dart';
+import '../../../core/services/auth_session.dart';
 
-/// Screen for "Galang Dana" (Fundraiser flow & guide)
-/// Separated into its own dedicated screen file as requested.
+enum _OperatorRegStep {
+  landing,
+  form,
+  pending,
+  rejected,
+  approved,
+  modeOperator,
+}
+
 class FundraiserScreen extends StatefulWidget {
   final VoidCallback? onBackToHome;
 
@@ -18,1049 +27,622 @@ class FundraiserScreen extends StatefulWidget {
 }
 
 class _FundraiserScreenState extends State<FundraiserScreen> {
-  void _onStartFundraiser() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => FundraiserCategoryScreen(
-          onBackToHome: widget.onBackToHome,
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _nikController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  _OperatorRegStep _step = _OperatorRegStep.landing;
+  bool _agreed = true;
+  bool _isSubmitting = false;
+  String? _ktpFileName;
+  String? _kkFileName;
+  String _rejectionReason =
+      'Gambar dan Foto KTP buram, dan Gambar Kartu Keluarga tidak valid';
+
+  @override
+  void initState() {
+    super.initState();
+    final session = AuthSession.instance;
+    if (session.userName != null && session.userName!.isNotEmpty) {
+      _nameController.text = session.userName!;
+    }
+    _fetchRegistrationStatus();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _nikController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchRegistrationStatus() async {
+    final token = AuthSession.instance.token;
+    if (token == null || token.isEmpty) return;
+
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/operator-registration/status');
+      final res = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 12));
+
+      if (!mounted || res.statusCode != 200) return;
+      final decoded = jsonDecode(res.body);
+      final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+      if (data is Map<String, dynamic>) {
+        final status = data['status'] as String?;
+        setState(() {
+          if (status == 'approved') {
+            _step = _OperatorRegStep.approved;
+          } else if (status == 'pending') {
+            _step = _OperatorRegStep.pending;
+          }
+        });
+      }
+    } catch (_) {
+      // Tetap tampilkan landing jika offline/test
+    }
+  }
+
+  Future<void> _submitRegistration() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!_agreed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harap setujui peraturan dan kebijakan aplikasi'),
+          backgroundColor: Colors.redAccent,
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    final token = AuthSession.instance.token;
+    if (token == null || token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan login terlebih dahulu untuk mendaftar sebagai operator.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/operator-registration');
+      final res = await http
+          .post(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'name': _nameController.text.trim(),
+              'nik': _nikController.text.trim(),
+              'phone': _phoneController.text.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (!mounted) return;
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        setState(() => _step = _OperatorRegStep.pending);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Pendaftaran operator berhasil dikirim.'),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+      } else {
+        String msg = 'Gagal mengirim pendaftaran (${res.statusCode})';
+        try {
+          final decoded = jsonDecode(res.body);
+          if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+            msg = decoded['message'] as String;
+          }
+        } catch (_) {}
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat terhubung ke server.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _goBackOrHome() {
+    if (_step == _OperatorRegStep.form) {
+      setState(() => _step = _OperatorRegStep.landing);
+      return;
+    }
+    if (widget.onBackToHome != null) {
+      widget.onBackToHome!();
+    } else if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 1. Top App Bar & Hero Header
-              _buildHeroHeader(context),
+    final title = _step == _OperatorRegStep.modeOperator
+        ? 'Mode Operator'
+        : 'Daftar menjadi Operator';
 
-              // 2. Section "Cara Galang dana di Benevo"
-              _buildCaraGalangDanaSection(),
-
-              const SizedBox(height: 12),
-
-              // 3. Section "Tips Galang dana"
-              _buildTipsSection(),
-
-              const SizedBox(height: 24),
-
-              // 4. Section CTA "Sudah tahu tata caranya, kan?" (full-width purple band)
-              _buildCtaSection(),
-            ],
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: AppColors.primary,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
+          onPressed: _goBackOrHome,
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
+      body: switch (_step) {
+        _OperatorRegStep.landing => _buildLanding(isOperatorMode: false),
+        _OperatorRegStep.modeOperator => _buildLanding(isOperatorMode: true),
+        _OperatorRegStep.form => _buildForm(),
+        _OperatorRegStep.pending => _buildPending(),
+        _OperatorRegStep.rejected => _buildRejected(),
+        _OperatorRegStep.approved => _buildApproved(),
+      },
     );
   }
 
-  /// 1. Top App Bar & Hero Header with gradient, illustration, and CTA button
-  Widget _buildHeroHeader(BuildContext context) {
+  Widget _buildLanding({required bool isOperatorMode}) {
     return Container(
+      width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
+            Color(0xFF6B3FA0),
+            Color(0xFF9F7AC7),
+            Color(0xFFE7DCF4),
             Colors.white,
-            Color(0xFFF7F4FD),
-            Color(0xFFE8DCF7),
-            Color(0xFFC7B1E6),
-            Color(0xFFA189D3),
           ],
-          stops: [0.0, 0.12, 0.36, 0.70, 1.0],
+          stops: [0.0, 0.45, 0.85, 1.0],
         ),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 0),
-          child: Column(
-            children: [
-              // Navigation Bar: Back button + Centered Logo
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Back button (white circular button with subtle purple drop shadow)
-                  GestureDetector(
-                    onTap: () {
-                      if (widget.onBackToHome != null) {
-                        widget.onBackToHome!();
-                      } else if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFEDE5F8),
-                          width: 1.0,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF5B33A7).withValues(alpha: 0.12),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-
-                  // Brand Logo "Benevo" with elevated golden dot above-right of "o"
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      RichText(
-                        text: const TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Bene',
-                              style: TextStyle(
-                                fontSize: 27,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF4C2A91),
-                                letterSpacing: -0.6,
-                              ),
-                            ),
-                            TextSpan(
-                              text: 'vo',
-                              style: TextStyle(
-                                fontSize: 27,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFFDCA722),
-                                letterSpacing: -0.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Positioned(
-                        right: -5,
-                        top: -3,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFDCA722),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Symmetrical spacer for exact centering
-                  const SizedBox(width: 42),
-                ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/images/fundraiser_hero.png',
+              height: 180,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.volunteer_activism_rounded,
+                size: 110,
+                color: Colors.white,
               ),
-
-              const SizedBox(height: 12),
-
-              // Hero Illustration (Undistorted & transparent background)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14.0),
-                child: Image.asset(
-                  'assets/images/fundraiser_hero.png',
-                  height: 185,
-                  fit: BoxFit.contain,
-                ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Buat dan Salurkan Donasi\ndari Kampanye mu!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                height: 1.3,
               ),
-
-              const SizedBox(height: 16),
-
-              // Headline
-              const Text(
-                'Galang Dana untuk semua\nyang membutuhkan!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF341B5C),
-                  height: 1.25,
-                  letterSpacing: -0.2,
-                ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Jadilah operator yang amanah dan bermanfaat',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Colors.white70,
+                fontWeight: FontWeight.w500,
               ),
-
-              const SizedBox(height: 8),
-
-              // Subtitle
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
-                child: Text(
-                  'Di Benevo ada banyak orang dermawan yang\nberdonasi untuk menolong sesama!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF4A3C63),
-                    height: 1.35,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              // Hero Button
-              ElevatedButton(
-                onPressed: _onStartFundraiser,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: isOperatorMode ? double.infinity : 180,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () {
+                  if (isOperatorMode) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Mode Operator aktif!'),
+                        backgroundColor: AppColors.primary,
+                      ),
+                    );
+                  } else {
+                    setState(() => _step = _OperatorRegStep.form);
+                  }
+                },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF673AB7),
+                  backgroundColor: AppColors.primaryDark,
                   foregroundColor: Colors.white,
-                  elevation: 3,
-                  shadowColor: const Color(0xFF673AB7).withValues(alpha: 0.35),
-                  padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text(
-                  'Galang dana sekarang!',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: 0.1,
-                  ),
+                child: Text(
+                  isOperatorMode ? 'Masuk Sebagai Operator' : 'Daftar Sekarang',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-
-              const SizedBox(height: 22),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// 2. Section "Cara Galang dana di Benevo" with vertical numbered timeline
-  Widget _buildCaraGalangDanaSection() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Cara Galang dana di Benevo',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF261943),
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Steps list with vertical timeline connector
-          _buildTimelineStep(
-            stepNumber: 1,
-            title: 'Pilih jenis galang dana',
-            description:
-                'terdapat beberapa kategori penggalangan dana agar mempermudah penyaluran bantuan',
-            icon: const _MedicalCrossHeartIcon(),
-            isLast: false,
-          ),
-          _buildTimelineStep(
-            stepNumber: 2,
-            title: 'Isi form pembuatan dana',
-            description:
-                'isi form secara lengkap dengan mengikuti instruksi yang diberikan',
-            icon: const _LaptopFormIcon(),
-            isLast: false,
-          ),
-          _buildTimelineStep(
-            stepNumber: 3,
-            title: 'Verifikasi Galang dana kamu',
-            description:
-                'Lakukan verifikasi identitas dan dokumen terutama golongan medis',
-            icon: const _DocumentVerifyIcon(),
-            isLast: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Timeline step row
-  Widget _buildTimelineStep({
-    required int stepNumber,
-    required String title,
-    required String description,
-    required Widget icon,
-    required bool isLast,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Step number indicator & vertical connector line
-          Column(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF7251A4),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$stepNumber',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 1.8,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: const Color(0xFFD6C8E8),
-                  ),
-                ),
-            ],
-          ),
-
-          const SizedBox(width: 12),
-
-          // Card content (icon stacked above title & description as in reference)
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+  Widget _buildForm() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: const Color(0xFFF0EBF8),
-                  width: 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF321E54).withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                color: const Color(0xFFFBF9FD),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFDED4EC)),
               ),
-              child: Column(
+              child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Illustrated Vector Icon
-                  icon,
-                  const SizedBox(height: 10),
-
-                  // Title
                   Text(
-                    title,
-                    style: const TextStyle(
+                    'Syarat Menjadi Operator',
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF261943),
+                      color: AppColors.primaryDark,
                     ),
                   ),
-                  const SizedBox(height: 4),
-
-                  // Description
+                  SizedBox(height: 6),
                   Text(
-                    description,
-                    style: const TextStyle(
+                    '1. Operator wajib membuat kampanye. Jika tidak membuat kampanye selama 3 hari, akun dihapus dan tidak lagi menjadi operator.\n'
+                    '2. Menyetujui peraturan dan kebijakan aplikasi.\n'
+                    '3. Mengunggah KTP dan KK (dokumen atau gambar).\n'
+                    '4. Mengisi form data diri dengan benar.\n'
+                    '5. Wajib memiliki rekening Bank Mandiri, BCA dan BNI.',
+                    style: TextStyle(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B5E82),
-                      height: 1.35,
+                      color: AppColors.textSecondary,
+                      height: 1.45,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 3. Section "Tips Galang dana"
-  Widget _buildTipsSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Tips Galang dana',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF261943),
-              letterSpacing: -0.3,
+            const SizedBox(height: 16),
+            const Text(
+              'Data Diri*',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryDark,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Agar galang dana kamu lancar, kamu perlu memperhatikan beberapa hal berikut ini:',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF6B5E82),
-              height: 1.35,
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Nama Lengkap',
+                hintText: 'Sesuai KTP',
+                filled: true,
+                fillColor: Color(0xFFF3EFF8),
+                border: OutlineInputBorder(borderSide: BorderSide.none),
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
             ),
-          ),
-          const SizedBox(height: 14),
-
-          // Tip 1: Verifikasi Identitas & dokumen
-          _buildTipCard(
-            icon: const _TipIdCardIcon(),
-            title: 'Verifikasi Identitas & dokumen',
-            description:
-                'Lakukan verifikasi agar galang danamu lebih terpercaya untuk di donasi',
-          ),
-
-          const SizedBox(height: 12),
-
-          // Tip 2: Sebarkan galang dana kamu sesering mungkin
-          _buildTipCard(
-            icon: const _TipMegaphoneIcon(),
-            title: 'Sebarkan galang dana kamu sesering mungkin',
-            description:
-                'Makin sering disebarkan, makin besar peluang galang danamu mendapatkan donasi',
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Tip card item
-  Widget _buildTipCard({
-    required Widget icon,
-    required String title,
-    required String description,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: const Color(0xFFF0EBF8),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF321E54).withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          icon,
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _nikController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'NIK',
+                hintText: 'Sesuai KTP',
+                filled: true,
+                fillColor: Color(0xFFF3EFF8),
+                border: OutlineInputBorder(borderSide: BorderSide.none),
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'NIK wajib diisi' : null,
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'No. Handphone',
+                hintText: '+62',
+                filled: true,
+                fillColor: Color(0xFFF3EFF8),
+                border: OutlineInputBorder(borderSide: BorderSide.none),
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'No. HP wajib diisi' : null,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Dokumen*',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryDark,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildUploadBox(
+              label: 'KTP',
+              fileName: _ktpFileName,
+              onTap: () => setState(() => _ktpFileName = 'KTP_PENDAFTAR.jpg'),
+            ),
+            const SizedBox(height: 10),
+            _buildUploadBox(
+              label: 'Kartu Keluarga',
+              fileName: _kkFileName,
+              onTap: () => setState(() => _kkFileName = 'KK_PENDAFTAR.pdf'),
+            ),
+            const SizedBox(height: 12),
+            Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF261943),
-                  ),
+                Checkbox(
+                  value: _agreed,
+                  activeColor: AppColors.primary,
+                  onChanged: (v) => setState(() => _agreed = v ?? false),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF6B5E82),
-                    height: 1.3,
+                const Expanded(
+                  child: Text(
+                    'Saya menyetujui peraturan dan kebijakan aplikasi',
+                    style: TextStyle(fontSize: 12, color: AppColors.textPrimary),
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 4. Section CTA "Sudah tahu tata caranya, kan?" (full-width closing band)
-  Widget _buildCtaSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 96),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF5D3A9E),
-            Color(0xFF4C2C8C),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton(
+                onPressed: _isSubmitting ? null : _submitRegistration,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Kirim Pendaftaran',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildUploadBox({
+    required String label,
+    required String? fileName,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3EFF8),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.upload_rounded, color: AppColors.textSecondary),
+            const SizedBox(height: 4),
+            Text(
+              fileName ?? 'Unggah $label (JPG, PNG, PDF)',
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPending() {
+    return Padding(
+      padding: const EdgeInsets.all(24),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const CircleAvatar(
+            radius: 28,
+            backgroundColor: AppColors.primary,
+            child: Icon(Icons.access_time_rounded, color: Colors.white, size: 30),
+          ),
+          const SizedBox(height: 16),
           const Text(
-            'Sudah tahu tata caranya, kan?',
-            textAlign: TextAlign.center,
+            'Menunggu Tinjauan Admin',
             style: TextStyle(
-              fontSize: 16.5,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppColors.primaryDark,
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Yuk, buat galang dana kamu dan salurkan bantuan dari donasi kamu sebanyak mungkin!',
+          const Text(
+            'Pendaftaran Anda sudah terkirim. Admin sedang meninjau data dan dokumen Anda.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Colors.white.withValues(alpha: 0.90),
-              height: 1.35,
-            ),
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _onStartFundraiser,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF4C2C8C),
-                elevation: 2,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: const Text(
-                'Galang Dana Sekarang',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF4C2C8C),
-                ),
-              ),
+            height: 44,
+            child: OutlinedButton(
+              onPressed: _goBackOrHome,
+              child: const Text('Kembali ke Beranda'),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-// ============================================================================
-// BESPOKE ILLUSTRATED VECTOR ICONS MATCHING THE DESIGN
-// ============================================================================
-
-/// Step 1: Medical Cross & Golden Heart Icon
-class _MedicalCrossHeartIcon extends StatelessWidget {
-  const _MedicalCrossHeartIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(44, 44),
-      painter: _MedicalCrossHeartPainter(),
-    );
-  }
-}
-
-class _MedicalCrossHeartPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // 1. Golden Yellow Circle with medical cross
-    final circlePaint = Paint()
-      ..color = const Color(0xFFF7C744)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.40, h * 0.38), w * 0.28, circlePaint);
-
-    // Purple Medical Cross '+'
-    final crossPaint = Paint()
-      ..color = const Color(0xFF5B33A7)
-      ..style = PaintingStyle.fill;
-
-    const crossW = 4.5;
-    const crossL = 14.0;
-    // vertical
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(w * 0.40, h * 0.38), width: crossW, height: crossL),
-        const Radius.circular(2),
+  Widget _buildRejected() {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircleAvatar(
+            radius: 28,
+            backgroundColor: Color(0xFFFEE4E2),
+            child: Icon(Icons.person_off_rounded, color: Color(0xFFD92D20), size: 30),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Pendaftaran Ditolak',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFD92D20),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3EFF8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'Alasan Penolakan:\n$_rejectionReason',
+              style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              onPressed: () => setState(() => _step = _OperatorRegStep.form),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Daftar Ulang'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton(
+              onPressed: _goBackOrHome,
+              child: const Text('Kembali ke Beranda'),
+            ),
+          ),
+        ],
       ),
-      crossPaint,
-    );
-    // horizontal
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(w * 0.40, h * 0.38), width: crossL, height: crossW),
-        const Radius.circular(2),
-      ),
-      crossPaint,
-    );
-
-    // 2. Purple Heart Badge overlapping bottom right
-    final badgePaint = Paint()
-      ..color = const Color(0xFF5B33A7)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.66, h * 0.68), w * 0.24, badgePaint);
-
-    // Golden Heart inside badge
-    final goldHeartPaint = Paint()
-      ..color = const Color(0xFFF7C744)
-      ..style = PaintingStyle.fill;
-
-    final heartPath = Path();
-    final hCx = w * 0.66;
-    final hTop = h * 0.58;
-    const hW = 12.0;
-    const hH = 10.0;
-
-    heartPath.moveTo(hCx, hTop + hH * 0.30);
-    heartPath.cubicTo(
-      hCx - hW * 0.10, hTop,
-      hCx - hW * 0.50, hTop,
-      hCx - hW * 0.50, hTop + hH * 0.42,
-    );
-    heartPath.cubicTo(
-      hCx - hW * 0.50, hTop + hH * 0.72,
-      hCx - hW * 0.15, hTop + hH * 0.88,
-      hCx, hTop + hH,
-    );
-    heartPath.cubicTo(
-      hCx + hW * 0.15, hTop + hH * 0.88,
-      hCx + hW * 0.50, hTop + hH * 0.72,
-      hCx + hW * 0.50, hTop + hH * 0.42,
-    );
-    heartPath.cubicTo(
-      hCx + hW * 0.50, hTop,
-      hCx + hW * 0.10, hTop,
-      hCx, hTop + hH * 0.30,
-    );
-    heartPath.close();
-
-    canvas.drawPath(heartPath, goldHeartPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Step 2: Isometric Laptop with Digital Form Icon
-class _LaptopFormIcon extends StatelessWidget {
-  const _LaptopFormIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(44, 44),
-      painter: _LaptopFormPainter(),
-    );
-  }
-}
-
-class _LaptopFormPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Screen Bezel
-    final bezelPaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final screenRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.22, h * 0.14, w * 0.56, h * 0.46),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(screenRect, bezelPaint);
-
-    // Screen fill
-    final screenFill = Paint()
-      ..color = const Color(0xFFF3EDFA)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(screenRect, screenFill);
-
-    // Form lines inside screen
-    final linePaint = Paint()
-      ..color = const Color(0xFF7251A4)
-      ..style = PaintingStyle.fill;
-
-    // Header bar
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.30, h * 0.22, w * 0.40, 2.5),
-        const Radius.circular(1),
-      ),
-      linePaint,
-    );
-
-    // Golden check box / dot
-    final goldDot = Paint()
-      ..color = const Color(0xFFF7C744)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.33, h * 0.33), 2.0, goldDot);
-
-    // Form line 1
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.40, h * 0.31, w * 0.30, 2.2),
-        const Radius.circular(1),
-      ),
-      linePaint,
-    );
-
-    // Form line 2
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.40, h * 0.41, w * 0.26, 2.2),
-        const Radius.circular(1),
-      ),
-      linePaint,
-    );
-
-    // Laptop Base
-    final basePaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.fill;
-
-    final basePath = Path();
-    basePath.moveTo(w * 0.12, h * 0.64);
-    basePath.lineTo(w * 0.88, h * 0.64);
-    basePath.lineTo(w * 0.82, h * 0.72);
-    basePath.lineTo(w * 0.18, h * 0.72);
-    basePath.close();
-
-    canvas.drawPath(basePath, basePaint);
-
-    // Keyboard notch
-    final notchPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(w * 0.50, h * 0.66), width: 14, height: 2),
-        const Radius.circular(1),
-      ),
-      notchPaint,
     );
   }
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Step 3: Document with Golden Verified Badge Icon
-class _DocumentVerifyIcon extends StatelessWidget {
-  const _DocumentVerifyIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(44, 44),
-      painter: _DocumentVerifyPainter(),
+  Widget _buildApproved() {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircleAvatar(
+            radius: 28,
+            backgroundColor: Color(0xFFD1FADF),
+            child: Icon(Icons.verified_user_rounded, color: Color(0xFF12B76A), size: 30),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Pendaftaran Disetujui',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF12B76A),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Selamat, Anda sekarang Operator. Anda dapat membuat kampanye mulai sekarang.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              onPressed: () => setState(() => _step = _OperatorRegStep.modeOperator),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Masuk sebagai Operator'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton(
+              onPressed: _goBackOrHome,
+              child: const Text('Kembali ke Beranda'),
+            ),
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _DocumentVerifyPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Document Card in background
-    final cardFill = Paint()
-      ..color = const Color(0xFFE9DCF8)
-      ..style = PaintingStyle.fill;
-    final cardBorder = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-
-    final cardRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.14, h * 0.20, w * 0.60, h * 0.52),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(cardRect, cardFill);
-    canvas.drawRRect(cardRect, cardBorder);
-
-    // ID Photo box
-    final photoPaint = Paint()
-      ..color = const Color(0xFF7251A4)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.20, h * 0.30, w * 0.20, h * 0.28),
-        const Radius.circular(3),
-      ),
-      photoPaint,
-    );
-
-    // Text stripes
-    final stripePaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.44, h * 0.32, w * 0.24, 2.5),
-        const Radius.circular(1),
-      ),
-      stripePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.44, h * 0.42, w * 0.20, 2.5),
-        const Radius.circular(1),
-      ),
-      stripePaint,
-    );
-
-    // Golden Verified Badge
-    final badgePaint = Paint()
-      ..color = const Color(0xFFF7C744)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.22, h * 0.64), w * 0.16, badgePaint);
-
-    // White Checkmark
-    final checkPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final checkPath = Path();
-    checkPath.moveTo(w * 0.16, h * 0.64);
-    checkPath.lineTo(w * 0.21, h * 0.69);
-    checkPath.lineTo(w * 0.28, h * 0.59);
-
-    canvas.drawPath(checkPath, checkPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Tip 1: Purple ID Card with Golden Verified Badge
-class _TipIdCardIcon extends StatelessWidget {
-  const _TipIdCardIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(52, 46),
-      painter: _TipIdCardPainter(),
-    );
-  }
-}
-
-class _TipIdCardPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Purple Card Body
-    final cardRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.05, h * 0.12, w * 0.82, h * 0.68),
-      const Radius.circular(8),
-    );
-    final cardPaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(cardRect, cardPaint);
-
-    // Avatar silhouette on left of ID card
-    final avatarPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    // Head
-    canvas.drawCircle(Offset(w * 0.26, h * 0.36), w * 0.09, avatarPaint);
-
-    // Torso
-    final torsoPath = Path();
-    torsoPath.moveTo(w * 0.15, h * 0.62);
-    torsoPath.cubicTo(
-      w * 0.16, h * 0.48,
-      w * 0.36, h * 0.48,
-      w * 0.37, h * 0.62,
-    );
-    torsoPath.close();
-    canvas.drawPath(torsoPath, avatarPaint);
-
-    // Info lines on right of ID card
-    final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.85)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.44, h * 0.28, w * 0.34, 3.0),
-        const Radius.circular(1.5),
-      ),
-      linePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.44, h * 0.40, w * 0.28, 3.0),
-        const Radius.circular(1.5),
-      ),
-      linePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.44, h * 0.52, w * 0.20, 3.0),
-        const Radius.circular(1.5),
-      ),
-      linePaint,
-    );
-
-    // Golden Verified Shield / Circle Badge at bottom right
-    final badgePaint = Paint()
-      ..color = const Color(0xFFF7C744)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.72, h * 0.72), w * 0.18, badgePaint);
-
-    // White Checkmark
-    final checkPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final checkPath = Path();
-    checkPath.moveTo(w * 0.65, h * 0.72);
-    checkPath.lineTo(w * 0.71, h * 0.78);
-    checkPath.lineTo(w * 0.79, h * 0.66);
-
-    canvas.drawPath(checkPath, checkPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Tip 2: Megaphone with Golden Aura Icon
-class _TipMegaphoneIcon extends StatelessWidget {
-  const _TipMegaphoneIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(52, 46),
-      painter: _TipMegaphonePainter(),
-    );
-  }
-}
-
-class _TipMegaphonePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Golden Circular Background Aura
-    final auraPaint = Paint()
-      ..color = const Color(0xFFFDE888)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.40, auraPaint);
-
-    final purplePaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.fill;
-
-    // Megaphone Cone
-    final conePath = Path();
-    conePath.moveTo(w * 0.32, h * 0.42);
-    conePath.lineTo(w * 0.62, h * 0.24);
-    conePath.lineTo(w * 0.64, h * 0.64);
-    conePath.lineTo(w * 0.32, h * 0.52);
-    conePath.close();
-    canvas.drawPath(conePath, purplePaint);
-
-    // Megaphone Bell Ring on the right
-    final bellPaint = Paint()
-      ..color = const Color(0xFF512F94)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-
-    final bellPath = Path();
-    bellPath.moveTo(w * 0.64, h * 0.22);
-    bellPath.quadraticBezierTo(w * 0.70, h * 0.44, w * 0.64, h * 0.66);
-    canvas.drawPath(bellPath, bellPaint);
-
-    // Megaphone Cylinder on the left
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.22, h * 0.41, w * 0.12, h * 0.13),
-        const Radius.circular(2),
-      ),
-      purplePaint,
-    );
-
-    // Handle
-    final handlePath = Path();
-    handlePath.moveTo(w * 0.36, h * 0.52);
-    handlePath.lineTo(w * 0.42, h * 0.72);
-    handlePath.lineTo(w * 0.48, h * 0.70);
-    handlePath.lineTo(w * 0.42, h * 0.51);
-    handlePath.close();
-    canvas.drawPath(handlePath, purplePaint);
-
-    // Sound waves on the right
-    final wavePaint = Paint()
-      ..color = const Color(0xFF6743A9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round;
-
-    final wave1 = Path();
-    wave1.moveTo(w * 0.74, h * 0.32);
-    wave1.quadraticBezierTo(w * 0.80, h * 0.44, w * 0.74, h * 0.56);
-    canvas.drawPath(wave1, wavePaint);
-
-    final wave2 = Path();
-    wave2.moveTo(w * 0.82, h * 0.26);
-    wave2.quadraticBezierTo(w * 0.90, h * 0.44, w * 0.82, h * 0.62);
-    canvas.drawPath(wave2, wavePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
