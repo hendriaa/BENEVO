@@ -1,7 +1,12 @@
+import 'dart:io' show File, Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/campaign_submission_data.dart';
 import '../models/medical_submission_data.dart';
+import '../services/operator_api_service.dart';
 import '../widgets/bank_method_badge.dart';
 import 'pengajuan_medis_terkirim_page.dart';
 
@@ -77,6 +82,7 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
 
   // Step 4: Dokumen
   String? _thumbnailName;
+  String? _thumbnailPath;
   final List<CampaignDocumentFile> _documents = [];
   bool _hasDiagnosisDoc = false;
   bool _hasHospitalCostDoc = false;
@@ -86,13 +92,19 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
   bool _agreeRelevance = false;
   bool _agreeValidity = false;
   bool _agreeTerms = false;
+  bool _isSubmitting = false;
+
+  bool get _useLiveApi {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
 
   @override
   void initState() {
     super.initState();
     const preset = MedicalSubmissionData.dummyPreset;
 
-    if (widget.startEmpty) {
+    if (widget.startEmpty || _useLiveApi) {
       _titleController = TextEditingController();
       _targetController = TextEditingController();
       _locationController = TextEditingController();
@@ -308,32 +320,103 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
     });
   }
 
-  void _addDummyPatientPhoto() {
+  Future<void> _addDummyPatientPhoto() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() {
+        if (_patientPhotos.isEmpty) {
+          _patientPhotos.addAll(MedicalSubmissionData.dummyPreset.patientPhotoAssets);
+        } else if (_patientPhotos.length < 4) {
+          _patientPhotos.add('assets/images/campaigns/s2_banjir.png');
+        }
+      });
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+
+    final remaining = (4 - _patientPhotos.length).clamp(0, 4);
+    final paths = files
+        .take(remaining)
+        .map((f) => f.path)
+        .whereType<String>()
+        .toList();
     setState(() {
-      if (_patientPhotos.isEmpty) {
-        _patientPhotos.addAll(MedicalSubmissionData.dummyPreset.patientPhotoAssets);
-      } else if (_patientPhotos.length < 4) {
-        _patientPhotos.add('assets/images/campaigns/s2_banjir.png');
-      }
+      _patientPhotos.addAll(paths);
     });
   }
 
-  void _addDummyDocument() {
+  Future<void> _pickMedicalThumbnail() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() => _thumbnailName = 'thumbnail_kampanye.jpg');
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+    final picked = files.first;
     setState(() {
-      if (_documents.isEmpty) {
-        _documents.addAll(MedicalSubmissionData.dummyPreset.documents);
-        _hasDiagnosisDoc = true;
-        _hasHospitalCostDoc = true;
-      } else if (!_hasAdditionalDoc) {
-        _documents.add(
-          const CampaignDocumentFile(
-            fileName: 'kartu_BPJS.jpg',
-            fileSize: '1.5 MB',
-            fileType: 'JPG',
-          ),
-        );
-        _hasAdditionalDoc = true;
-      }
+      _thumbnailName = picked.name;
+      _thumbnailPath = picked.path;
+    });
+  }
+
+  Future<void> _addDummyDocument() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() {
+        if (_documents.isEmpty) {
+          _documents.addAll(MedicalSubmissionData.dummyPreset.documents);
+          _hasDiagnosisDoc = true;
+          _hasHospitalCostDoc = true;
+        } else if (!_hasAdditionalDoc) {
+          _documents.add(
+            const CampaignDocumentFile(
+              fileName: 'kartu_BPJS.jpg',
+              fileSize: '1.5 MB',
+              fileType: 'JPG',
+            ),
+          );
+          _hasAdditionalDoc = true;
+        }
+      });
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+
+    final remaining = (5 - _documents.length).clamp(0, 5);
+    final picked = files.take(remaining).map((f) {
+      final ext = (f.extension ?? 'PDF').toUpperCase();
+      final fileSize = f.path != null ? File(f.path!).lengthSync() : 0;
+      final sizeLabel = fileSize >= 1048576
+          ? '${(fileSize / 1048576).toStringAsFixed(1)} MB'
+          : '${(fileSize / 1024).ceil()} KB';
+      return CampaignDocumentFile(
+        fileName: f.name,
+        fileSize: sizeLabel,
+        fileType: ext,
+        filePath: f.path,
+      );
+    }).toList();
+
+    setState(() {
+      _documents.addAll(picked);
+      if (_documents.isNotEmpty) _hasDiagnosisDoc = true;
+      if (_documents.length >= 2) _hasHospitalCostDoc = true;
+      if (_documents.length >= 3) _hasAdditionalDoc = true;
     });
   }
 
@@ -454,20 +537,51 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
     );
   }
 
-  void _submitMedicalForm() {
+  Future<void> _submitMedicalForm() async {
+    if (_isSubmitting) return;
     if (!_agreeRelevance || !_agreeValidity || !_agreeTerms) {
       _showError('Centang semua pernyataan persetujuan terlebih dahulu.');
       return;
     }
     final submission = _buildSubmissionData();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (context) => PengajuanMedisTerkirimPage(
-          submission: submission,
-          operatorName: widget.operatorName,
+
+    if (!_useLiveApi) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => PengajuanMedisTerkirimPage(
+            submission: submission,
+            operatorName: widget.operatorName,
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final saved = await OperatorApiService.instance.submitMedicalCampaign(
+        submission: submission,
+        thumbnailFilePath: _thumbnailPath,
+        documentFilePaths: _documents
+            .map((d) => d.filePath)
+            .whereType<String>()
+            .toList(),
+        patientPhotoPaths: _patientPhotos,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => PengajuanMedisTerkirimPage(
+            submission: saved,
+            operatorName: widget.operatorName,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showError(e.toString());
+    }
   }
 
   @override
@@ -1168,9 +1282,7 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
               const SizedBox(height: 10),
               InkWell(
                 key: const ValueKey('med_thumbnail_box'),
-                onTap: () => setState(
-                  () => _thumbnailName = 'thumbnail_kampanye.jpg',
-                ),
+                onTap: _pickMedicalThumbnail,
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   height: 145,
@@ -1771,7 +1883,7 @@ class _FormulirMedisPageState extends State<FormulirMedisPage> {
               height: 44,
               child: ElevatedButton(
                 key: const ValueKey('med_review_submit_button'),
-                onPressed: _submitMedicalForm,
+                onPressed: _isSubmitting ? null : _submitMedicalForm,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryPurple,
                   foregroundColor: Colors.white,

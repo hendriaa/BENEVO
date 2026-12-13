@@ -1,10 +1,14 @@
+import 'dart:io' show Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../pages/profil_page.dart';
+import '../services/operator_api_service.dart';
 import 'benevo_logo.dart';
 import 'notifikasi_popover.dart';
 
-class OperatorTopAppBar extends StatelessWidget {
+class OperatorTopAppBar extends StatefulWidget {
   final String title;
   final String operatorName;
   final int unreadNotificationsCount;
@@ -18,15 +22,62 @@ class OperatorTopAppBar extends StatelessWidget {
     this.isProfilePage = false,
   });
 
+  @override
+  State<OperatorTopAppBar> createState() => _OperatorTopAppBarState();
+}
+
+class _OperatorTopAppBarState extends State<OperatorTopAppBar> {
+  late int _unreadCount;
+
+  bool get _useLiveApi {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _unreadCount = widget.unreadNotificationsCount;
+    if (_useLiveApi && AuthSession.instance.isLoggedIn) {
+      _refreshUnreadCount();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OperatorTopAppBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.unreadNotificationsCount != widget.unreadNotificationsCount) {
+      _unreadCount = widget.unreadNotificationsCount;
+    }
+  }
+
+  Future<void> _refreshUnreadCount() async {
+    try {
+      final result = await OperatorApiService.instance.fetchNotifications();
+      if (!mounted) return;
+      setState(() {
+        _unreadCount = result.unreadCount;
+      });
+    } catch (_) {}
+  }
+
   void _openNotifications(BuildContext context, BuildContext bellContext) {
-    showNotifikasiPopover(context, anchorContext: bellContext);
+    showNotifikasiPopover(
+      context,
+      anchorContext: bellContext,
+      onUnreadCountChanged: (count) {
+        if (mounted) {
+          setState(() => _unreadCount = count);
+        }
+      },
+    );
   }
 
   void _openProfilePage(BuildContext context) {
-    if (isProfilePage) return;
+    if (widget.isProfilePage) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => ProfilPage(operatorName: operatorName),
+        builder: (context) => ProfilPage(operatorName: widget.operatorName),
       ),
     );
   }
@@ -58,7 +109,7 @@ class OperatorTopAppBar extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              title,
+              widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -91,7 +142,7 @@ class OperatorTopAppBar extends StatelessWidget {
                           width: 7,
                           height: 7,
                           decoration: BoxDecoration(
-                            color: unreadNotificationsCount > 0
+                            color: _unreadCount > 0
                                 ? AppColors.error
                                 : const Color(0xFF9C27B0),
                             shape: BoxShape.circle,

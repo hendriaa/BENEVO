@@ -44,6 +44,14 @@ class Notification extends Model
     public const TYPE_PAYMENT_CANCELLED = 'payment_cancelled';
     public const TYPE_PAYMENT_REFUNDED = 'payment_refunded';
 
+    public const TYPE_OPERATOR_CAMPAIGN_FROZEN = 'operator_campaign_frozen';
+    public const TYPE_OPERATOR_CAMPAIGN_REPORTED = 'operator_campaign_reported';
+    public const TYPE_OPERATOR_CAMPAIGN_APPROVED = 'operator_campaign_approved';
+    public const TYPE_OPERATOR_CAMPAIGN_REJECTED = 'operator_campaign_rejected';
+    public const TYPE_OPERATOR_PAYOUT_APPROVED = 'operator_payout_approved';
+    public const TYPE_OPERATOR_PAYOUT_REJECTED = 'operator_payout_rejected';
+    public const TYPE_OPERATOR_PAYOUT_PENDING = 'operator_payout_pending';
+
     public const RIWAYAT_TYPES = [
         self::TYPE_DONATION_HISTORY,
         self::TYPE_DONATION_REFUND,
@@ -72,6 +80,7 @@ class Notification extends Model
         'user_id',
         'related_campaign_id',
         'related_donation_id',
+        'related_payout_id',
         'title',
         'message',
         'notification_type',
@@ -99,6 +108,11 @@ class Notification extends Model
     public function donation(): BelongsTo
     {
         return $this->belongsTo(Donation::class, 'related_donation_id', 'donation_id');
+    }
+
+    public function payout(): BelongsTo
+    {
+        return $this->belongsTo(PayoutTransaction::class, 'related_payout_id', 'payout_id');
     }
 
     public static function resolveCategoryFromType(?string $type): string

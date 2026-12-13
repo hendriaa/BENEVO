@@ -68,7 +68,10 @@ class _StatusPencairanDanaPageState extends State<StatusPencairanDanaPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _StatusProgressCard(),
+                  _StatusProgressCard(
+                    status: req.status,
+                    statusLabel: req.statusLabel,
+                  ),
                   const SizedBox(height: 12),
                   _SummaryInfoCard(request: req),
                   const SizedBox(height: 14),
@@ -249,8 +252,25 @@ class _StatusPencairanDanaPageState extends State<StatusPencairanDanaPage> {
 }
 
 class _StatusProgressCard extends StatelessWidget {
+  final String status;
+  final String statusLabel;
+
+  const _StatusProgressCard({
+    required this.status,
+    required this.statusLabel,
+  });
+
   @override
   Widget build(BuildContext context) {
+    final isSuccess = status == 'success';
+    final isRejected = status == 'failed' || status == 'cancelled';
+    final badgeBg = isSuccess
+        ? const Color(0xFFC2F7C8)
+        : (isRejected ? const Color(0xFFFCC8C8) : const Color(0xFFFDE6A2));
+    final badgeText = isSuccess
+        ? const Color(0xFF288840)
+        : (isRejected ? const Color(0xFFC93B3B) : const Color(0xFFA66F12));
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
       decoration: BoxDecoration(
@@ -283,15 +303,15 @@ class _StatusProgressCard extends StatelessWidget {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDE6A2),
+                  color: badgeBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Text(
-                  'menunggu verifikasi',
+                child: Text(
+                  statusLabel,
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFA66F12),
+                    color: badgeText,
                   ),
                 ),
               ),
@@ -328,8 +348,12 @@ class _StatusProgressCard extends StatelessWidget {
                     color: Color(0xFF3E1F7A),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.access_time_filled_rounded,
+                  child: Icon(
+                    isSuccess
+                        ? Icons.check_rounded
+                        : (isRejected
+                            ? Icons.close_rounded
+                            : Icons.access_time_filled_rounded),
                     size: 15,
                     color: AppColors.white,
                   ),
@@ -337,16 +361,29 @@ class _StatusProgressCard extends StatelessWidget {
                 Expanded(
                   child: Container(
                     height: 3,
-                    color: const Color(0xFFC4C2CA),
+                    color: (isSuccess || isRejected)
+                        ? const Color(0xFF3E1F7A)
+                        : const Color(0xFFC4C2CA),
                   ),
                 ),
                 Container(
                   width: 26,
                   height: 26,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFC4C2CA),
+                  decoration: BoxDecoration(
+                    color: isSuccess
+                        ? const Color(0xFF288840)
+                        : (isRejected
+                            ? const Color(0xFFC93B3B)
+                            : const Color(0xFFC4C2CA)),
                     shape: BoxShape.circle,
                   ),
+                  child: (isSuccess || isRejected)
+                      ? Icon(
+                          isSuccess ? Icons.check_rounded : Icons.close_rounded,
+                          size: 15,
+                          color: AppColors.white,
+                        )
+                      : null,
                 ),
               ],
             ),

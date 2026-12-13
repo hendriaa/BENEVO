@@ -31,6 +31,27 @@ extension CampaignStatusTypeX on CampaignStatusType {
         return 'selesai';
     }
   }
+
+  static CampaignStatusType fromApi(String? raw) {
+    switch ((raw ?? '').toLowerCase()) {
+      case 'aktif':
+      case 'active':
+        return CampaignStatusType.aktif;
+      case 'dibekukan':
+      case 'frozen':
+      case 'cancelled':
+      case 'rejected':
+        return CampaignStatusType.dibekukan;
+      case 'selesai':
+      case 'completed':
+        return CampaignStatusType.selesai;
+      case 'menunggu':
+      case 'pending':
+      case 'draft':
+      default:
+        return CampaignStatusType.menunggu;
+    }
+  }
 }
 
 class CampaignManagementItem {
@@ -39,6 +60,7 @@ class CampaignManagementItem {
   final CampaignStatusType status;
   final double collectedAmount;
   final double targetAmount;
+  final double? availableBalance;
   final int progressPercent;
   final String category;
   final String categoryBadge;
@@ -57,6 +79,7 @@ class CampaignManagementItem {
     required this.status,
     required this.collectedAmount,
     required this.targetAmount,
+    this.availableBalance,
     required this.progressPercent,
     required this.category,
     required this.categoryBadge,
@@ -69,6 +92,33 @@ class CampaignManagementItem {
     required this.endDate,
     this.initialCounterLabel,
   });
+
+  factory CampaignManagementItem.fromJson(Map<String, dynamic> json) {
+    final categoryName = (json['category_name'] as String?) ?? 'Lainnya';
+    return CampaignManagementItem(
+      id: (json['campaign_id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      status: CampaignStatusTypeX.fromApi(
+        (json['status_key'] as String?) ?? (json['status'] as String?),
+      ),
+      collectedAmount: (json['collected_amount'] as num?)?.toDouble() ?? 0,
+      targetAmount: (json['target_amount'] as num?)?.toDouble() ?? 0,
+      availableBalance: (json['available_balance'] as num?)?.toDouble(),
+      progressPercent: (json['progress_percent'] as num?)?.toInt() ?? 0,
+      category: categoryName,
+      categoryBadge: categoryName,
+      remainingDays: (json['remaining_days'] as num?)?.toInt() ?? 0,
+      canDisburse: (json['can_disburse'] as bool?) ?? false,
+      thumbnailAsset: (json['cover_image_url'] as String?) ??
+          'assets/images/campaigns/s2_banjir.png',
+      location: (json['location'] as String?) ?? 'Indonesia',
+      description: (json['description'] as String?) ?? '',
+      startDate: (json['start_date'] as String?) ?? '01/01/2026',
+      endDate: (json['end_date'] as String?) ?? '31/12/2026',
+    );
+  }
+
+  double get effectiveDisburseAmount => availableBalance ?? collectedAmount;
 
   double get progressFraction => (progressPercent.clamp(0, 100)) / 100.0;
 }

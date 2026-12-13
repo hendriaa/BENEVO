@@ -1,17 +1,24 @@
+import 'dart:io' show Platform;
+import 'package:benevo_mobile/core/config/api_config.dart';
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
 import '../models/campaign_management_item.dart';
 import '../models/operator_dashboard_data.dart';
+import '../services/operator_api_service.dart';
 import '../widgets/benevo_logo.dart';
 import 'pencairan_dana_page.dart';
 
 class DetailKampanyePage extends StatefulWidget {
   final CampaignManagementItem campaign;
+  final OperatorApiService? apiService;
 
   const DetailKampanyePage({
     super.key,
     required this.campaign,
+    this.apiService,
   });
 
   @override
@@ -19,21 +26,32 @@ class DetailKampanyePage extends StatefulWidget {
 }
 
 class _DetailKampanyePageState extends State<DetailKampanyePage> {
+  late CampaignManagementItem _campaign;
+  late final OperatorApiService _apiService;
   late final TextEditingController _descriptionController;
   bool _isEditingDescription = false;
   bool _hasEditedDescription = false;
   bool _isEditingDates = false;
+  bool _isSaving = false;
   late String _startDate;
   late String _endDate;
+
+  bool get _useLiveApi {
+    if (widget.apiService != null) return true;
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
 
   @override
   void initState() {
     super.initState();
+    _campaign = widget.campaign;
+    _apiService = widget.apiService ?? OperatorApiService.instance;
     _descriptionController = TextEditingController(
-      text: widget.campaign.description,
+      text: _campaign.description,
     );
-    _startDate = widget.campaign.startDate;
-    _endDate = widget.campaign.endDate;
+    _startDate = _campaign.startDate;
+    _endDate = _campaign.endDate;
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -43,6 +61,71 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
+
+    if (_useLiveApi && _campaign.id > 0) {
+      _refreshDetail();
+    }
+  }
+
+  Future<void> _refreshDetail() async {
+    try {
+      final latest = await _apiService.fetchCampaignDetail(_campaign.id);
+      if (!mounted) return;
+      setState(() {
+        _campaign = latest;
+        if (!_isEditingDescription && !_hasEditedDescription) {
+          _descriptionController.text = latest.description;
+        }
+        if (!_isEditingDates) {
+          _startDate = latest.startDate;
+          _endDate = latest.endDate;
+        }
+      });
+    } catch (_) {
+      // Pertahankan data awal jika refresh gagal
+    }
+  }
+
+  Future<void> _saveChanges() async {
+    if (!_useLiveApi || _campaign.id <= 0 || _isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final updated = await _apiService.updateCampaignDetail(
+        _campaign.id,
+        description: _descriptionController.text.trim(),
+        startDateIso: _toIsoDate(_startDate),
+        endDateIso: _toIsoDate(_endDate),
+      );
+      if (!mounted) return;
+      setState(() {
+        _campaign = updated;
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Perubahan detail kampanye berhasil disimpan.'),
+          backgroundColor: AppColors.primary,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  String _toIsoDate(String ddmmyyyy) {
+    final parts = ddmmyyyy.split('/');
+    if (parts.length == 3) {
+      return '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
+    }
+    return ddmmyyyy;
   }
 
   @override
@@ -70,6 +153,9 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
         _endDate = formatted;
       }
     });
+    if (_useLiveApi) {
+      await _saveChanges();
+    }
   }
 
   DateTime _parseDate(String raw) {
@@ -85,7 +171,7 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
 
   @override
   Widget build(BuildContext context) {
-    final campaign = widget.campaign;
+    final campaign = _campaign;
     final counterText =
         (!_hasEditedDescription && campaign.initialCounterLabel != null)
             ? campaign.initialCounterLabel!
@@ -112,21 +198,7 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
                   SizedBox(
                     height: 165,
                     width: double.infinity,
-                    child: Image.asset(
-                      campaign.thumbnailAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: const Color(0xFFE0E0E0),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.image_outlined,
-                            color: AppColors.textSecondary,
-                            size: 36,
-                          ),
-                        );
-                      },
-                    ),
+                    child: _buildThumbnailImage(campaign.thumbnailAsset),
                   ),
                   const SizedBox(height: 14),
                   const _FieldLabel('Kategori Kampanye'),
@@ -144,9 +216,13 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
                       InkWell(
                         key: const ValueKey('edit_description_icon'),
                         onTap: () {
+                          final wasEditing = _isEditingDescription;
                           setState(() {
                             _isEditingDescription = !_isEditingDescription;
                           });
+                          if (wasEditing && _hasEditedDescription && _useLiveApi) {
+                            _saveChanges();
+                          }
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
@@ -272,22 +348,24 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
                   const SizedBox(height: 20),
                   Builder(
                     builder: (context) {
-                      final bool isFullyFunded =
-                          campaign.progressPercent >= 100 ||
+                      final bool isEligible = _useLiveApi
+                          ? campaign.canDisburse
+                          : (campaign.progressPercent >= 100 ||
                               (campaign.targetAmount > 0 &&
                                   campaign.collectedAmount >=
-                                      campaign.targetAmount);
+                                      campaign.targetAmount));
 
                       return SizedBox(
                         height: 42,
                         child: ElevatedButton(
                           key: const ValueKey('ajukan_pencairan_button'),
-                          onPressed: isFullyFunded
+                          onPressed: isEligible
                               ? () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (context) => PencairanDanaPage(
                                         campaign: campaign,
+                                        apiService: widget.apiService,
                                       ),
                                     ),
                                   );
@@ -344,6 +422,27 @@ class _DetailKampanyePageState extends State<DetailKampanyePage> {
         ],
       ),
     );
+  }
+
+  Widget _buildThumbnailImage(String path) {
+    final fallback = Container(
+      color: const Color(0xFFE0E0E0),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.image_outlined,
+        color: AppColors.textSecondary,
+        size: 36,
+      ),
+    );
+
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return Image.network(path, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+    }
+    if (path.startsWith('/storage/')) {
+      final base = ApiConfig.baseUrl.replaceFirst(RegExp(r'/api$'), '');
+      return Image.network('$base$path', fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+    }
+    return Image.asset(path, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
   }
 
   Widget _buildTopAppBar(BuildContext context) {

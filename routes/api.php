@@ -9,6 +9,12 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignUpdateController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Operator\OperatorCampaignController;
+use App\Http\Controllers\Operator\OperatorDashboardController;
+use App\Http\Controllers\Operator\OperatorExpenseController;
+use App\Http\Controllers\Operator\OperatorIncomeController;
+use App\Http\Controllers\Operator\OperatorNotificationController;
+use App\Http\Controllers\Operator\OperatorPayoutController;
 
 // Login
 Route::post('/login', [AuthController::class, 'login']);
@@ -71,6 +77,7 @@ Route::middleware('auth:sanctum')->get('/admin-only', function (Request $request
 });
 
 // Kampanye & Kabar Kampanye
+Route::get('/categories', [OperatorCampaignController::class, 'categories']);
 Route::get('/campaigns', [CampaignController::class, 'index']);
 Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])->whereNumber('campaign');
 Route::get('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'index'])->whereNumber('campaign');
@@ -95,4 +102,27 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Terbitkan Kabar Kampanye (Admin / Operator Kampanye)
     Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store'])->whereNumber('campaign');
+});
+
+// Endpoint khusus Operator (role = operator)
+Route::middleware(['auth:sanctum', 'operator'])->prefix('operator')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/dashboard', [OperatorDashboardController::class, 'index']);
+
+    Route::get('/campaigns', [OperatorCampaignController::class, 'index']);
+    Route::post('/campaigns', [OperatorCampaignController::class, 'store']);
+    Route::get('/campaigns/{campaign}', [OperatorCampaignController::class, 'show'])->whereNumber('campaign');
+    Route::patch('/campaigns/{campaign}', [OperatorCampaignController::class, 'update'])->whereNumber('campaign');
+
+    Route::get('/incomes', [OperatorIncomeController::class, 'index']);
+
+    Route::get('/payouts', [OperatorPayoutController::class, 'index']);
+    Route::post('/payouts', [OperatorPayoutController::class, 'store']);
+    Route::get('/payouts/{payout}', [OperatorPayoutController::class, 'show'])->whereNumber('payout');
+
+    Route::get('/expenses', [OperatorExpenseController::class, 'index']);
+
+    Route::get('/notifications', [OperatorNotificationController::class, 'index']);
+    Route::patch('/notifications/read-all', [OperatorNotificationController::class, 'markAllAsRead']);
+    Route::patch('/notifications/{notification}/read', [OperatorNotificationController::class, 'markAsRead'])->whereNumber('notification');
 });

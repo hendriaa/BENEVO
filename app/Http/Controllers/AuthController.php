@@ -10,49 +10,84 @@ use Illuminate\Support\Facades\Schema;
 
 class AuthController extends Controller
 {
-    public function login(Request $request)
-    {
-        $validated = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ]);
+public function login(Request $request)
+{
+    $validated = $request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string',
+        'role' => 'sometimes|required|in:donatur,operator',
+    ]);
 
-        $user = User::where('email', $validated['email'])->first();
+    $user = User::where('email', $validated['email'])->first();
 
-        $loginValid = $user
-            && $user->is_active
-            && Hash::check(
-                $validated['password'],
-                $user->password_hash
-            );
+    $loginValid = $user
+        && $user->is_active
+        && Hash::check(
+            $validated['password'],
+            $user->password_hash
+        );
 
-        if (!$loginValid) {
-            $this->logAudit($request, null, 'LOGIN_FAILED', 'LOGIN', 'FAILURE', 401, 'Login gagal');
+    // Jika aplikasi mengirim role, pastikan sesuai dengan role akun.
+    if (
+        $loginValid
+        && isset($validated['role'])
+        && $user->role !== $validated['role']
+    ) {
+        $loginValid = false;
+    }
 
-            return response()->json([
-                'message' => 'Email atau password salah',
-            ], 401);
-        }
-
-        $token = $user->createToken('benevo-token')->plainTextToken;
-
-        $this->logAudit($request, $user->user_id, 'LOGIN_SUCCESS', 'LOGIN', 'SUCCESS', 200, 'Pengguna berhasil login');
+    if (!$loginValid) {
+        $this->logAudit(
+            $request,
+            null,
+            'LOGIN_FAILED',
+            'LOGIN',
+            'FAILURE',
+            401,
+            'Login gagal'
+        );
 
         return response()->json([
-            'message' => 'Login berhasil',
-            'token' => $token,
-            'user' => [
-                'user_id' => $user->user_id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
-        ], 200);
+            'message' => 'Email, password, atau jenis akun tidak sesuai',
+        ], 401);
     }
+
+    $token = $user->createToken('benevo-token')->plainTextToken;
+
+    $this->logAudit(
+        $request,
+        $user->user_id,
+        'LOGIN_SUCCESS',
+        'LOGIN',
+        'SUCCESS',
+        200,
+        'Pengguna berhasil login'
+    );
+
+    return response()->json([
+        'message' => 'Login berhasil',
+        'token' => $token,
+        'user' => [
+            'user_id' => $user->user_id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+        ],
+    ], 200);
+}
 
     public function me(Request $request)
     {
         $user = $request->user();
+
+        if (!$user || !$user->is_active) {
+            $user?->currentAccessToken()?->delete();
+
+            return response()->json([
+                'message' => 'Akun tidak aktif atau sesi tidak valid.',
+            ], 401);
+        }
 
         return response()->json([
             'user' => [

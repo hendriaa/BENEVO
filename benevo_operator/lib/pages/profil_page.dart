@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
@@ -20,6 +23,11 @@ class ProfilPage extends StatefulWidget {
 class _ProfilPageState extends State<ProfilPage> {
   static const Color _profilePurple = Color(0xFF432178);
 
+  bool get _useLiveApi {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +39,12 @@ class _ProfilPageState extends State<ProfilPage> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
+
+    if (_useLiveApi && AuthSession.instance.isLoggedIn) {
+      AuthSession.instance.fetchMe(requiredRole: 'operator').then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   void _showLogoutDialog() {
@@ -119,7 +133,9 @@ class _ProfilPageState extends State<ProfilPage> {
     );
   }
 
-  void _handleLogout() {
+  Future<void> _handleLogout() async {
+    await AuthSession.instance.logout();
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (context) => buildOperatorLoginScreen(),
@@ -130,10 +146,17 @@ class _ProfilPageState extends State<ProfilPage> {
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        (widget.operatorName != null && widget.operatorName!.trim().isNotEmpty)
+    final session = AuthSession.instance;
+    final sessionName = session.userName;
+    final displayName = (sessionName != null && sessionName.trim().isNotEmpty)
+        ? sessionName.trim()
+        : (widget.operatorName != null &&
+                widget.operatorName!.trim().isNotEmpty)
             ? widget.operatorName!.trim()
             : 'Operator #025';
+    final email = session.userEmail;
+    final phone = session.userPhone;
+    final role = session.userRole;
 
     return Scaffold(
       backgroundColor: AppColors.dashboardBackground,
@@ -148,7 +171,7 @@ class _ProfilPageState extends State<ProfilPage> {
           Container(
             width: double.infinity,
             color: AppColors.white,
-            padding: const EdgeInsets.symmetric(vertical: 28),
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -166,6 +189,49 @@ class _ProfilPageState extends State<ProfilPage> {
                     color: _profilePurple,
                   ),
                 ),
+                if (email != null && email.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    email,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (phone != null && phone.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    phone,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (role != null && role.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEEAF6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      role.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: _profilePurple,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

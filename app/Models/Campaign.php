@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Campaign extends Model
 {
@@ -62,6 +63,21 @@ class Campaign extends Model
     public function statusLogs(): HasMany
     {
         return $this->hasMany(CampaignStatusLog::class, 'campaign_id', 'campaign_id');
+    }
+
+    public function detail(): HasOne
+    {
+        return $this->hasOne(CampaignDetail::class, 'campaign_id', 'campaign_id');
+    }
+
+    public function budgetPlans(): HasMany
+    {
+        return $this->hasMany(CampaignBudgetPlan::class, 'campaign_id', 'campaign_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CampaignDocument::class, 'campaign_id', 'campaign_id');
     }
 
     public function getCollectedAmountAttribute(): float

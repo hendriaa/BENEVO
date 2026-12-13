@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PayoutTransaction extends Model
 {
@@ -17,9 +19,13 @@ class PayoutTransaction extends Model
         'provider',
         'external_transaction_id',
         'recipient_name',
+        'account_number',
         'amount',
         'description',
+        'purpose',
+        'update_news',
         'status',
+        'rejection_reason',
         'paid_at',
     ];
 
@@ -38,5 +44,15 @@ class PayoutTransaction extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by', 'user_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(PayoutDocument::class, 'payout_id', 'payout_id');
+    }
+
+    public function financialRecord(): HasOne
+    {
+        return $this->hasOne(FinancialRecord::class, 'payout_id', 'payout_id');
     }
 }

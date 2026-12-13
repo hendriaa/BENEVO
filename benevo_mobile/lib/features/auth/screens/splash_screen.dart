@@ -7,11 +7,15 @@ import 'register_screen.dart';
 class SplashScreen extends StatefulWidget {
   final Duration duration;
   final WidgetBuilder? nextScreenBuilder;
+  final Future<bool> Function()? sessionRestorer;
+  final WidgetBuilder? authenticatedScreenBuilder;
 
   const SplashScreen({
     super.key,
     this.duration = const Duration(milliseconds: 4000), // Durasi 4 detik agar terlihat jelas oleh pengguna
     this.nextScreenBuilder,
+    this.sessionRestorer,
+    this.authenticatedScreenBuilder,
   });
 
   @override
@@ -21,6 +25,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   Timer? _timer;
   bool _hasNavigated = false;
+  Future<bool>? _restoreFuture;
 
   @override
   void initState() {
@@ -36,21 +41,43 @@ class _SplashScreenState extends State<SplashScreen> {
       ),
     );
 
+    if (widget.sessionRestorer != null) {
+      _restoreFuture = widget.sessionRestorer!();
+    }
+
     // Timer splash screen selama 4 detik langsung ke halaman utama/register
     _timer = Timer(widget.duration, () {
       _navigateToNext();
     });
   }
 
-  void _navigateToNext() {
+  Future<void> _navigateToNext() async {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
+
+    bool hasValidSession = false;
+    if (_restoreFuture != null) {
+      try {
+        hasValidSession = await _restoreFuture!;
+      } catch (_) {
+        hasValidSession = false;
+      }
+    }
+
+    if (!mounted) return;
+
+    final Widget destination;
+    if (hasValidSession && widget.authenticatedScreenBuilder != null) {
+      destination = widget.authenticatedScreenBuilder!(context);
+    } else {
+      destination =
+          widget.nextScreenBuilder?.call(context) ?? const RegisterScreen();
+    }
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            widget.nextScreenBuilder?.call(context) ?? const RegisterScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,

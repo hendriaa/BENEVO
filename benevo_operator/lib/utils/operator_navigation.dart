@@ -5,9 +5,13 @@ import '../pages/dashboard_page.dart';
 import '../pages/manajemen_kampanye_page.dart';
 import '../pages/pemasukan_dana_page.dart';
 
+final GlobalKey<NavigatorState> operatorNavigatorKey =
+    GlobalKey<NavigatorState>();
+
 Widget buildOperatorLoginScreen() {
   return LoginScreen(
     initialRole: 'operator',
+    requireOperatorRole: true,
     onOperatorLoginSuccess: (context, operatorName) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
@@ -16,6 +20,30 @@ Widget buildOperatorLoginScreen() {
       );
     },
   );
+}
+
+void handleOperatorSessionExpired() {
+  final navState = operatorNavigatorKey.currentState;
+  if (navState == null) return;
+
+  navState.pushAndRemoveUntil(
+    MaterialPageRoute(
+      builder: (_) => buildOperatorLoginScreen(),
+    ),
+    (route) => false,
+  );
+
+  final context = operatorNavigatorKey.currentContext;
+  if (context != null) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Sesi Anda telah berakhir atau tidak valid. Silakan masuk kembali.',
+        ),
+        backgroundColor: Color(0xFFD32F2F),
+      ),
+    );
+  }
 }
 
 void navigateOperatorTab(

@@ -1,6 +1,11 @@
+import 'dart:io' show File, Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/campaign_submission_data.dart';
+import '../services/operator_api_service.dart';
 import '../widgets/kategori_galang_dana_icon.dart';
 import 'pengajuan_terkirim_page.dart';
 
@@ -49,14 +54,21 @@ class _FormulirPengajuanKampanyePageState
   final List<_ExpenseControllers> _expenseRows = [];
 
   String? _thumbnailName;
+  String? _thumbnailPath;
   final List<CampaignDocumentFile> _documents = [];
+  bool _isSubmitting = false;
+
+  bool get _useLiveApi {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
 
   @override
   void initState() {
     super.initState();
     _preset = CampaignCategoryPreset.forCategory(widget.category);
 
-    if (widget.startEmpty) {
+    if (widget.startEmpty || _useLiveApi) {
       _titleController = TextEditingController();
       _targetController = TextEditingController();
       _locationController = TextEditingController();
@@ -246,36 +258,80 @@ class _FormulirPengajuanKampanyePageState
     });
   }
 
-  void _toggleDummyThumbnail() {
+  Future<void> _toggleDummyThumbnail() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() {
+        _thumbnailName = 'thumbnail_kampanye.jpg';
+      });
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+    final picked = files.first;
     setState(() {
-      _thumbnailName = 'thumbnail_kampanye.jpg';
+      _thumbnailName = picked.name;
+      _thumbnailPath = picked.path;
     });
   }
 
-  void _addDummyDocument() {
+  Future<void> _addDummyDocument() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() {
+        if (_documents.isEmpty) {
+          _documents.addAll(const [
+            CampaignDocumentFile(
+              fileName: 'timestamp_lokasi.png',
+              fileSize: '1.2 MB',
+              fileType: 'PNG',
+            ),
+            CampaignDocumentFile(
+              fileName: 'rencana_penggunaan_biaya.pdf',
+              fileSize: '2 MB',
+              fileType: 'PDF',
+            ),
+          ]);
+        } else if (_documents.length < 5) {
+          _documents.add(
+            CampaignDocumentFile(
+              fileName: 'dokumen_pendukung_${_documents.length + 1}.pdf',
+              fileSize: '1.5 MB',
+              fileType: 'PDF',
+            ),
+          );
+        }
+      });
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+
+    final remaining = (5 - _documents.length).clamp(0, 5);
+    final picked = files.take(remaining).map((f) {
+      final ext = (f.extension ?? 'PDF').toUpperCase();
+      final fileSize = f.path != null ? File(f.path!).lengthSync() : 0;
+      final sizeLabel = fileSize >= 1048576
+          ? '${(fileSize / 1048576).toStringAsFixed(1)} MB'
+          : '${(fileSize / 1024).ceil()} KB';
+      return CampaignDocumentFile(
+        fileName: f.name,
+        fileSize: sizeLabel,
+        fileType: ext,
+        filePath: f.path,
+      );
+    }).toList();
+
     setState(() {
-      if (_documents.isEmpty) {
-        _documents.addAll(const [
-          CampaignDocumentFile(
-            fileName: 'timestamp_lokasi.png',
-            fileSize: '1.2 MB',
-            fileType: 'PNG',
-          ),
-          CampaignDocumentFile(
-            fileName: 'rencana_penggunaan_biaya.pdf',
-            fileSize: '2 MB',
-            fileType: 'PDF',
-          ),
-        ]);
-      } else if (_documents.length < 5) {
-        _documents.add(
-          CampaignDocumentFile(
-            fileName: 'dokumen_pendukung_${_documents.length + 1}.pdf',
-            fileSize: '1.5 MB',
-            fileType: 'PDF',
-          ),
-        );
-      }
+      _documents.addAll(picked);
     });
   }
 
@@ -341,16 +397,46 @@ class _FormulirPengajuanKampanyePageState
     );
   }
 
-  void _submitCampaign() {
+  Future<void> _submitCampaign() async {
+    if (_isSubmitting) return;
     final submission = _buildSubmissionData();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (context) => PengajuanTerkirimPage(
-          submission: submission,
-          operatorName: widget.operatorName,
+
+    if (!_useLiveApi) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => PengajuanTerkirimPage(
+            submission: submission,
+            operatorName: widget.operatorName,
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final saved = await OperatorApiService.instance.submitRegularCampaign(
+        submission: submission,
+        thumbnailFilePath: _thumbnailPath,
+        documentFilePaths: _documents
+            .map((d) => d.filePath)
+            .whereType<String>()
+            .toList(),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => PengajuanTerkirimPage(
+            submission: saved,
+            operatorName: widget.operatorName,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showValidationMessage(e.toString());
+    }
   }
 
   @override
@@ -1323,7 +1409,7 @@ class _FormulirPengajuanKampanyePageState
               height: 44,
               child: ElevatedButton(
                 key: const ValueKey('review_submit_button'),
-                onPressed: _submitCampaign,
+                onPressed: _isSubmitting ? null : _submitCampaign,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryPurple,
                   foregroundColor: Colors.white,
@@ -1332,14 +1418,23 @@ class _FormulirPengajuanKampanyePageState
                     borderRadius: BorderRadius.circular(6),
                   ),
                 ),
-                child: const Text(
-                  'Setuju dan Lanjutkan',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Setuju dan Lanjutkan',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 10),

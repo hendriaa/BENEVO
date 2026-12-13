@@ -8,6 +8,14 @@ class DailyCampaignActivity {
     required this.terkumpul,
     required this.tersalurkan,
   });
+
+  factory DailyCampaignActivity.fromJson(Map<String, dynamic> json) {
+    return DailyCampaignActivity(
+      day: (json['day'] as String?) ?? '',
+      terkumpul: (json['terkumpul'] as num?)?.toDouble() ?? 0,
+      tersalurkan: (json['tersalurkan'] as num?)?.toDouble() ?? 0,
+    );
+  }
 }
 
 class OperatorCampaignItem {
@@ -28,6 +36,20 @@ class OperatorCampaignItem {
     required this.progressPercent,
     required this.remainingDays,
   });
+
+  factory OperatorCampaignItem.fromJson(Map<String, dynamic> json) {
+    return OperatorCampaignItem(
+      campaignId: (json['campaign_id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      status: (json['status_label'] as String?) ??
+          (json['status'] as String?) ??
+          'Menunggu',
+      targetAmount: (json['target_amount'] as num?)?.toDouble() ?? 0,
+      collectedAmount: (json['collected_amount'] as num?)?.toDouble() ?? 0,
+      progressPercent: (json['progress_percent'] as num?)?.toInt() ?? 0,
+      remainingDays: (json['remaining_days'] as num?)?.toInt() ?? 0,
+    );
+  }
 
   double get progressFraction => (progressPercent.clamp(0, 100)) / 100.0;
 }
@@ -50,6 +72,31 @@ class OperatorDashboardData {
     required this.weeklyActivity,
     required this.myCampaigns,
   });
+
+  factory OperatorDashboardData.fromJson(Map<String, dynamic> json) {
+    final operator = (json['operator'] as Map<String, dynamic>?) ?? {};
+    final weeklyRaw = (json['weekly_activity'] as List<dynamic>?) ?? [];
+    final campaignsRaw = (json['my_campaigns'] as List<dynamic>?) ?? [];
+
+    return OperatorDashboardData(
+      operatorName: (operator['name'] as String?) ?? 'Operator Benevo',
+      operatorEmail: (operator['email'] as String?) ?? '',
+      activeCampaignsCount:
+          (json['active_campaigns_count'] as num?)?.toInt() ?? 0,
+      totalCollectedAmount:
+          (json['total_collected_amount'] as num?)?.toDouble() ?? 0,
+      unreadNotificationsCount:
+          (json['unread_notifications_count'] as num?)?.toInt() ?? 0,
+      weeklyActivity: weeklyRaw
+          .whereType<Map<String, dynamic>>()
+          .map(DailyCampaignActivity.fromJson)
+          .toList(),
+      myCampaigns: campaignsRaw
+          .whereType<Map<String, dynamic>>()
+          .map(OperatorCampaignItem.fromJson)
+          .toList(),
+    );
+  }
 
   static String formatDotNumber(num amount) {
     final intValue = amount.round();

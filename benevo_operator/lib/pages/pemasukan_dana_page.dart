@@ -1,10 +1,14 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
 import '../data/operator_dummy_data.dart';
 import '../models/fund_income_item.dart';
 import '../models/operator_dashboard_data.dart';
+import '../services/operator_api_service.dart';
 import '../utils/operator_navigation.dart';
 import '../widgets/dashboard_stat_card.dart';
 import '../widgets/operator_bottom_nav_bar.dart';
@@ -13,10 +17,12 @@ import '../widgets/operator_top_app_bar.dart';
 
 class PemasukanDanaPage extends StatefulWidget {
   final String? operatorName;
+  final OperatorApiService? apiService;
 
   const PemasukanDanaPage({
     super.key,
     this.operatorName,
+    this.apiService,
   });
 
   @override
@@ -26,14 +32,31 @@ class PemasukanDanaPage extends StatefulWidget {
 class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
   static const int _pageSize = 10;
 
+  late final OperatorApiService _apiService;
   String? _selectedCampaign;
   String? _selectedMethod;
   bool? _selectedSuccessStatus;
   int _currentPage = 1;
 
+  List<FundIncomeItem> _liveRows = const [];
+  List<String> _campaignOptions = OperatorDummyData.incomeCampaignOptions;
+  List<String> _methodOptions = OperatorDummyData.paymentMethodOptions;
+  int _liveSuccessCount = 0;
+  int _liveFailedCount = 0;
+  int _liveTotalPages = 1;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  bool get _useLiveApi {
+    if (widget.apiService != null) return true;
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
+
   @override
   void initState() {
     super.initState();
+    _apiService = widget.apiService ?? OperatorApiService.instance;
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -42,6 +65,46 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
+    if (_useLiveApi) {
+      _loadIncomes();
+    }
+  }
+
+  Future<void> _loadIncomes() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final result = await _apiService.fetchIncomes(
+        campaignTitle: _selectedCampaign,
+        paymentMethod: _selectedMethod,
+        isSuccess: _selectedSuccessStatus,
+        page: _currentPage,
+        perPage: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        _liveRows = result.items;
+        _liveSuccessCount = result.successCount;
+        _liveFailedCount = result.failedCount;
+        _liveTotalPages = math.max(1, result.lastPage);
+        _currentPage = result.currentPage;
+        if (result.campaignOptions.isNotEmpty) {
+          _campaignOptions = result.campaignOptions;
+        }
+        if (result.paymentMethodOptions.isNotEmpty) {
+          _methodOptions = result.paymentMethodOptions;
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.toString();
+      });
+    }
   }
 
   List<FundIncomeItem> get _filteredByCampaignAndMethod {
@@ -73,15 +136,29 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
 
   @override
   Widget build(BuildContext context) {
-    final baseFiltered = _filteredByCampaignAndMethod;
-    final filtered = _filteredIncomes;
-    final successCount = baseFiltered.where((item) => item.isSuccess).length;
-    final failedCount = baseFiltered.where((item) => !item.isSuccess).length;
-    final totalPages = math.max(1, (filtered.length / _pageSize).ceil());
-    final safePage = _currentPage.clamp(1, totalPages);
-    final startIndex = (safePage - 1) * _pageSize;
-    final endIndex = math.min(startIndex + _pageSize, filtered.length);
-    final visibleRows = filtered.sublist(startIndex, endIndex);
+    final int successCount;
+    final int failedCount;
+    final int totalPages;
+    final int safePage;
+    final List<FundIncomeItem> visibleRows;
+
+    if (_useLiveApi) {
+      successCount = _liveSuccessCount;
+      failedCount = _liveFailedCount;
+      totalPages = _liveTotalPages;
+      safePage = _currentPage.clamp(1, totalPages);
+      visibleRows = _liveRows;
+    } else {
+      final baseFiltered = _filteredByCampaignAndMethod;
+      final filtered = _filteredIncomes;
+      successCount = baseFiltered.where((item) => item.isSuccess).length;
+      failedCount = baseFiltered.where((item) => !item.isSuccess).length;
+      totalPages = math.max(1, (filtered.length / _pageSize).ceil());
+      safePage = _currentPage.clamp(1, totalPages);
+      final startIndex = (safePage - 1) * _pageSize;
+      final endIndex = math.min(startIndex + _pageSize, filtered.length);
+      visibleRows = filtered.sublist(startIndex, endIndex);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.dashboardBackground,
@@ -89,7 +166,9 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
         children: [
           OperatorTopAppBar(
             title: 'Pemasukan Dana',
-            operatorName: widget.operatorName ?? 'Operator Benevo',
+            operatorName: AuthSession.instance.userName ??
+                widget.operatorName ??
+                'Operator Benevo',
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -105,6 +184,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                                 _selectedSuccessStatus == true ? null : true;
                             _currentPage = 1;
                           });
+                          if (_useLiveApi) _loadIncomes();
                         },
                         child: Container(
                           decoration: BoxDecoration(
@@ -132,6 +212,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                                 _selectedSuccessStatus == false ? null : false;
                             _currentPage = 1;
                           });
+                          if (_useLiveApi) _loadIncomes();
                         },
                         child: Container(
                           decoration: BoxDecoration(
@@ -161,7 +242,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                         key: const ValueKey('income_campaign_dropdown'),
                         placeholder: 'Kampanye',
                         selectedValue: _selectedCampaign,
-                        options: OperatorDummyData.incomeCampaignOptions,
+                        options: _campaignOptions,
                         menuWidth: 200,
                         fontSize: 11,
                         expandContent: true,
@@ -174,6 +255,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                             _selectedCampaign = value;
                             _currentPage = 1;
                           });
+                          if (_useLiveApi) _loadIncomes();
                         },
                       ),
                     ),
@@ -184,7 +266,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                         key: const ValueKey('income_method_dropdown'),
                         placeholder: 'Metode Pembayaran',
                         selectedValue: _selectedMethod,
-                        options: OperatorDummyData.paymentMethodOptions,
+                        options: _methodOptions,
                         menuWidth: 175,
                         fontSize: 11,
                         expandContent: true,
@@ -197,6 +279,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                             _selectedMethod = value;
                             _currentPage = 1;
                           });
+                          if (_useLiveApi) _loadIncomes();
                         },
                       ),
                     ),
@@ -208,6 +291,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                               setState(() {
                                 _currentPage = safePage - 1;
                               });
+                              if (_useLiveApi) _loadIncomes();
                             }
                           : null,
                     ),
@@ -241,6 +325,7 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
                               setState(() {
                                 _currentPage = safePage + 1;
                               });
+                              if (_useLiveApi) _loadIncomes();
                             }
                           : null,
                     ),
@@ -254,10 +339,41 @@ class _PemasukanDanaPageState extends State<PemasukanDanaPage> {
               width: double.infinity,
               color: AppColors.white,
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: _FundIncomeTable(rows: visibleRows),
-              ),
+              child: _isLoading && visibleRows.isEmpty
+                  ? const Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    )
+                  : _errorMessage != null && visibleRows.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _errorMessage!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppColors.error,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: _loadIncomes,
+                                child: const Text('Coba lagi'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : RefreshIndicator(
+                          color: AppColors.primary,
+                          onRefresh: _useLiveApi ? _loadIncomes : () async {},
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
+                            ),
+                            child: _FundIncomeTable(rows: visibleRows),
+                          ),
+                        ),
             ),
           ),
         ],

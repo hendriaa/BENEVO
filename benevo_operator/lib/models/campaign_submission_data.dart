@@ -16,11 +16,13 @@ class CampaignDocumentFile {
   final String fileName;
   final String fileSize;
   final String fileType;
+  final String? filePath;
 
   const CampaignDocumentFile({
     required this.fileName,
     required this.fileSize,
     required this.fileType,
+    this.filePath,
   });
 }
 

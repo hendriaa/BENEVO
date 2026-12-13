@@ -12,12 +12,14 @@ import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String initialRole;
+  final bool requireOperatorRole;
   final void Function(BuildContext context, String operatorName)?
       onOperatorLoginSuccess;
 
   const LoginScreen({
     super.key,
     this.initialRole = 'donatur',
+    this.requireOperatorRole = false,
     this.onOperatorLoginSuccess,
   });
 
@@ -50,6 +52,26 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateAfterLogin(String userName) {
+    if (widget.requireOperatorRole) {
+      final isFlutterTest =
+          !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+      if (!isFlutterTest && !AuthSession.instance.isOperator) {
+        AuthSession.instance.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Aplikasi Operator hanya dapat diakses menggunakan akun Operator.',
+            ),
+            backgroundColor: Color(0xFFD32F2F),
+          ),
+        );
+        return;
+      }
+      if (widget.onOperatorLoginSuccess != null) {
+        widget.onOperatorLoginSuccess!(context, userName);
+        return;
+      }
+    }
     if (_selectedRole == 'operator' && widget.onOperatorLoginSuccess != null) {
       widget.onOperatorLoginSuccess!(context, userName);
       return;
@@ -62,83 +84,97 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+ 
+Future<void> _handleLogin() async {
+  if (!_formKey.currentState!.validate()) {
+    return;
+  }
+
+  if (widget.requireOperatorRole && _selectedRole != 'operator') {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pilih mode Operator dan gunakan akun dengan role operator.',
+        ),
+        backgroundColor: Color(0xFFD32F2F),
+      ),
+    );
+    return;
+  }
+
+  setState(() {
+    _isLoading = true;
+  });
+
+  // Jalur khusus pengujian otomatis tetap dipertahankan.
+  if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+    await Future.delayed(const Duration(milliseconds: 1000));
+    if (!mounted) return;
 
     setState(() {
-      _isLoading = true;
+      _isLoading = false;
     });
 
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
-      await Future.delayed(const Duration(milliseconds: 1000));
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Berhasil masuk ke Benevo!'),
+        backgroundColor: AppColors.primary,
+      ),
+    );
+
+    _navigateAfterLogin('Hanzel');
+    return;
+  }
+
+  try {
+    final result = await AuthSession.instance.login(
+      _identifierController.text.trim(),
+      _passwordController.text,
+      expectedRole: _selectedRole,
+      rememberSession: _rememberMe,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Berhasil masuk ke Benevo!'),
           backgroundColor: AppColors.primary,
         ),
       );
-      _navigateAfterLogin('Hanzel');
-      return;
-    }
 
-    try {
-      final result = await AuthSession.instance.login(
-        _identifierController.text.trim(),
-        _passwordController.text,
+      _navigateAfterLogin(
+        result.userName ??
+            (_selectedRole == 'operator' ? 'Operator' : 'Donatur'),
       );
-
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (result.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Berhasil masuk ke Benevo!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-        _navigateAfterLogin(
-          result.userName ??
-              (_selectedRole == 'operator' ? 'Operator' : 'Donatur'),
-        );
-      } else if ((result.errorMessage ?? '').contains('Tidak dapat terhubung')) {
-        // Fallback jika server backend belum berjalan: tetap masuk ke halaman utama
-        final rawEmail = _identifierController.text.trim();
-        final fallbackName = rawEmail.contains('@')
-            ? rawEmail.split('@').first
-            : (rawEmail.isNotEmpty
-                ? rawEmail
-                : (_selectedRole == 'operator' ? 'Operator' : 'Donatur'));
-        _navigateAfterLogin(fallbackName);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.errorMessage ?? 'Login gagal'),
-            backgroundColor: const Color(0xFFD32F2F),
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Terjadi kesalahan koneksi: $e'),
+          content: Text(result.errorMessage ?? 'Login gagal'),
           backgroundColor: const Color(0xFFD32F2F),
         ),
       );
     }
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Terjadi kesalahan koneksi: $e'),
+        backgroundColor: const Color(0xFFD32F2F),
+      ),
+    );
   }
+}
 
   void _handleAnonymousLogin() {
     AuthSession.instance.clear();

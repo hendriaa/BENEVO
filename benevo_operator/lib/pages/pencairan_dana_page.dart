@@ -1,19 +1,26 @@
+import 'dart:io' show File, Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
 import '../models/campaign_management_item.dart';
 import '../models/disbursement_request.dart';
 import '../models/operator_dashboard_data.dart';
+import '../services/operator_api_service.dart';
 import '../widgets/bank_method_badge.dart';
 import '../widgets/benevo_logo.dart';
 import 'status_pencairan_dana_page.dart';
 
 class PencairanDanaPage extends StatefulWidget {
   final CampaignManagementItem campaign;
+  final OperatorApiService? apiService;
 
   const PencairanDanaPage({
     super.key,
     required this.campaign,
+    this.apiService,
   });
 
   @override
@@ -45,13 +52,22 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
   final _purposeController = TextEditingController();
   final _newsController = TextEditingController();
 
+  late final OperatorApiService _apiService;
   String? _selectedBank;
   final List<SupportingDocument> _documents = [];
   bool _isAgreed = false;
+  bool _isSubmitting = false;
+
+  bool get _useLiveApi {
+    if (widget.apiService != null) return true;
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
 
   @override
   void initState() {
     super.initState();
+    _apiService = widget.apiService ?? OperatorApiService.instance;
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -138,11 +154,41 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
     }
   }
 
-  void _attachSampleDocuments() {
+  Future<void> _attachDocuments() async {
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (isTest) {
+      setState(() {
+        _documents
+          ..clear()
+          ..addAll(_dummyDocuments);
+      });
+      return;
+    }
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+    if (files.isEmpty || !mounted) return;
+
+    final picked = files.take(5).map((f) {
+      final ext = (f.extension ?? 'PDF').toUpperCase();
+      final fileSize = f.path != null ? File(f.path!).lengthSync() : 0;
+      final sizeMb = fileSize >= 1048576
+          ? '${(fileSize / 1048576).toStringAsFixed(1)} MB'
+          : '${(fileSize / 1024).ceil()} KB';
+      return SupportingDocument(
+        fileName: f.name,
+        fileSize: sizeMb,
+        fileType: ext,
+        filePath: f.path,
+      );
+    }).toList();
+
     setState(() {
       _documents
         ..clear()
-        ..addAll(_dummyDocuments);
+        ..addAll(picked);
     });
   }
 
@@ -152,7 +198,8 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
     });
   }
 
-  void _submitDisbursement() {
+  Future<void> _submitDisbursement() async {
+    if (_isSubmitting) return;
     if (_selectedBank == null) {
       _showError('Silakan pilih metode bank rekening tujuan.');
       return;
@@ -183,23 +230,54 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
     }
 
     final formattedBank = _selectedBank!.replaceAll(' (VA)', '(VA)');
-    final request = DisbursementRequest(
-      campaignTitle: widget.campaign.title,
-      amount: widget.campaign.collectedAmount,
-      bankName: 'Bank - $formattedBank',
-      accountNumber: _accountController.text.trim(),
-      ownerName: _ownerController.text.trim(),
-      purpose: _purposeController.text.trim(),
-      updateNews: _newsController.text.trim(),
-      documents: List<SupportingDocument>.from(_documents),
-      submittedAt: '20/11/2026 10:28',
-    );
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (context) => StatusPencairanDanaPage(request: request),
-      ),
-    );
+    if (!_useLiveApi) {
+      final request = DisbursementRequest(
+        campaignTitle: widget.campaign.title,
+        amount: widget.campaign.effectiveDisburseAmount,
+        bankName: 'Bank - $formattedBank',
+        accountNumber: _accountController.text.trim(),
+        ownerName: _ownerController.text.trim(),
+        purpose: _purposeController.text.trim(),
+        updateNews: _newsController.text.trim(),
+        documents: List<SupportingDocument>.from(_documents),
+        submittedAt: '20/11/2026 10:28',
+      );
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => StatusPencairanDanaPage(request: request),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final created = await _apiService.submitPayout(
+        campaignId: widget.campaign.id,
+        amount: widget.campaign.effectiveDisburseAmount,
+        bankName: 'Bank - $formattedBank',
+        accountNumber: _accountController.text.trim(),
+        ownerName: _ownerController.text.trim(),
+        purpose: _purposeController.text.trim(),
+        updateNews: _newsController.text.trim(),
+        documentFilePaths: _documents
+            .map((d) => d.filePath)
+            .whereType<String>()
+            .toList(),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => StatusPencairanDanaPage(request: created),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showError(e.toString());
+    }
   }
 
   void _showError(String message) {
@@ -236,7 +314,7 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
                   const SizedBox(height: 6),
                   _ReadOnlyLavenderBox(
                     text:
-                        'Rp ${OperatorDashboardData.formatDotNumber(campaign.collectedAmount)}',
+                        'Rp ${OperatorDashboardData.formatDotNumber(campaign.effectiveDisburseAmount)}',
                   ),
                   const SizedBox(height: 12),
                   const _SectionLabel('Rekening Tujuan'),
@@ -416,7 +494,7 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
                   if (_documents.isEmpty)
                     InkWell(
                       key: const ValueKey('add_document_button'),
-                      onTap: _attachSampleDocuments,
+                      onTap: _attachDocuments,
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -574,7 +652,7 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
                           height: 44,
                           child: ElevatedButton(
                             key: const ValueKey('submit_pencairan_button'),
-                            onPressed: _submitDisbursement,
+                            onPressed: _isSubmitting ? null : _submitDisbursement,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: AppColors.white,
@@ -583,13 +661,22 @@ class _PencairanDanaPageState extends State<PencairanDanaPage> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            child: const Text(
-                              'Ajukan Pencairan',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Ajukan Pencairan',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                           ),
                         ),
                       ),

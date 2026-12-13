@@ -1,18 +1,24 @@
+import 'dart:io' show Platform;
+import 'package:benevo_mobile/core/services/auth_session.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
 import '../data/operator_dummy_data.dart';
 import '../models/expense_record_item.dart';
+import '../services/operator_api_service.dart';
 import '../utils/operator_navigation.dart';
 import '../widgets/operator_bottom_nav_bar.dart';
 import '../widgets/operator_top_app_bar.dart';
 
 class CatatanPengeluaranPage extends StatefulWidget {
   final String? operatorName;
+  final OperatorApiService? apiService;
 
   const CatatanPengeluaranPage({
     super.key,
     this.operatorName,
+    this.apiService,
   });
 
   @override
@@ -20,9 +26,25 @@ class CatatanPengeluaranPage extends StatefulWidget {
 }
 
 class _CatatanPengeluaranPageState extends State<CatatanPengeluaranPage> {
+  late final OperatorApiService _apiService;
+  List<ExpenseRecordItem> _records = const [];
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  bool get _useLiveApi {
+    if (widget.apiService != null) return true;
+    final isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    return AuthSession.instance.isLoggedIn || !isTest;
+  }
+
   @override
   void initState() {
     super.initState();
+    _apiService = widget.apiService ?? OperatorApiService.instance;
+    if (!_useLiveApi) {
+      _records = OperatorDummyData.expenseRecords;
+    }
+
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -31,26 +53,82 @@ class _CatatanPengeluaranPageState extends State<CatatanPengeluaranPage> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
+
+    if (_useLiveApi) {
+      _loadExpenses();
+    }
+  }
+
+  Future<void> _loadExpenses() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final items = await _apiService.fetchExpenses();
+      if (!mounted) return;
+      setState(() {
+        _records = items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.toString();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    const records = OperatorDummyData.expenseRecords;
-
     return Scaffold(
       backgroundColor: AppColors.dashboardBackground,
       body: Column(
         children: [
           OperatorTopAppBar(
             title: 'Catatan Pengeluaran',
-            operatorName: widget.operatorName ?? 'Operator Benevo',
+            operatorName: AuthSession.instance.userName ??
+                widget.operatorName ??
+                'Operator Benevo',
           ),
           Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
-              child: const _ExpenseRecordTable(records: records),
-            ),
+            child: _isLoading && _records.isEmpty
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  )
+                : _errorMessage != null && _records.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.error,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _loadExpenses,
+                              child: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: _useLiveApi ? _loadExpenses : () async {},
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
+                          child: _ExpenseRecordTable(records: _records),
+                        ),
+                      ),
           ),
         ],
       ),
@@ -104,96 +182,108 @@ class _ExpenseRecordTable extends StatelessWidget {
                 ),
               ),
             ),
-            ...List.generate(records.length, (index) {
-              final item = records[index];
-              final rowColor = index.isEven
-                  ? const Color(0xFFF3F1F7)
-                  : AppColors.white;
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: rowColor,
-                  border: index < records.length - 1
-                      ? const Border(
-                          bottom: BorderSide(
-                            color: Color(0xFFEAE6F2),
-                            width: 1,
-                          ),
-                        )
-                      : null,
-                ),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 19,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 10,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                item.date,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 9.0,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF4B4656),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                item.time,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w400,
-                                  color: Color(0xFF7D788C),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const _BodyDivider(),
-                      _BodyCell(
-                        flex: 17,
-                        text: item.disbursementMethod,
-                      ),
-                      const _BodyDivider(),
-                      _BodyCell(
-                        flex: 26,
-                        text: item.campaignTitle,
-                        fontSize: 8.5,
-                      ),
-                      const _BodyDivider(),
-                      _BodyCell(
-                        flex: 22,
-                        text: item.description,
-                        fontSize: 8.5,
-                      ),
-                      const _BodyDivider(),
-                      Expanded(
-                        flex: 16,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 3,
-                              vertical: 8,
-                            ),
-                            child: _ExpenseStatusPill(status: item.status),
-                          ),
-                        ),
-                      ),
-                    ],
+            if (records.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Belum ada catatan pengeluaran atau pengajuan pencairan.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              );
-            }),
+              )
+            else
+              ...List.generate(records.length, (index) {
+                final item = records[index];
+                final rowColor = index.isEven
+                    ? const Color(0xFFF3F1F7)
+                    : AppColors.white;
+
+                return Container(
+                  decoration: BoxDecoration(
+                    color: rowColor,
+                    border: index < records.length - 1
+                        ? const Border(
+                            bottom: BorderSide(
+                              color: Color(0xFFEAE6F2),
+                              width: 1,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 19,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 10,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  item.date,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 9.0,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF4B4656),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.time,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w400,
+                                    color: Color(0xFF7D788C),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const _BodyDivider(),
+                        _BodyCell(
+                          flex: 17,
+                          text: item.disbursementMethod,
+                        ),
+                        const _BodyDivider(),
+                        _BodyCell(
+                          flex: 26,
+                          text: item.campaignTitle,
+                          fontSize: 8.5,
+                        ),
+                        const _BodyDivider(),
+                        _BodyCell(
+                          flex: 22,
+                          text: item.description,
+                          fontSize: 8.5,
+                        ),
+                        const _BodyDivider(),
+                        Expanded(
+                          flex: 16,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 8,
+                              ),
+                              child: _ExpenseStatusPill(status: item.status),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
           ],
         ),
       ),
