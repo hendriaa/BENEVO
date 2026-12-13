@@ -9,6 +9,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignUpdateController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OperatorRegistrationController;
 
 // Login
 Route::post('/login', [AuthController::class, 'login']);
@@ -79,6 +80,8 @@ Route::get('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'i
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/operator-registration', [OperatorRegistrationController::class, 'store']);
+    Route::get('/operator-registration/status', [OperatorRegistrationController::class, 'status']);
 
     // Riwayat Notifikasi (Semua, Riwayat, Kabar, Status)
     Route::get('/notifications', [NotificationController::class, 'index']);
