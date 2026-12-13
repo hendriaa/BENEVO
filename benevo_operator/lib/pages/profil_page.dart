@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../config/app_colors.dart';
 import '../widgets/operator_top_app_bar.dart';
-import 'login_page.dart';
+import '../utils/operator_navigation.dart';
 
 /// Halaman Profil Mobile Operator BENEVO.
 class ProfilPage extends StatefulWidget {
@@ -122,7 +122,7 @@ class _ProfilPageState extends State<ProfilPage> {
   void _handleLogout() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (context) => const LoginPage(),
+        builder: (context) => buildOperatorLoginScreen(),
       ),
       (route) => false,
     );

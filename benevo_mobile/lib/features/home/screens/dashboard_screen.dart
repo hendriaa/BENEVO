@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
-import '../../../core/services/auth_session.dart';
 import '../widgets/campaign_card.dart';
 import '../widgets/category_item.dart';
 import '../widgets/benevo_bottom_nav_bar.dart';
@@ -8,10 +7,10 @@ import '../../donation/screens/campaign_detail_screen.dart';
 import '../../donation/models/campaign_model.dart';
 import '../../donation/screens/donation_catalog_screen.dart';
 import '../../inbox/screens/inbox_screen.dart';
-import '../../fundraiser/screens/fundraiser_screen.dart';
-import '../../auth/widgets/incognito_icon.dart';
-import '../../auth/screens/login_screen.dart';
-import '../../profile/screens/edit_profile_screen.dart';
+import '../../operator_registration/screens/operator_mode_intro_screen.dart';
+import '../../operator_registration/screens/operator_registration_intro_screen.dart';
+import '../../operator_registration/services/operator_registration_service.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../../celengan/screens/celengan_benevo_screen.dart';
 import 'category_campaigns_screen.dart';
 import 'search_screen.dart';
@@ -65,24 +64,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     {'title': 'Difabel', 'icon': Icons.accessible_rounded},
   ];
 
+  void _scrollCategoriesLeft() {
+    if (_categoryScrollController.hasClients) {
+      final maxScroll = _categoryScrollController.position.maxScrollExtent;
+      final currentScroll = _categoryScrollController.offset;
+      final targetScroll = (currentScroll - 240).clamp(0.0, maxScroll);
+      _categoryScrollController.animateTo(
+        targetScroll,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   void _scrollCategoriesRight() {
     if (_categoryScrollController.hasClients) {
       final maxScroll = _categoryScrollController.position.maxScrollExtent;
       final currentScroll = _categoryScrollController.offset;
-      if (currentScroll >= maxScroll - 10) {
-        _categoryScrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
-        );
-      } else {
-        final targetScroll = (currentScroll + 240).clamp(0.0, maxScroll);
-        _categoryScrollController.animateTo(
-          targetScroll,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-        );
-      }
+      final targetScroll = (currentScroll + 240).clamp(0.0, maxScroll);
+      _categoryScrollController.animateTo(
+        targetScroll,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
@@ -127,14 +131,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
               });
             },
           ),
-          FundraiserScreen(
+          ListenableBuilder(
+            listenable: OperatorRegistrationService.instance,
+            builder: (context, _) {
+              final isApproved = OperatorRegistrationService.instance.status ==
+                  OperatorRegistrationStatus.approved;
+              if (isApproved) {
+                return OperatorModeIntroScreen(
+                  onBackToHome: () {
+                    setState(() {
+                      _currentNavIndex = 0;
+                    });
+                  },
+                );
+              }
+              return OperatorRegistrationIntroScreen(
+                isAnonymous: widget.isAnonymous,
+                onBackToHome: () {
+                  setState(() {
+                    _currentNavIndex = 0;
+                  });
+                },
+              );
+            },
+          ),
+          ProfileScreen(
+            userName: _profileUserName,
+            userHandle: _profileHandle,
+            isAnonymous: widget.isAnonymous,
             onBackToHome: () {
               setState(() {
                 _currentNavIndex = 0;
               });
             },
+            onProfileUpdated: (name, handle) {
+              setState(() {
+                if (name != null) _profileUserName = name;
+                if (handle != null) _profileHandle = handle;
+              });
+            },
           ),
-          _buildProfileTab(displayName),
         ],
       ),
       bottomNavigationBar: BenevoBottomNavBar(
@@ -541,295 +577,393 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // Featured Campaign Card
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const CampaignDetailScreen(),
+                    child: Builder(
+                      builder: (context) {
+                        final featuredCampaign =
+                            CampaignModel.nttEarthquakeCampaign;
+                        final isFrozen = featuredCampaign.isFrozen;
+                        final imageWidget = Image.asset(
+                          'assets/images/campaigns/s2_ntt.png',
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            height: 180,
+                            color: isFrozen
+                                ? const Color(0xFFCFCFCF)
+                                : const Color(0xFFD9D0EB),
+                            child: Center(
+                              child: Icon(
+                                Icons.image_rounded,
+                                size: 48,
+                                color: isFrozen
+                                    ? const Color(0xFF8C8C8C)
+                                    : AppColors.primary,
+                              ),
+                            ),
                           ),
                         );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.10),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Main Featured Image with Tag Badges
-                          ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(22),
-                            ),
-                            child: Stack(
-                              children: [
-                                Image.asset(
-                                  'assets/images/campaigns/s2_ntt.png',
-                                  height: 180,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Container(
-                                    height: 180,
-                                    color: const Color(0xFFD9D0EB),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.image_rounded,
-                                        size: 48,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
+
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => CampaignDetailScreen(
+                                  campaign: featuredCampaign,
                                 ),
-                                // Bottom-left Tag: "Hingga 03/10/2030"
-                                Positioned(
-                                  bottom: 10,
-                                  left: 10,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFDE87B),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      'Hingga 03/10/2030',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF4A3B05),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // Bottom-right Tag: "9.610 Donatur"
-                                Positioned(
-                                  bottom: 10,
-                                  right: 10,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF1E172C).withValues(alpha: 0.65),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      '9.610 Donatur',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isFrozen
+                                  ? const Color(0xFFE0E0E0)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isFrozen
+                                      ? Colors.black.withValues(alpha: 0.10)
+                                      : AppColors.primary
+                                          .withValues(alpha: 0.10),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 6),
                                 ),
                               ],
                             ),
-                          ),
-
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Title
-                                const Text(
-                                  'Bantuan Bencana Gempa NTT: Sandang, Pangan, Papan',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                    height: 1.3,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 6),
-
-                                // Organizer Line
-                                const Row(
-                                  children: [
-                                    Text(
-                                      'Benevo',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    SizedBox(width: 4),
-                                    Icon(
-                                      Icons.verified_rounded,
-                                      color: AppColors.primary,
-                                      size: 14,
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 10),
-
-                                // Progress Bar
+                                // Main Featured Image with Tag Badges
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: const LinearProgressIndicator(
-                                    value: 0.566,
-                                    minHeight: 7,
-                                    backgroundColor: Color(0xFFEFEAF7),
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF502E88),
-                                    ),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(22),
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      isFrozen
+                                          ? ColorFiltered(
+                                              colorFilter:
+                                                  AppColors.grayscaleFilter,
+                                              child: imageWidget,
+                                            )
+                                          : imageWidget,
+                                      if (!isFrozen) ...[
+                                        // Bottom-left Tag: "Hingga 03/10/2030"
+                                        Positioned(
+                                          bottom: 10,
+                                          left: 10,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFDE87B),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Text(
+                                              'Hingga 03/10/2030',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w800,
+                                                color: Color(0xFF4A3B05),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        // Bottom-right Tag: "9.610 Donatur"
+                                        Positioned(
+                                          bottom: 10,
+                                          right: 10,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF1E172C)
+                                                  .withValues(alpha: 0.65),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Text(
+                                              '9.610 Donatur',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
 
-                                const SizedBox(height: 8),
-
-                                // Donation Stats (Stacked)
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Total Donasi:',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: Color(0xFF756F82),
-                                        fontWeight: FontWeight.w500,
+                                Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Title
+                                      Text(
+                                        featuredCampaign.title,
+                                        style: TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: isFrozen
+                                              ? const Color(0xFF7D7D7D)
+                                              : AppColors.textPrimary,
+                                          height: 1.3,
+                                        ),
                                       ),
-                                    ),
-                                    SizedBox(height: 3),
-                                    Text(
-                                      'RP 566.000.000 / 1.000.000.000',
-                                      style: TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF321B59),
-                                      ),
-                                    ),
-                                  ],
-                                ),
 
-                                const SizedBox(height: 14),
+                                      const SizedBox(height: 6),
 
-                                // Action Buttons: "Berdonasi", Share, Flag
-                                Row(
-                                  children: [
-                                    // "Berdonasi" button
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 46,
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const CampaignDetailScreen(
-                                                  openDonationImmediately: true,
-                                                ),
+                                      // Organizer Line
+                                      Row(
+                                        children: [
+                                          Text(
+                                            'Benevo',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isFrozen
+                                                  ? const Color(0xFF8C8C8C)
+                                                  : AppColors.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.verified_rounded,
+                                            color: isFrozen
+                                                ? const Color(0xFF8C8C8C)
+                                                : AppColors.primary,
+                                            size: 14,
+                                          ),
+                                          if (isFrozen) ...[
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              'â€¢ ${featuredCampaign.frozenMessage}',
+                                              style: const TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF6B6B6B),
                                               ),
-                                            );
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            shape: RoundedRectangleBorder(
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+
+                                      const SizedBox(height: 10),
+
+                                      // Progress Bar
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: LinearProgressIndicator(
+                                          value: 0.566,
+                                          minHeight: 7,
+                                          backgroundColor: isFrozen
+                                              ? const Color(0xFFD0D0D0)
+                                              : const Color(0xFFEFEAF7),
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                            isFrozen
+                                                ? const Color(0xFF909090)
+                                                : const Color(0xFF502E88),
+                                          ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 8),
+
+                                      // Donation Stats (Stacked)
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Total Donasi:',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: isFrozen
+                                                  ? const Color(0xFF8C8C8C)
+                                                  : const Color(0xFF756F82),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            'RP 566.000.000 / 1.000.000.000',
+                                            style: TextStyle(
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: isFrozen
+                                                  ? const Color(0xFF7A7A7A)
+                                                  : const Color(0xFF321B59),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
+                                      const SizedBox(height: 14),
+
+                                      // Action Buttons: "Berdonasi", Share, Flag
+                                      Row(
+                                        children: [
+                                          // "Berdonasi" button
+                                          Expanded(
+                                            child: GestureDetector(
+                                              onTap: isFrozen ? () {} : null,
+                                              child: SizedBox(
+                                                height: 46,
+                                                child: ElevatedButton(
+                                                onPressed: isFrozen
+                                                    ? null
+                                                    : () {
+                                                        Navigator.of(context)
+                                                            .push(
+                                                          MaterialPageRoute(
+                                                            builder: (_) =>
+                                                                CampaignDetailScreen(
+                                                              campaign:
+                                                                  featuredCampaign,
+                                                              openDonationImmediately:
+                                                                  true,
+                                                            ),
+                                                          ),
+                                                        );
+                                                      },
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      AppColors.primary,
+                                                  foregroundColor: Colors.white,
+                                                  disabledBackgroundColor:
+                                                      const Color(0xFFA8A8A8),
+                                                  disabledForegroundColor:
+                                                      const Color(0xFFEAEAEA),
+                                                  elevation: 0,
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            14),
+                                                  ),
+                                                ),
+                                                child: isFrozen
+                                                    ? const Text(
+                                                        'Berdonasi',
+                                                        style: TextStyle(
+                                                          fontSize: 14.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      )
+                                                    : const Row(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .center,
+                                                        children: [
+                                                          Text(
+                                                            'Berdonasi',
+                                                            style: TextStyle(
+                                                              fontSize: 14.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                          SizedBox(width: 6),
+                                                          Icon(
+                                                            Icons
+                                                                .favorite_border_rounded,
+                                                            size: 18,
+                                                          ),
+                                                        ],
+                                                      ),
+                                              ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(width: 10),
+
+                                          // Share button
+                                          Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              color: isFrozen
+                                                  ? const Color(0xFFC2C2C2)
+                                                  : const Color(0xFF8F7EBA),
                                               borderRadius:
                                                   BorderRadius.circular(14),
                                             ),
-                                          ),
-                                          child: const Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                'Berdonasi',
-                                                style: TextStyle(
-                                                  fontSize: 14.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
+                                            child: IconButton(
+                                              icon: const Icon(
+                                                Icons.share_rounded,
+                                                color: Colors.white,
+                                                size: 20,
                                               ),
-                                              SizedBox(width: 6),
-                                              Icon(
-                                                Icons.favorite_border_rounded,
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(width: 10),
-
-                                    // Share button
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF8F7EBA),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: IconButton(
-                                        icon: const Icon(
-                                          Icons.share_rounded,
-                                          color: Colors.white,
-                                          size: 20,
-                                        ),
-                                        onPressed: () => _showNotification(
-                                          'Bagikan kampanye Bencana NTT',
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(width: 8),
-
-                                    // Flag / Report button
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEDE9F5),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: IconButton(
-                                        tooltip: 'Laporkan Kampanye',
-                                        icon: const Icon(
-                                          Icons.outlined_flag_rounded,
-                                          color: Color(0xFF5E5175),
-                                          size: 20,
-                                        ),
-                                        onPressed: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const CampaignDetailScreen(
-                                                openReportImmediately: true,
+                                              onPressed: () => _showNotification(
+                                                'Bagikan kampanye Bencana NTT',
                                               ),
                                             ),
-                                          );
-                                        },
+                                          ),
+
+                                          const SizedBox(width: 8),
+
+                                          // Flag / Report button
+                                          Container(
+                                            width: 46,
+                                            height: 46,
+                                            decoration: BoxDecoration(
+                                              color: isFrozen
+                                                  ? const Color(0xFFD4D4D4)
+                                                  : const Color(0xFFEDE9F5),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            child: IconButton(
+                                              tooltip: 'Laporkan Kampanye',
+                                              icon: Icon(
+                                                Icons.outlined_flag_rounded,
+                                                color: isFrozen
+                                                    ? const Color(0xFF757575)
+                                                    : const Color(0xFF5E5175),
+                                                size: 20,
+                                              ),
+                                              onPressed: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        CampaignDetailScreen(
+                                                      campaign:
+                                                          featuredCampaign,
+                                                      openReportImmediately:
+                                                          true,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
-                ),
 
                   const SizedBox(height: 24),
 
@@ -848,15 +982,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             letterSpacing: -0.2,
                           ),
                         ),
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          icon: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textSecondary,
-                            size: 24,
-                          ),
-                          onPressed: _scrollCategoriesRight,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const ValueKey('category_scroll_left_btn'),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(
+                                Icons.chevron_left_rounded,
+                                color: AppColors.textSecondary,
+                                size: 24,
+                              ),
+                              onPressed: _scrollCategoriesLeft,
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const ValueKey('category_scroll_right_btn'),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.textSecondary,
+                                size: 24,
+                              ),
+                              onPressed: _scrollCategoriesRight,
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -868,6 +1020,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   SizedBox(
                     height: 104,
                     child: ListView.separated(
+                      key: const ValueKey('category_list_view'),
                       controller: _categoryScrollController,
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
@@ -1014,299 +1167,5 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       );
-  }
-
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Yakin Anda mau Keluar dari\nAplikasi?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF2C1952),
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text(
-                        'Batal',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        final navigator = Navigator.of(context);
-                        Navigator.pop(ctx);
-                        await AuthSession.instance.logout();
-                        if (!mounted) return;
-                        navigator.pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
-                          (route) => false,
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF482D79),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: const Text(
-                        'Keluar',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileTab(String displayName) {
-    final isAnonymous = widget.isAnonymous;
-
-    return Column(
-      children: [
-        // Solid Purple Header "Informasi Akun" with back arrow
-        Container(
-          color: AppColors.primary,
-          child: SafeArea(
-            bottom: false,
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    onPressed: () {
-                      setState(() {
-                        _currentNavIndex = 0; // Return to Home tab
-                      });
-                    },
-                  ),
-                  const Text(
-                    'Informasi Akun',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        // Profile details card (White background)
-        Expanded(
-          child: Container(
-            color: Colors.white,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                children: [
-                  const SizedBox(height: 24),
-
-                  // Avatar
-                  if (isAnonymous)
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFA5A5A5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: IncognitoIcon(
-                          size: 56,
-                          color: Colors.white,
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFD6D6D6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        color: Color(0xFF757575),
-                        size: 56,
-                      ),
-                    ),
-
-                  const SizedBox(height: 14),
-
-                  // Username / Display Name
-                  Text(
-                    isAnonymous ? 'Anonymous #03' : _profileUserName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF333333),
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-
-                  // If logged in: Show handle and "Edit Profil" button
-                  if (!isAnonymous) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      _profileHandle,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF8E8E93),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: () async {
-                        final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => EditProfileScreen(
-                              currentName: _profileUserName,
-                              currentHandle: _profileHandle,
-                            ),
-                          ),
-                        );
-                        if (result != null && result is Map<String, dynamic>) {
-                          setState(() {
-                            if (result['name'] != null) {
-                              _profileUserName = result['name'];
-                            }
-                            if (result['handle'] != null) {
-                              _profileHandle = result['handle'];
-                            }
-                          });
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF40286E),
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF40286E).withValues(alpha: 0.28),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 13.5,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Edit Profil',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 24),
-
-                  // Thick Divider Separator (8px light grey bar)
-                  Container(
-                    height: 8,
-                    width: double.infinity,
-                    color: const Color(0xFFE8E8EC),
-                  ),
-
-                  // "Log Out" Item
-                  InkWell(
-                    onTap: _showLogoutDialog,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.logout_rounded,
-                            color: AppColors.primary,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 14),
-                          const Text(
-                            'Log Out',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFD32F2F),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Divider(height: 1, thickness: 1, color: Color(0xFFF0F0F3)),
-
-                  const SizedBox(height: 90), // Bottom padding for floating nav bar
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }

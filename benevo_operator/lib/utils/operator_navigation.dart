@@ -1,8 +1,22 @@
+import 'package:benevo_mobile/features/auth/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import '../pages/catatan_pengeluaran_page.dart';
 import '../pages/dashboard_page.dart';
 import '../pages/manajemen_kampanye_page.dart';
 import '../pages/pemasukan_dana_page.dart';
+
+Widget buildOperatorLoginScreen() {
+  return LoginScreen(
+    initialRole: 'operator',
+    onOperatorLoginSuccess: (context, operatorName) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => DashboardPage(operatorName: operatorName),
+        ),
+      );
+    },
+  );
+}
 
 void navigateOperatorTab(
   BuildContext context, {

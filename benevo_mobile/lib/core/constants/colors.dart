@@ -26,4 +26,12 @@ class AppColors {
 
   // Accent
   static const Color accentHeart = Color(0xFFF6E784);
+
+  // Grayscale filter for frozen campaigns
+  static const ColorFilter grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
 }
