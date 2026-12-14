@@ -74,6 +74,30 @@ class AdminController extends Controller
     }
 
     /**
+     * Manajemen Kampanye Admin (daftar seluruh kampanye & statistik status).
+     */
+    public function manajemenKampanye(): View
+    {
+        $campaigns = Campaign::with(['operator:user_id,name', 'category:category_id,category_name'])
+            ->withSum(['donations as dana_terkumpul' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $totalBerjalan = Campaign::where('status', 'active')->count();
+        $dibekukanCount = Campaign::where('status', 'cancelled')->count();
+        $ditinjauCount = (int) DB::table('campaign_reports')->where('status', 'pending')->count();
+        $pengajuanCount = Campaign::where('status', 'pending')->count();
+
+        return view('manajemen-kampanye', compact(
+            'campaigns',
+            'totalBerjalan',
+            'dibekukanCount',
+            'ditinjauCount',
+            'pengajuanCount'
+        ));
+    }
+
+    /**
      * F013: Daftar kampanye yang dilaporkan / ditinjau.
      */
     public function kampanyeDitinjau(): View

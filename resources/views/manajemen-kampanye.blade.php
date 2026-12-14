@@ -1020,7 +1020,7 @@
             <div class="stat-card">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Total Berjalan</div>
-                    <div class="stat-card-value">114</div>
+                    <div class="stat-card-value">{{ $totalBerjalan ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1030,7 +1030,7 @@
             <div class="stat-card">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Dibekukan</div>
-                    <div class="stat-card-value">3</div>
+                    <div class="stat-card-value">{{ $dibekukanCount ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1040,7 +1040,7 @@
             <a href="{{ route('kampanye-ditinjau') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Ditinjau</div>
-                    <div class="stat-card-value" style="color: #211b2d;">1</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ $ditinjauCount ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1050,7 +1050,7 @@
             <a href="{{ route('pengajuan-kampanye') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Pengajuan Kampanye</div>
-                    <div class="stat-card-value" style="color: #211b2d;">4</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ $pengajuanCount ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>

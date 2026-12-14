@@ -18,7 +18,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/peninjauan-pencairan-dana', [AdminController::class, 'peninjauanPencairanDana'])->name('peninjauan-pencairan-dana');
     Route::post('/peninjauan-pencairan-dana/{id}/setujui', [AdminController::class, 'setujuiPencairan'])->name('admin.pencairan.setujui');
     Route::post('/peninjauan-pencairan-dana/{id}/tolak', [AdminController::class, 'tolakPencairan'])->name('admin.pencairan.tolak');
-    Route::get('/manajemen-kampanye', fn () => view('manajemen-kampanye'))->name('manajemen-kampanye');
+    Route::get('/manajemen-kampanye', [AdminController::class, 'manajemenKampanye'])->name('manajemen-kampanye');
     Route::get('/donatur', fn () => view('donatur'))->name('donatur');
 
     // Kelola Akun Operator & Pendaftaran Operator
