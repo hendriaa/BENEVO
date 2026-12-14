@@ -1218,7 +1218,7 @@
                                 </svg>
                                 <span>Rata-rata donasi harian</span>
                             </div>
-                            <div class="side-stat-value">Rp2.567.091</div>
+                            <div class="side-stat-value">Rp{{ number_format($rataRataHarian ?? 0, 0, ',', '.') }}</div>
                         </div>
 
                         <div class="side-stat-pill">
@@ -1231,7 +1231,7 @@
                                 </svg>
                                 <span>Rata-rata donasi sebulan</span>
                             </div>
-                            <div class="side-stat-value">Rp15.901.374</div>
+                            <div class="side-stat-value">Rp{{ number_format($rataRataBulanan ?? 0, 0, ',', '.') }}</div>
                         </div>
                     </div>
                 </div>
@@ -1246,76 +1246,47 @@
                     </div>
 
                     <div class="campaign-list">
-                        <!-- Campaign 1 -->
-                        <div class="campaign-item">
-                            <img src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=150&q=80" alt="Karhutla" class="campaign-thumb">
-                            <div class="campaign-content">
-                                <div class="campaign-title-row">
-                                    <span class="campaign-name">Bantu padamkan Karhutla</span>
-                                    <span class="status-pill active">Aktif</span>
-                                </div>
-                                <div class="campaign-meta">Bencana Alam • Darurat • 30/10/2026</div>
-                                <div class="campaign-progress-row">
-                                    <div>
-                                        <span class="progress-collected">Rp 389.708.651</span>
-                                        <span class="progress-target">/ Rp 500.000.000</span>
+                        @forelse ($kampanyeTerbaru as $k)
+                            @php
+                                $terkumpul = (int) ($k->dana_terkumpul ?? 0);
+                                $target = (int) ($k->target_amount ?? 0);
+                                $pct = $target > 0 ? min(100, round(($terkumpul / $target) * 100)) : 0;
+                                $isFrozen = $k->status === 'frozen';
+                                $pillClass = $k->status === 'active' ? 'active' : ($isFrozen ? 'frozen' : 'done');
+                                $pillLabel = $k->status === 'active' ? 'Aktif' : ($isFrozen ? 'Beku' : ($k->status === 'completed' ? 'Selesai' : ucfirst($k->status ?? '-')));
+                            @endphp
+                            <div class="campaign-item">
+                                <img src="{{ $k->image_url ?? 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=150&q=80' }}" alt="{{ $k->title }}" class="campaign-thumb">
+                                <div class="campaign-content">
+                                    <div class="campaign-title-row">
+                                        <span class="campaign-name">{{ $k->title }}</span>
+                                        <span class="status-pill {{ $pillClass }}">{{ $pillLabel }}</span>
                                     </div>
-                                    <span class="progress-rate">67%</span>
-                                </div>
-                                <div class="progress-bar-wrap">
-                                    <div class="progress-bar-fill" style="width: 67%;"></div>
+                                    <div class="campaign-meta">{{ $k->category->category_name ?? 'Umum' }} • {{ $k->end_date ? $k->end_date->format('d/m/Y') : '-' }}</div>
+                                    <div class="campaign-progress-row">
+                                        <div>
+                                            <span class="progress-collected" @if($isFrozen) style="color: #e25b52;" @endif>Rp {{ number_format($terkumpul, 0, ',', '.') }}</span>
+                                            <span class="progress-target">/ Rp {{ number_format($target, 0, ',', '.') }}</span>
+                                        </div>
+                                        @if ($isFrozen)
+                                            <span class="progress-rate frozen-warn">
+                                                Ditangguhkan
+                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                                                </svg>
+                                            </span>
+                                        @else
+                                            <span class="progress-rate">{{ $pct }}%</span>
+                                        @endif
+                                    </div>
+                                    <div class="progress-bar-wrap">
+                                        <div class="progress-bar-fill {{ $isFrozen ? 'red' : '' }}" style="width: {{ $pct }}%;"></div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Campaign 2 -->
-                        <div class="campaign-item">
-                            <img src="https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=150&q=80" alt="Gempa NTT" class="campaign-thumb">
-                            <div class="campaign-content">
-                                <div class="campaign-title-row">
-                                    <span class="campaign-name">Bantuan Korban Gempa NTT</span>
-                                    <span class="status-pill done">Selesai</span>
-                                </div>
-                                <div class="campaign-meta">Bencana Alam • 10/10/2026</div>
-                                <div class="campaign-progress-row">
-                                    <div>
-                                        <span class="progress-collected">Rp 115.075.214</span>
-                                        <span class="progress-target">/ Rp 100.000.000</span>
-                                    </div>
-                                    <span class="progress-rate">100%</span>
-                                </div>
-                                <div class="progress-bar-wrap">
-                                    <div class="progress-bar-fill" style="width: 100%;"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Campaign 3 -->
-                        <div class="campaign-item">
-                            <img src="https://images.unsplash.com/photo-1516574187841-cb9cc2ca948b?auto=format&fit=crop&w=150&q=80" alt="Kanker Otak Adik Alya" class="campaign-thumb">
-                            <div class="campaign-content">
-                                <div class="campaign-title-row">
-                                    <span class="campaign-name">Operasi kanker otak adik Alya</span>
-                                    <span class="status-pill frozen">Beku</span>
-                                </div>
-                                <div class="campaign-meta">Medis • 16/10/2026</div>
-                                <div class="campaign-progress-row">
-                                    <div>
-                                        <span class="progress-collected" style="color: #e25b52;">Rp 35.310.694</span>
-                                        <span class="progress-target">/ Rp 70.000.000</span>
-                                    </div>
-                                    <span class="progress-rate frozen-warn">
-                                        Ditangguhkan
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                                        </svg>
-                                    </span>
-                                </div>
-                                <div class="progress-bar-wrap">
-                                    <div class="progress-bar-fill red" style="width: 50%;"></div>
-                                </div>
-                            </div>
-                        </div>
+                        @empty
+                            <div style="padding: 20px; text-align: center; color: #6e727e;">Belum ada kampanye.</div>
+                        @endforelse
                     </div>
 
                     <a href="{{ route('manajemen-kampanye') }}" class="card-footer-link">
@@ -1340,73 +1311,27 @@
                     </div>
 
                     <div class="donation-list">
-                        <!-- Donation 1 -->
-                        <div class="donation-item">
-                            <div class="donor-left">
-                                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="John Duck" class="donor-avatar">
-                                <div class="donor-info">
-                                    <span class="donor-name">John Duck</span>
-                                    <span class="donor-campaign">Bencana Alam - Darurat</span>
+                        @forelse ($donasiTerkini as $don)
+                            <div class="donation-item">
+                                <div class="donor-left">
+                                    <div class="donor-avatar-anon {{ $loop->even ? 'blue' : 'peach' }}">
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="donor-info">
+                                        <span class="donor-name">{{ $don->is_anonymous ? 'Anonymous' : ($don->donor_name ?? 'Donatur') }}</span>
+                                        <span class="donor-campaign">{{ $don->campaign_title }}{{ $don->category_name ? ' - ' . $don->category_name : '' }}</span>
+                                    </div>
+                                </div>
+                                <div class="donor-right">
+                                    <div class="donation-amount">+{{ number_format($don->amount, 0, ',', '.') }}</div>
+                                    <div class="donation-time">{{ $don->created_at ? \Carbon\Carbon::parse($don->created_at)->diffForHumans() : '-' }}</div>
                                 </div>
                             </div>
-                            <div class="donor-right">
-                                <div class="donation-amount">+5.000.000</div>
-                                <div class="donation-time">2 menit lalu</div>
-                            </div>
-                        </div>
-
-                        <!-- Donation 2 -->
-                        <div class="donation-item">
-                            <div class="donor-left">
-                                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt="Mia Mora" class="donor-avatar">
-                                <div class="donor-info">
-                                    <span class="donor-name">Mia Mora</span>
-                                    <span class="donor-campaign">Bantu Pemadaman Karhutla - Bencana Alam</span>
-                                </div>
-                            </div>
-                            <div class="donor-right">
-                                <div class="donation-amount">+450.000</div>
-                                <div class="donation-time">2 menit lalu</div>
-                            </div>
-                        </div>
-
-                        <!-- Donation 3 -->
-                        <div class="donation-item">
-                            <div class="donor-left">
-                                <div class="donor-avatar-anon peach">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-                                    </svg>
-                                </div>
-                                <div class="donor-info">
-                                    <span class="donor-name">Anonymous</span>
-                                    <span class="donor-campaign">Bantuan Korban NTT - Bencana Alam</span>
-                                </div>
-                            </div>
-                            <div class="donor-right">
-                                <div class="donation-amount">+920.000</div>
-                                <div class="donation-time">5 menit lalu</div>
-                            </div>
-                        </div>
-
-                        <!-- Donation 4 -->
-                        <div class="donation-item">
-                            <div class="donor-left">
-                                <div class="donor-avatar-anon blue">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-                                    </svg>
-                                </div>
-                                <div class="donor-info">
-                                    <span class="donor-name">Anonymous</span>
-                                    <span class="donor-campaign">Bantuan Korban NTT - Bencana Alam</span>
-                                </div>
-                            </div>
-                            <div class="donor-right">
-                                <div class="donation-amount">+25.000</div>
-                                <div class="donation-time">7 menit lalu</div>
-                            </div>
-                        </div>
+                        @empty
+                            <div style="padding: 20px; text-align: center; color: #6e727e;">Belum ada donasi masuk.</div>
+                        @endforelse
                     </div>
 
                     <a href="#" class="card-footer-link">

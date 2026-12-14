@@ -1186,67 +1186,42 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr data-status="menunggu" data-id="PD-2026-041" data-kampanye="Bantu Anak Yatim Dhuafa untuk Pendidikan" data-jumlah="Rp 65.000.000" data-rekening="Bank BCA 10***7890 - Surya Cahya" data-tujuan="Pembayaran SPP & perlengkapan sekolah 50 anak yatim">
-                                <td class="pencairan-id">PD-2026-041</td>
-                                <td>Bantu Anak Yatim Dhuafa untuk Pendidikan</td>
-                                <td><strong>Rp 65.000.000</strong></td>
-                                <td><span class="pencairan-badge menunggu">Menunggu</span></td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr data-status="disetujui" data-id="PD-2026-040" data-kampanye="Renovasi Masjid Al-Ikhlas" data-jumlah="Rp 42.500.000" data-rekening="Bank Mandiri 13***4421 - Yayasan Al-Ikhlas" data-tujuan="Pembelian material bangunan tahap 2">
-                                <td class="pencairan-id">PD-2026-040</td>
-                                <td>Renovasi Masjid Al-Ikhlas</td>
-                                <td><strong>Rp 42.500.000</strong></td>
-                                <td><span class="pencairan-badge disetujui">Disetujui</span></td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr data-status="disetujui" data-id="PD-2026-039" data-kampanye="Bantu Korban Banjir Bandang Demak" data-jumlah="Rp 30.000.000" data-rekening="Bank BRI 02***9912 - Posko Peduli Demak" data-tujuan="Pengadaan sembako, selimut, dan obat-obatan">
-                                <td class="pencairan-id">PD-2026-039</td>
-                                <td>Bantu Korban Banjir Bandang Demak</td>
-                                <td><strong>Rp 30.000.000</strong></td>
-                                <td><span class="pencairan-badge disetujui">Disetujui</span></td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr data-status="ditolak" data-id="PD-2026-038" data-kampanye="Pengadaan Ambulans Gratis Daerah" data-jumlah="Rp 120.000.000" data-rekening="Bank BNI 08***3310 - Komunitas Sehat" data-tujuan="Pembelian 1 unit mobil ambulans">
-                                <td class="pencairan-id">PD-2026-038</td>
-                                <td>Pengadaan Ambulans Gratis Daerah</td>
-                                <td><strong>Rp 120.000.000</strong></td>
-                                <td><span class="pencairan-badge ditolak">Ditolak</span></td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr data-status="menunggu" data-id="PD-2026-037" data-kampanye="Beasiswa Santri Berprestasi" data-jumlah="Rp 25.000.000" data-rekening="Bank BSI 71***5540 - Pondok Nurul Huda" data-tujuan="Beasiswa semester ganjil 20 santri">
-                                <td class="pencairan-id">PD-2026-037</td>
-                                <td>Beasiswa Santri Berprestasi</td>
-                                <td><strong>Rp 25.000.000</strong></td>
-                                <td><span class="pencairan-badge menunggu">Menunggu</span></td>
-                                <td style="text-align: center;">
-                                    <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    </button>
-                                </td>
-                            </tr>
+                            @forelse ($pencairanDana as $pd)
+                                @php
+                                    $st = strtolower($pd->status ?? 'pending');
+                                    $statusMap = [
+                                        'pending' => ['key' => 'menunggu', 'label' => 'Menunggu'],
+                                        'approved' => ['key' => 'disetujui', 'label' => 'Disetujui'],
+                                        'rejected' => ['key' => 'ditolak', 'label' => 'Ditolak'],
+                                    ];
+                                    $badge = $statusMap[$st] ?? ['key' => 'menunggu', 'label' => ucfirst($st)];
+                                    $pdCode = 'PD-' . ($pd->created_at ? \Carbon\Carbon::parse($pd->created_at)->format('Y') : date('Y')) . '-' . str_pad($pd->id, 3, '0', STR_PAD_LEFT);
+                                    $jumlahFmt = 'Rp ' . number_format($pd->amount ?? 0, 0, ',', '.');
+                                @endphp
+                                <tr data-status="{{ $badge['key'] }}" data-id="{{ $pdCode }}" data-kampanye="{{ $pd->campaign_title }}" data-jumlah="{{ $jumlahFmt }}" data-rekening="-" data-tujuan="{{ $pd->reason ?? '-' }}">
+                                    <td class="pencairan-id">{{ $pdCode }}</td>
+                                    <td>{{ $pd->campaign_title }}</td>
+                                    <td><strong>{{ $jumlahFmt }}</strong></td>
+                                    <td><span class="pencairan-badge {{ $badge['key'] }}">{{ $badge['label'] }}</span></td>
+                                    <td style="text-align: center;">
+                                        <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" style="text-align: center; padding: 24px; color: #6e727e;">
+                                        Belum ada pengajuan pencairan dana.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
 
                 <div class="pencairan-footer">
-                    <span id="pencairanCountInfo">Menampilkan 5 dari 10 Lainnya</span>
+                    <span id="pencairanCountInfo">Menampilkan {{ $pencairanDana->count() }} data</span>
                     <div class="pencairan-pagination">
                         <button type="button" class="pencairan-page-btn">&lsaquo;</button>
                         <button type="button" class="pencairan-page-btn active">1</button>

@@ -503,7 +503,7 @@
                     <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
                         <span class="refund-card-notif-dot" id="refundNotifDot" style="display: none;"></span>
                         <div class="stat-card-label">Refund</div>
-                        <div class="stat-card-value">5</div>
+                        <div class="stat-card-value">{{ $refundCount ?? 0 }}</div>
                     </a>
                     <a href="{{ route('pendaftaran-operator') }}" class="stat-card" style="text-decoration: none; color: inherit; cursor: pointer;">
                         <div class="stat-card-label">Pendaftaran Operator</div>

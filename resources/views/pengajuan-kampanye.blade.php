@@ -901,63 +901,30 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Row 1 -->
-                    <tr>
-                        <td class="td-pengaju">Jerehmy Owen</td>
-                        <td class="td-kampanye">Reboisasi Hutan Indonesia</td>
-                        <td class="td-kategori">Lingkungan</td>
-                        <td class="td-dikirim">09/10/2026</td>
-                        <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
-                        </td>
-                    </tr>
-                    <!-- Row 2 -->
-                    <tr>
-                        <td class="td-pengaju">Harelyn Laluan Madani</td>
-                        <td class="td-kampanye">Bantuan Operasi Kanker Pak Anton</td>
-                        <td class="td-kategori">Bantuan Medis</td>
-                        <td class="td-dikirim">19/10/2026</td>
-                        <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
-                        </td>
-                    </tr>
-                    <!-- Row 3 -->
-                    <tr>
-                        <td class="td-pengaju">Nuraini</td>
-                        <td class="td-kampanye">Bantu Operasi Jantung Adik Vasya</td>
-                        <td class="td-kategori">Balita dan Anak Sakit</td>
-                        <td class="td-dikirim">24/10/2026</td>
-                        <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
-                        </td>
-                    </tr>
-                    <!-- Row 4 (Active / Highlighted with solid purple button) -->
-                    <tr>
-                        <td class="td-pengaju">Vinka Fatma</td>
-                        <td class="td-kampanye">Banjir Bandang Fontaine</td>
-                        <td class="td-kategori">Bencana Alam</td>
-                        <td class="td-dikirim">30/09/2026</td>
-                        <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
-                        </td>
-                    </tr>
-                    <!-- Row 5 -->
-                    <tr>
-                        <td class="td-pengaju">Farah Qanita</td>
-                        <td class="td-kampanye">Mengadopsi Orang Utan</td>
-                        <td class="td-kategori">Menolong Hewan</td>
-                        <td class="td-dikirim">05/10/2026</td>
-                        <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
-                        </td>
-                    </tr>
+                    @forelse ($pengajuan as $item)
+                        <tr>
+                            <td class="td-pengaju">{{ $item->operator->name ?? '-' }}</td>
+                            <td class="td-kampanye">{{ $item->title }}</td>
+                            <td class="td-kategori">{{ $item->category->category_name ?? '-' }}</td>
+                            <td class="td-dikirim">{{ $item->created_at ? $item->created_at->format('d/m/Y') : '-' }}</td>
+                            <td class="td-action">
+                                <a href="{{ route('detail-pengajuan-kampanye', ['id' => $item->campaign_id]) }}" class="btn-periksa-outline">Periksa</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
+                                Belum ada pengajuan kampanye.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
 
             <!-- Table Footer -->
             <div class="table-footer">
                 <div class="table-info">
-                    Menampilkan <strong>5</strong> dari <strong>115</strong> Lainnya
+                    Menampilkan <strong>{{ $pengajuan->count() }}</strong> dari <strong>{{ $pengajuan->total() }}</strong> Lainnya
                 </div>
                 <div class="pagination">
                     <button class="page-btn">

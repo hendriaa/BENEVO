@@ -1020,7 +1020,7 @@
             <div class="stat-card">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Total Berjalan</div>
-                    <div class="stat-card-value">114</div>
+                    <div class="stat-card-value">{{ number_format($totalBerjalan) }}</div>
                 </div>
                 <div class="stat-card-arrow">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1030,7 +1030,7 @@
             <div class="stat-card">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Dibekukan</div>
-                    <div class="stat-card-value">3</div>
+                    <div class="stat-card-value">{{ number_format($totalDibekukan) }}</div>
                 </div>
                 <div class="stat-card-arrow">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1040,7 +1040,7 @@
             <a href="{{ route('kampanye-ditinjau') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Ditinjau</div>
-                    <div class="stat-card-value" style="color: #211b2d;">1</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ number_format($totalDitinjau) }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1050,7 +1050,7 @@
             <a href="{{ route('pengajuan-kampanye') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Pengajuan Kampanye</div>
-                    <div class="stat-card-value" style="color: #211b2d;">4</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ number_format($totalPengajuan) }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1074,81 +1074,42 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Row 1 -->
-                    <tr>
-                        <td class="td-id">K01</td>
-                        <td class="td-kampanye-name">Bantuan Bencana Gempa NTT</td>
-                        <td class="dana-cell">
-                            <div class="dana-amount">Rp 156,7 jt / Rp 200jt</div>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill" style="width: 78%;"></div>
-                            </div>
-                            <div class="progress-pct">78%</div>
-                        </td>
-                        <td class="td-donatur">312</td>
-                        <td class="td-sisa-waktu">12 hari</td>
-                        <td class="td-status"><span class="status-badge status-aktif">Aktif</span></td>
-                    </tr>
-                    <!-- Row 2 -->
-                    <tr>
-                        <td class="td-id">K02</td>
-                        <td class="td-kampanye-name">Darurat Karhutla Kalimantan</td>
-                        <td class="dana-cell">
-                            <div class="dana-amount">Rp 97,7 jt / Rp 150jt</div>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill" style="width: 65%;"></div>
-                            </div>
-                            <div class="progress-pct">65%</div>
-                        </td>
-                        <td class="td-donatur">187</td>
-                        <td class="td-sisa-waktu">6 hari</td>
-                        <td class="td-status"><span class="status-badge status-aktif">Aktif</span></td>
-                    </tr>
-                    <!-- Row 3 -->
-                    <tr>
-                        <td class="td-id">K03</td>
-                        <td class="td-kampanye-name">Bantuan Keselamatan Korban Banjir Aceh</td>
-                        <td class="dana-cell">
-                            <div class="dana-amount">Rp 44,8 jt / Rp 50jt</div>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill" style="width: 90%;"></div>
-                            </div>
-                            <div class="progress-pct">90%</div>
-                        </td>
-                        <td class="td-donatur">241</td>
-                        <td class="td-sisa-waktu">1 hari</td>
-                        <td class="td-status"><span class="status-badge status-beku">Beku</span></td>
-                    </tr>
-                    <!-- Row 4 -->
-                    <tr>
-                        <td class="td-id">K04</td>
-                        <td class="td-kampanye-name">Sedekah untuk Panti Asuhan&nbsp; Nurani</td>
-                        <td class="dana-cell">
-                            <div class="dana-amount">Rp 161,3jt / Rp 120jt</div>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill over-target" style="width: 100%;"></div>
-                            </div>
-                            <div class="progress-pct">120%</div>
-                        </td>
-                        <td class="td-donatur">349</td>
-                        <td class="td-sisa-waktu">2 hari</td>
-                        <td class="td-status"><span class="status-badge status-aktif">Aktif</span></td>
-                    </tr>
-                    <!-- Row 5 -->
-                    <tr>
-                        <td class="td-id">K05</td>
-                        <td class="td-kampanye-name">Penanaman 250.000 Pohon di Sumatra</td>
-                        <td class="dana-cell">
-                            <div class="dana-amount">Rp 257,6 jt / Rp 500jt</div>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill" style="width: 39%;"></div>
-                            </div>
-                            <div class="progress-pct">39%</div>
-                        </td>
-                        <td class="td-donatur">599</td>
-                        <td class="td-sisa-waktu">4 hari</td>
-                        <td class="td-status"><span class="status-badge status-aktif">Aktif</span></td>
-                    </tr>
+                    @forelse ($kampanye as $item)
+                        @php
+                            $terkumpul = (int) ($item->dana_terkumpul ?? 0);
+                            $target = (int) ($item->target_amount ?? 0);
+                            $pct = $target > 0 ? round(($terkumpul / $target) * 100) : 0;
+                            $barWidth = min($pct, 100);
+                            $sisaHari = $item->end_date ? max(0, now()->startOfDay()->diffInDays($item->end_date->startOfDay(), false)) : 0;
+                            $statusMap = [
+                                'active' => ['label' => 'Aktif', 'class' => 'status-aktif'],
+                                'frozen' => ['label' => 'Beku', 'class' => 'status-beku'],
+                                'pending' => ['label' => 'Pending', 'class' => 'status-beku'],
+                                'completed' => ['label' => 'Selesai', 'class' => 'status-aktif'],
+                            ];
+                            $st = $statusMap[$item->status] ?? ['label' => ucfirst($item->status ?? '-'), 'class' => 'status-beku'];
+                        @endphp
+                        <tr>
+                            <td class="td-id">K{{ str_pad($item->campaign_id, 2, '0', STR_PAD_LEFT) }}</td>
+                            <td class="td-kampanye-name">{{ $item->title }}</td>
+                            <td class="dana-cell">
+                                <div class="dana-amount">Rp {{ number_format($terkumpul, 0, ',', '.') }} / Rp {{ number_format($target, 0, ',', '.') }}</div>
+                                <div class="progress-bar-wrap">
+                                    <div class="progress-bar-fill {{ $pct > 100 ? 'over-target' : '' }}" style="width: {{ $barWidth }}%;"></div>
+                                </div>
+                                <div class="progress-pct">{{ $pct }}%</div>
+                            </td>
+                            <td class="td-donatur">{{ number_format($item->jumlah_donatur ?? 0) }}</td>
+                            <td class="td-sisa-waktu">{{ $sisaHari }} hari</td>
+                            <td class="td-status"><span class="status-badge {{ $st['class'] }}">{{ $st['label'] }}</span></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
+                                Belum ada data kampanye.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
 

@@ -933,13 +933,13 @@
                 <div class="metric-card">
                     <div class="metric-text">
                         <div class="metric-label">Total Donatur</div>
-                        <div class="metric-value">211</div>
+                        <div class="metric-value">{{ number_format($totalDonatur) }}</div>
                     </div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-text">
                         <div class="metric-label">Anonymous</div>
-                        <div class="metric-value">40</div>
+                        <div class="metric-value">{{ number_format($anonymousCount) }}</div>
                     </div>
                 </div>
             </div>
@@ -963,118 +963,30 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><span class="donor-id">D01</span></td>
-                            <td>
-                                <div class="donor-name">Anonymous</div>
-                                <div class="donor-handle">@anonymous_...</div>
-                            </td>
-                            <td><div class="donor-date">20 jan 2026</div></td>
-                            <td><div class="donor-count">21</div></td>
-                            <td><div class="nominal-val">Rp 2.700.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D02</span></td>
-                            <td>
-                                <div class="donor-name">hn.drii_</div>
-                                <div class="donor-handle">@hn.drii_</div>
-                            </td>
-                            <td><div class="donor-date">23 jun 2026</div></td>
-                            <td><div class="donor-count">19</div></td>
-                            <td><div class="nominal-val">Rp 1.500.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D03</span></td>
-                            <td>
-                                <div class="donor-name">ra.syaa_</div>
-                                <div class="donor-handle">@ra.syaa_</div>
-                            </td>
-                            <td><div class="donor-date">24 jun 2026</div></td>
-                            <td><div class="donor-count">20</div></td>
-                            <td><div class="nominal-val">Rp 930.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D04</span></td>
-                            <td>
-                                <div class="donor-name">au.liaa_</div>
-                                <div class="donor-handle">@au.liaa_</div>
-                            </td>
-                            <td><div class="donor-date">17 Aug 2026</div></td>
-                            <td><div class="donor-count">14</div></td>
-                            <td><div class="nominal-val">Rp 720.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D05</span></td>
-                            <td>
-                                <div class="donor-name">fha.rell_</div>
-                                <div class="donor-handle">@fha.rell_</div>
-                            </td>
-                            <td><div class="donor-date">21 Sep 2026</div></td>
-                            <td><div class="donor-count">15</div></td>
-                            <td><div class="nominal-val">Rp 513.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D06</span></td>
-                            <td>
-                                <div class="donor-name">zul.fann_</div>
-                                <div class="donor-handle">@zul.fann_</div>
-                            </td>
-                            <td><div class="donor-date">22 Sep 2026</div></td>
-                            <td><div class="donor-count">10</div></td>
-                            <td><div class="nominal-val">Rp 470.000</div></td>
-                            <td>
-                                <span class="status-badge aktif">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D07</span></td>
-                            <td>
-                                <div class="donor-name">Anonymous</div>
-                                <div class="donor-handle">@anonymous_...</div>
-                            </td>
-                            <td><div class="donor-date">01 Okt 2026</div></td>
-                            <td><div class="donor-count">5</div></td>
-                            <td><div class="nominal-val">Rp 120.000</div></td>
-                            <td>
-                                <span class="status-badge aktif-purple">
-                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                    Aktif
-                                </span>
-                            </td>
-                        </tr>
+                        @forelse ($donatur as $item)
+                            <tr>
+                                <td><span class="donor-id">D{{ str_pad($item->user_id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                                <td>
+                                    <div class="donor-name">{{ $item->name }}</div>
+                                    <div class="donor-handle">{{ $item->email }}</div>
+                                </td>
+                                <td><div class="donor-date">{{ $item->created_at ? $item->created_at->format('d M Y') : '-' }}</div></td>
+                                <td><div class="donor-count">{{ number_format($item->total_donasi ?? 0) }}</div></td>
+                                <td><div class="nominal-val">Rp {{ number_format($item->total_nominal ?? 0, 0, ',', '.') }}</div></td>
+                                <td>
+                                    <span class="status-badge {{ $item->is_active ? 'aktif' : 'nonaktif' }}">
+                                        <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
+                                        {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
+                                    Belum ada data donatur.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
                 <div class="table-footer">
@@ -1110,62 +1022,22 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><span class="donor-id">D01</span></td>
-                            <td><span class="donor-name">Anonymous</span></td>
-                            <td><span class="nominal-val">Rp 150.000</span></td>
-                            <td><span class="nominal-val">Rp 50.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 100.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D02</span></td>
-                            <td><span class="donor-name">hn.drii_</span></td>
-                            <td><span class="nominal-val">Rp 45.000</span></td>
-                            <td><span class="nominal-val">Rp 80.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 30.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D03</span></td>
-                            <td><span class="donor-name">ra.syaa_</span></td>
-                            <td><span class="nominal-val">Rp 25.000</span></td>
-                            <td><span class="nominal-val">Rp 10.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 60.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D04</span></td>
-                            <td><span class="donor-name">au.liaa_</span></td>
-                            <td><span class="nominal-val">Rp 75.000</span></td>
-                            <td><span class="nominal-val">Rp 10.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 20.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D05</span></td>
-                            <td><span class="donor-name">fha.rell_</span></td>
-                            <td><span class="nominal-val">Rp 55.000</span></td>
-                            <td><span class="nominal-val">Rp 38.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 67.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D06</span></td>
-                            <td><span class="donor-name">zul.fann_</span></td>
-                            <td><span class="nominal-val">Rp 76.000</span></td>
-                            <td><span class="nominal-val">Rp 19.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 82.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
-                        <tr>
-                            <td><span class="donor-id">D07</span></td>
-                            <td><span class="donor-name">Anonymous</span></td>
-                            <td><span class="nominal-val">Rp 102.000</span></td>
-                            <td><span class="nominal-val">Rp 50.000</span></td>
-                            <td><span class="refund-masuk-val">Rp 300.000</span></td>
-                            <td><span class="donor-date">3 Nov 2026</span></td>
-                        </tr>
+                        @forelse ($celengan as $cw)
+                            <tr>
+                                <td><span class="donor-id">D{{ str_pad($cw->user_id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                                <td><span class="donor-name">{{ $cw->donor_name }}</span></td>
+                                <td><span class="nominal-val">Rp {{ number_format($cw->balance ?? 0, 0, ',', '.') }}</span></td>
+                                <td><span class="nominal-val">Rp {{ number_format($cw->total_digunakan ?? 0, 0, ',', '.') }}</span></td>
+                                <td><span class="refund-masuk-val">Rp {{ number_format($cw->refund_masuk ?? 0, 0, ',', '.') }}</span></td>
+                                <td><span class="donor-date">{{ $cw->updated_at ? \Carbon\Carbon::parse($cw->updated_at)->format('d M Y') : '-' }}</span></td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
+                                    Belum ada data celengan donatur.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
                 <div class="table-footer">

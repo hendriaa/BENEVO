@@ -30,18 +30,43 @@ class AdminController extends Controller
             ->where('status', 'success')
             ->sum('amount');
 
-        $kampanyeTerbaru = Campaign::with('operator:user_id,name')
+        $kampanyeTerbaru = Campaign::with(['operator:user_id,name', 'category:category_id,category_name'])
             ->withSum(['donations as dana_terkumpul' => fn ($q) => $q->where('status', 'paid')], 'amount')
             ->orderByDesc('created_at')
-            ->limit(5)
+            ->limit(3)
             ->get();
+
+        $donasiTerkini = DB::table('donations as d')
+            ->join('campaigns as c', 'c.campaign_id', '=', 'd.campaign_id')
+            ->leftJoin('categories as cat', 'cat.category_id', '=', 'c.category_id')
+            ->where('d.status', 'paid')
+            ->select(
+                'd.donation_id',
+                'd.donor_name',
+                'd.is_anonymous',
+                'd.amount',
+                'd.created_at',
+                'c.title as campaign_title',
+                'cat.category_name'
+            )
+            ->orderByDesc('d.created_at')
+            ->limit(4)
+            ->get();
+
+        $totalDays = max(1, (int) DB::table('donations')->where('status', 'paid')->selectRaw('COUNT(DISTINCT DATE(created_at)) as cnt')->value('cnt'));
+        $totalMonths = max(1, (int) DB::table('donations')->where('status', 'paid')->selectRaw("COUNT(DISTINCT DATE_FORMAT(created_at, '%Y-%m')) as cnt")->value('cnt'));
+        $rataRataHarian = (int) round($totalDanaTerkumpul / $totalDays);
+        $rataRataBulanan = (int) round($totalDanaTerkumpul / $totalMonths);
 
         return view('dashboard', compact(
             'totalDanaTerkumpul',
             'jumlahKampanye',
             'jumlahDonatur',
             'totalPencairan',
-            'kampanyeTerbaru'
+            'kampanyeTerbaru',
+            'donasiTerkini',
+            'rataRataHarian',
+            'rataRataBulanan'
         ));
     }
 
@@ -65,11 +90,25 @@ class AdminController extends Controller
             ->limit(20)
             ->get();
 
+        $pencairanDana = DB::table('payout_requests as pr')
+            ->join('campaigns as c', 'c.campaign_id', '=', 'pr.campaign_id')
+            ->select(
+                'pr.id',
+                'pr.amount',
+                'pr.status',
+                'pr.reason',
+                'pr.created_at',
+                'c.title as campaign_title'
+            )
+            ->orderByDesc('pr.created_at')
+            ->get();
+
         return view('rekapitulasi-dana', compact(
             'totalMasuk',
             'totalKeluar',
             'saldoBersih',
-            'transaksi'
+            'transaksi',
+            'pencairanDana'
         ));
     }
 
@@ -303,13 +342,16 @@ class AdminController extends Controller
         $pendaftaranCount = User::where('role', 'donatur')
             ->whereNotNull('nik')
             ->count();
+        $refundCount = Campaign::whereHas('operator', fn ($q) => $q->where('is_active', false))
+            ->count();
 
         return view('kelola-akun-operator', compact(
             'operators',
             'totalOperator',
             'aktifCount',
             'ditangguhkanCount',
-            'pendaftaranCount'
+            'pendaftaranCount',
+            'refundCount'
         ));
     }
 
@@ -458,5 +500,97 @@ class AdminController extends Controller
         return redirect()
             ->route('kelola-akun-operator')
             ->with('success', 'Akun operator berhasil diaktifkan kembali.');
+    }
+
+    /**
+     * Manajemen Kampanye: ringkasan statistik & daftar kampanye.
+     */
+    public function manajemenKampanye(): View
+    {
+        $totalBerjalan = Campaign::where('status', 'active')->count();
+        $totalDibekukan = Campaign::where('status', 'frozen')->count();
+        $totalDitinjau = DB::table('campaign_reports')->where('status', 'pending')->count();
+        $totalPengajuan = Campaign::where('status', 'pending')->count();
+
+        $kampanye = Campaign::with(['operator:user_id,name', 'category:category_id,category_name'])
+            ->withSum(['donations as dana_terkumpul' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->withCount(['donations as jumlah_donatur' => fn ($q) => $q->where('status', 'paid')])
+            ->orderByDesc('created_at')
+            ->paginate(10);
+
+        return view('manajemen-kampanye', compact(
+            'totalBerjalan',
+            'totalDibekukan',
+            'totalDitinjau',
+            'totalPengajuan',
+            'kampanye'
+        ));
+    }
+
+    /**
+     * Daftar pengajuan kampanye baru yang menunggu persetujuan.
+     */
+    public function pengajuanKampanye(): View
+    {
+        $pengajuan = Campaign::with(['operator:user_id,name', 'category:category_id,category_name'])
+            ->where('status', 'pending')
+            ->orderByDesc('created_at')
+            ->paginate(10);
+
+        return view('pengajuan-kampanye', compact('pengajuan'));
+    }
+
+    /**
+     * Daftar refund dari operator yang ditangguhkan.
+     */
+    public function operatorRefund(): View
+    {
+        $suspendedOperators = User::where('role', 'operator')
+            ->where('is_active', false)
+            ->orderBy('user_id')
+            ->get();
+
+        $refundCampaigns = Campaign::with('operator:user_id,name')
+            ->whereHas('operator', fn ($q) => $q->where('is_active', false))
+            ->withSum(['donations as dana_terkumpul' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('operator-refund', compact('suspendedOperators', 'refundCampaigns'));
+    }
+
+    /**
+     * Daftar donatur dan ringkasan donasi.
+     */
+    public function donatur(): View
+    {
+        $totalDonatur = User::where('role', 'donatur')->count();
+        $anonymousCount = \Illuminate\Support\Facades\Schema::hasColumn('donations', 'is_anonymous')
+            ? (int) DB::table('donations')->where('status', 'paid')->where('is_anonymous', true)->count()
+            : 0;
+
+        $donatur = User::where('role', 'donatur')
+            ->withCount(['donations as total_donasi' => fn ($q) => $q->where('status', 'paid')])
+            ->withSum(['donations as total_nominal' => fn ($q) => $q->where('status', 'paid')], 'amount')
+            ->orderByDesc('created_at')
+            ->paginate(10);
+
+        $celengan = DB::table('celengan_wallets as cw')
+            ->join('users as u', 'u.user_id', '=', 'cw.user_id')
+            ->leftJoin('celengan_transactions as ct', 'ct.wallet_id', '=', 'cw.id')
+            ->select(
+                'cw.id',
+                'cw.user_id',
+                'u.name as donor_name',
+                'cw.balance',
+                'cw.updated_at',
+                DB::raw("COALESCE(SUM(CASE WHEN ct.type IN ('debit', 'use', 'used') THEN ct.amount ELSE 0 END), 0) as total_digunakan"),
+                DB::raw("COALESCE(SUM(CASE WHEN ct.type IN ('refund', 'credit') THEN ct.amount ELSE 0 END), 0) as refund_masuk")
+            )
+            ->groupBy('cw.id', 'cw.user_id', 'u.name', 'cw.balance', 'cw.updated_at')
+            ->orderByDesc('cw.updated_at')
+            ->get();
+
+        return view('donatur', compact('totalDonatur', 'anonymousCount', 'donatur', 'celengan'));
     }
 }
