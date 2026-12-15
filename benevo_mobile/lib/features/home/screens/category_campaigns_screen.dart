@@ -196,28 +196,7 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
   }
 
   List<Map<String, dynamic>> get _sortedCampaigns {
-    if (_apiCampaigns != null) {
-      return _apiCampaigns!;
-    }
-    final list = List<Map<String, dynamic>>.from(_allCampaigns);
-    switch (_currentSort) {
-      case SortOption.palingMendesak:
-        list.sort(
-          (a, b) => (a['daysLeftNum'] as int).compareTo(b['daysLeftNum'] as int),
-        );
-        break;
-      case SortOption.palingSesuai:
-        list.sort(
-          (a, b) => (b['progress'] as double).compareTo(a['progress'] as double),
-        );
-        break;
-      case SortOption.terbaru:
-        list.sort(
-          (a, b) => (b['daysLeftNum'] as int).compareTo(a['daysLeftNum'] as int),
-        );
-        break;
-    }
-    return list;
+    return _apiCampaigns ?? const [];
   }
 
   void _openCategoryPicker() {

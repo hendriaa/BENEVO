@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:http/http.dart' as http;
 import '../../../core/config/api_config.dart';
 import '../../../core/services/auth_session.dart';
 import '../models/notification_item_model.dart';
@@ -86,38 +87,99 @@ class NotificationApiService {
       );
     }
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final request = await client.openUrl(method, uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
+    if (body != null) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+    }
 
-      if (body != null) {
-        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
-        request.write(jsonEncode(body));
+    try {
+      final http.Response response;
+      if (method.toUpperCase() == 'PATCH') {
+        response = await http
+            .patch(
+              uri,
+              headers: headers,
+              body: body != null ? jsonEncode(body) : null,
+            )
+            .timeout(const Duration(seconds: 12));
+      } else {
+        response = await http
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 12));
       }
 
-      final response = await request.close();
-      final responseBody = await utf8.decodeStream(response);
-      final Map<String, dynamic> decoded = responseBody.isNotEmpty
-          ? (jsonDecode(responseBody) as Map<String, dynamic>)
-          : {};
+      debugPrint('[NotificationApi] $method $uri -> ${response.statusCode}');
+
+      Map<String, dynamic> decoded = {};
+      if (response.body.isNotEmpty) {
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map<String, dynamic>) {
+            decoded = parsed;
+          } else {
+            throw const FormatException('Response JSON bukan objek.');
+          }
+        } on FormatException catch (e, st) {
+          debugPrint(
+            '[NotificationApi] PARSE ERROR $method $uri (${response.statusCode}): $e\n$st',
+          );
+          if (response.statusCode >= 500) {
+            throw NotificationApiException(
+              'Terjadi kesalahan pada server (${response.statusCode}).',
+              statusCode: response.statusCode,
+            );
+          }
+          if (response.statusCode == 401) {
+            throw const NotificationApiException(
+              'Sesi login tidak valid atau telah berakhir (401). Silakan masuk kembali.',
+              statusCode: 401,
+            );
+          }
+          throw NotificationApiException(
+            'Gagal memproses respons server (${response.statusCode}).',
+            statusCode: response.statusCode,
+          );
+        }
+      }
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return decoded;
       }
 
-      final errorMessage = (decoded['message'] as String?) ??
-          'Gagal memuat data notifikasi (${response.statusCode}).';
-      throw NotificationApiException(errorMessage, statusCode: response.statusCode);
+      final backendMsg = decoded['message'] as String?;
+      debugPrint(
+        '[NotificationApi] HTTP ERROR $method $uri (${response.statusCode}): ${backendMsg ?? response.body}',
+      );
+
+      if (response.statusCode == 401) {
+        throw NotificationApiException(
+          backendMsg ??
+              'Sesi login tidak valid atau telah berakhir (401). Silakan masuk kembali.',
+          statusCode: 401,
+        );
+      }
+
+      if (response.statusCode >= 500) {
+        throw NotificationApiException(
+          backendMsg ?? 'Terjadi kesalahan pada server (${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      }
+
+      throw NotificationApiException(
+        backendMsg ?? 'Gagal memuat data notifikasi (${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
     } on NotificationApiException {
       rethrow;
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[NotificationApi] NETWORK ERROR $method $uri -> $e\n$st');
       throw NotificationApiException(
         'Gagal terhubung ke server API (${ApiConfig.baseUrl}).',
       );
-    } finally {
-      client.close(force: true);
     }
   }
 }

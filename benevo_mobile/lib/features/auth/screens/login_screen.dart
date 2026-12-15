@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/auth_session.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/incognito_icon.dart';
@@ -46,6 +47,13 @@ class _LoginScreenState extends State<LoginScreen> {
         identifier: _identifierController.text,
         password: _passwordController.text,
       );
+      AuthSession.instance.setSession(
+        token: AuthService.instance.token ?? '',
+        userId: user.userId,
+        userName: user.name,
+        userEmail: user.email,
+        userRole: user.role,
+      );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -79,6 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _handleAnonymousLogin() {
     AuthService.instance.clearSession();
+    AuthSession.instance.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Melanjutkan sebagai pengguna anonim...'),

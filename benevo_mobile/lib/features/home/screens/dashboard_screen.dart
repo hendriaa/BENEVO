@@ -24,7 +24,7 @@ class DashboardScreen extends StatefulWidget {
 
   const DashboardScreen({
     super.key,
-    this.userName = 'Hanzel',
+    this.userName = 'Donatur',
     this.isAnonymous = false,
   });
 
@@ -415,7 +415,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 _celenganBalance != null
                                     ? _formatDotNumber(_celenganBalance!)
-                                    : '25.000',
+                                    : '0',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -507,7 +507,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'RP ${_formatDotNumber(_totalDonated ?? 5600000)}',
+                                    'RP ${_formatDotNumber(_totalDonated ?? 0)}',
                                     style: const TextStyle(
                                       fontSize: 18.5,
                                       fontWeight: FontWeight.w900,

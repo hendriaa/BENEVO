@@ -15,6 +15,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   List<Map<String, String>>? _apiResults;
+  String? _searchError;
 
   final List<String> _recentSearches = [
     'Pengobatan Balita',
@@ -103,6 +104,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _fetchSearchResults(String keyword) async {
+    setState(() => _searchError = null);
     try {
       final items = await CampaignService.instance.getCampaigns(cari: keyword);
       if (!mounted || _query != keyword) return;
@@ -116,21 +118,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 })
             .toList();
       });
-    } catch (_) {
-      // Fallback ke data statis jika offline/test
+    } catch (e) {
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _apiResults = const [];
+        _searchError = e.toString();
+      });
     }
   }
 
-  List<Map<String, String>> get _searchResults {
-    if (_apiResults != null) {
-      return _apiResults!;
-    }
-    final q = _query.toLowerCase();
-    return _searchableCampaigns.where((c) {
-      return c['title']!.toLowerCase().contains(q) ||
-          c['tags']!.toLowerCase().contains(q);
-    }).toList();
-  }
+  List<Map<String, String>> get _searchResults => _apiResults ?? const [];
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +206,24 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    if (results.isEmpty)
+                    if (_searchError != null)
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              _searchError!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.redAccent),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: () => _fetchSearchResults(_query),
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (results.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: Center(

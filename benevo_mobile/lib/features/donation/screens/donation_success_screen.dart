@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/auth_session.dart';
 import '../../home/screens/dashboard_screen.dart';
 
 class DonationSuccessScreen extends StatelessWidget {
@@ -105,7 +106,9 @@ class DonationSuccessScreen extends StatelessWidget {
                     const Divider(height: 20, color: Color(0xFFEADBFC)),
                     _buildRow(
                       'Nama Donatur',
-                      isAnonymous ? 'Donatur Anonim (Hamba Allah)' : 'Hanzel',
+                      isAnonymous
+                          ? 'Donatur Anonim (Hamba Allah)'
+                          : (AuthSession.instance.userName ?? 'Donatur'),
                     ),
                     const Divider(height: 20, color: Color(0xFFEADBFC)),
                     _buildRow(

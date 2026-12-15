@@ -163,7 +163,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
   ];
 
   List<Map<String, dynamic>> get _filteredCampaigns {
-    final sourceList = _apiCampaigns ?? _penggalanganLainnya;
+    final sourceList = _apiCampaigns ?? const [];
     final filtered = sourceList.where((item) {
       final src = item['source'] as String;
       if (src == 'benevo' && _olehBenevo) return true;

@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_session.dart';
 import '../../auth/screens/login_screen.dart';
@@ -55,11 +56,14 @@ class _InboxScreenState extends State<InboxScreen>
 
   bool get _isLiveApiEnabled {
     if (widget.apiService != null) return true;
+    debugPrint(
+      '[InboxScreen] isLoggedIn=${AuthSession.instance.isLoggedIn}, userId=${AuthSession.instance.userId}, hasToken=${AuthSession.instance.token != null}',
+    );
     return AuthSession.instance.isLoggedIn;
   }
 
   bool get _useLegacyFixtureForTest {
-    return !_isLiveApiEnabled && Platform.environment.containsKey('FLUTTER_TEST');
+    return !kIsWeb && !_isLiveApiEnabled && Platform.environment.containsKey('FLUTTER_TEST');
   }
 
   @override

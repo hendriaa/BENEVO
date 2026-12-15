@@ -87,53 +87,70 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _navigateToSuccess(String methodTitle, int finalAmount) async {
-    String txId =
-        'BNV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
-    int displayedAmount = finalAmount;
-
-    if (widget.campaignId != null) {
-      try {
-        final created = await DonationService.instance.createDonation(
-          campaignId: widget.campaignId!,
-          amount: _amount,
-          paymentMethod: methodTitle,
-          isAnonymous: _isAnonymous,
-          useCelengan: _useCelenganBonus,
-        );
-        if (created.status != 'paid') {
-          await DonationService.instance.confirmDonation(created.donationId);
-        }
-        txId = 'BNV-${created.donationId}';
-        displayedAmount = created.payableAmount;
-      } on DonationApiException catch (e) {
-        if (e.statusCode == 422 || e.statusCode == 401 || e.statusCode == 403) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(e.message),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-          return;
-        }
-        // Tetap lanjut ke halaman sukses jika offline/test
-      } catch (_) {
-        // Tetap lanjut ke halaman sukses jika offline/test
-      }
+    if (widget.campaignId == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID kampanye tidak valid. Silakan pilih kampanye dari daftar.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
     }
 
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => DonationSuccessScreen(
-          campaignTitle: widget.campaignTitle,
-          amount: displayedAmount,
-          paymentMethod: methodTitle,
-          isAnonymous: _isAnonymous,
-          transactionId: txId,
+    try {
+      final created = await DonationService.instance.createDonation(
+        campaignId: widget.campaignId!,
+        amount: _amount,
+        paymentMethod: methodTitle,
+        isAnonymous: _isAnonymous,
+        useCelengan: _useCelenganBonus,
+      );
+      if (created.status != 'paid') {
+        await DonationService.instance.confirmDonation(created.donationId);
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => DonationSuccessScreen(
+            campaignTitle: widget.campaignTitle,
+            amount: created.payableAmount,
+            paymentMethod: methodTitle,
+            isAnonymous: _isAnonymous,
+            transactionId: 'BNV-${created.donationId}',
+          ),
         ),
-      ),
-    );
+      );
+    } on DonationApiException catch (e) {
+      debugPrint('[PaymentScreen] DonationApiException (${e.statusCode}): ${e.message}');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: () => _navigateToSuccess(methodTitle, finalAmount),
+          ),
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('[PaymentScreen] ERROR: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Gagal memproses donasi ke server. Silakan coba lagi.'),
+          backgroundColor: Colors.redAccent,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: () => _navigateToSuccess(methodTitle, finalAmount),
+          ),
+        ),
+      );
+    }
   }
 
   void _showQrisModal(PaymentMethodItem item, int payAmount) {
