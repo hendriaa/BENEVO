@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/campaign_service.dart';
+import '../../donation/models/campaign_model.dart';
 import '../../donation/screens/campaign_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -12,6 +14,8 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  List<Map<String, String>>? _apiResults;
+  String? _searchError;
 
   final List<String> _recentSearches = [
     'Pengobatan Balita',
@@ -86,20 +90,44 @@ class _SearchScreenState extends State<SearchScreen> {
     final trimmed = value.trim();
     setState(() {
       _query = trimmed;
+      if (trimmed.isEmpty) {
+        _apiResults = null;
+      }
       if (saveHistory && trimmed.isNotEmpty) {
         _recentSearches.remove(trimmed);
         _recentSearches.insert(0, trimmed);
       }
     });
+    if (trimmed.isNotEmpty) {
+      _fetchSearchResults(trimmed);
+    }
   }
 
-  List<Map<String, String>> get _searchResults {
-    final q = _query.toLowerCase();
-    return _searchableCampaigns.where((c) {
-      return c['title']!.toLowerCase().contains(q) ||
-          c['tags']!.toLowerCase().contains(q);
-    }).toList();
+  Future<void> _fetchSearchResults(String keyword) async {
+    setState(() => _searchError = null);
+    try {
+      final items = await CampaignService.instance.getCampaigns(cari: keyword);
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _apiResults = items
+            .map((c) => {
+                  'id': c.campaignId.toString(),
+                  'image': c.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
+                  'title': c.title,
+                  'tags': c.penggalang ?? 'benevo',
+                })
+            .toList();
+      });
+    } catch (e) {
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _apiResults = const [];
+        _searchError = e.toString();
+      });
+    }
   }
+
+  List<Map<String, String>> get _searchResults => _apiResults ?? const [];
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +206,24 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    if (results.isEmpty)
+                    if (_searchError != null)
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              _searchError!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.redAccent),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: () => _fetchSearchResults(_query),
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (results.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: Center(
@@ -198,7 +243,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           child: _buildRecommendationItem(
                             imagePath: c['image']!,
                             title: c['title']!,
-                            onTap: () => _openCampaign(c['title']!),
+                            onTap: () => _openCampaign(
+                              c['title']!,
+                              id: c['id'],
+                              image: c['image'],
+                              organizer: c['tags'],
+                            ),
                           ),
                         ),
                       ),
@@ -514,10 +564,34 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  void _openCampaign(String title) {
+  void _openCampaign(
+    String title, {
+    String? id,
+    String? image,
+    String? organizer,
+  }) {
+    final campaign = (id != null && int.tryParse(id) != null)
+        ? CampaignModel(
+            id: id,
+            title: title,
+            category: 'KAMPANYE',
+            imageUrl: image ?? 'assets/images/campaigns/s2_ntt.png',
+            currentAmount: 0,
+            targetAmount: 1,
+            donorsCount: 0,
+            updatesCount: 0,
+            disbursementsCount: 0,
+            organizerName: organizer ?? 'Benevo',
+            organizerAvatarUrl: 'assets/images/aktivis_avatar.png',
+            storyDate: '-',
+            storyContent: '',
+            urgentNeeds: const [],
+          )
+        : null;
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const CampaignDetailScreen(),
+        builder: (_) => CampaignDetailScreen(campaign: campaign),
       ),
     );
   }

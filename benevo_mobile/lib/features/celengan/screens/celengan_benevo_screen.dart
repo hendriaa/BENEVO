@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/auth_service.dart';
+import '../../../core/services/donation_service.dart';
 import '../../refund/widgets/app_top_bar.dart';
 import '../models/celengan_history_item_model.dart';
 import '../widgets/celengan_balance_card.dart';
@@ -10,32 +12,66 @@ import '../../home/screens/dashboard_screen.dart';
 /// Screen displaying the user's Celengan Benevo (savings piggy-bank):
 ///  • Balance card with gradient background
 ///  • Usage note
-///  • History of incoming refunds
+///  • History of incoming refunds / debit usage
 ///  • "Kembali ke Beranda" button
-class CelenganBenevoScreen extends StatelessWidget {
-  /// Current celengan balance (formatted string).
+class CelenganBenevoScreen extends StatefulWidget {
+  /// Optional initial balance override (formatted string).
   final String balance;
-
-  /// Dummy history data — replace with real data source later.
-  static const List<CelenganHistoryItemModel> _dummyHistory = [
-    CelenganHistoryItemModel(
-      title: 'Refund Kampanye dihentikan',
-      campaignName: 'Darurat Karhutla Kalimantan',
-      date: '28 Oktober 2026',
-      amount: '+ Rp 100.000',
-    ),
-    CelenganHistoryItemModel(
-      title: 'Refund Kampanye dihentikan',
-      campaignName: 'Bantuan Pendidikan Anak Pelosok',
-      date: '24 September 2026',
-      amount: '+ Rp 25.000',
-    ),
-  ];
 
   const CelenganBenevoScreen({
     super.key,
-    this.balance = 'Rp 125.000',
+    this.balance = 'Rp 0',
   });
+
+  @override
+  State<CelenganBenevoScreen> createState() => _CelenganBenevoScreenState();
+}
+
+class _CelenganBenevoScreenState extends State<CelenganBenevoScreen> {
+  late String _balanceText;
+  List<CelenganHistoryItemModel> _historyItems = const [];
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _balanceText = widget.balance;
+    if (AuthService.instance.isLoggedIn) {
+      _loadCelenganFromApi();
+    }
+  }
+
+  String _formatNumber(int amount) {
+    return amount.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
+  }
+
+  Future<void> _loadCelenganFromApi() async {
+    setState(() => _errorMessage = null);
+    try {
+      final summary = await DonationService.instance.getCelengan();
+      if (!mounted) return;
+      setState(() {
+        _balanceText = 'Rp ${_formatNumber(summary.balance)}';
+        _historyItems = summary.transactions.map((tx) {
+          final isDebit = tx.type.toLowerCase() == 'debit';
+          return CelenganHistoryItemModel(
+            title: isDebit ? 'Penggunaan Saldo Celengan' : 'Dana Masuk Celengan',
+            campaignName: tx.description ?? (tx.donationId != null ? 'Donasi #${tx.donationId}' : 'Celengan Benevo'),
+            date: tx.createdAt ?? '-',
+            amount: '${isDebit ? '-' : '+'} Rp ${_formatNumber(tx.amount)}',
+          );
+        }).toList();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +91,8 @@ class CelenganBenevoScreen extends StatelessWidget {
                   children: [
                     // Balance card
                     CelenganBalanceCard(
-                      balance: balance,
+                      balance: _balanceText,
                       onDonasi: () {
-                        // TODO: navigate to donation catalog
                         Navigator.of(context).pop();
                       },
                     ),
@@ -68,7 +103,32 @@ class CelenganBenevoScreen extends StatelessWidget {
                     const SizedBox(height: 24),
 
                     // History section
-                    const CelenganHistoryList(items: _dummyHistory),
+                    if (_errorMessage != null)
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.redAccent),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: _loadCelenganFromApi,
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_historyItems.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Text('Belum ada riwayat Celengan.'),
+                        ),
+                      )
+                    else
+                      CelenganHistoryList(items: _historyItems),
                     const SizedBox(height: 24),
                   ],
                 ),

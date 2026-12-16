@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:http/http.dart' as http;
 import '../../../core/config/api_config.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/auth_session.dart';
 import '../models/notification_item_model.dart';
 
@@ -20,7 +21,10 @@ class NotificationApiService {
   NotificationApiService({String? Function()? tokenProvider})
       : _tokenProvider = tokenProvider;
 
-  String? get _token => _tokenProvider?.call() ?? AuthSession.instance.token;
+  String? get _token =>
+      _tokenProvider?.call() ??
+      AuthSession.instance.token ??
+      AuthService.instance.token;
 
   Future<NotificationPageResult> fetchNotifications({
     String category = 'semua',
@@ -84,21 +88,24 @@ class NotificationApiService {
       );
     }
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    final bool useSharedMockClient = AuthService.instance.hasCustomClient;
+    final client =
+        useSharedMockClient ? AuthService.instance.client : http.Client();
     try {
-      final request = await client.openUrl(method, uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      final request = http.Request(method, uri);
+      request.headers['Accept'] = 'application/json';
+      request.headers['Authorization'] = 'Bearer $token';
 
       if (body != null) {
-        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
-        request.write(jsonEncode(body));
+        request.headers['Content-Type'] = 'application/json; charset=utf-8';
+        request.body = jsonEncode(body);
       }
 
-      final response = await request.close();
-      final responseBody = await utf8.decodeStream(response);
-      final Map<String, dynamic> decoded = responseBody.isNotEmpty
-          ? (jsonDecode(responseBody) as Map<String, dynamic>)
+      final streamedResponse =
+          await client.send(request).timeout(const Duration(seconds: 10));
+      final response = await http.Response.fromStream(streamedResponse);
+      final Map<String, dynamic> decoded = response.body.isNotEmpty
+          ? (jsonDecode(response.body) as Map<String, dynamic>)
           : {};
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -115,7 +122,9 @@ class NotificationApiService {
         'Gagal terhubung ke server API (${ApiConfig.baseUrl}).',
       );
     } finally {
-      client.close(force: true);
+      if (!useSharedMockClient) {
+        client.close();
+      }
     }
   }
 }

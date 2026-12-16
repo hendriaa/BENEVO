@@ -1,16 +1,21 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../../core/services/auth_session.dart';
+
 import '../../../../core/constants/colors.dart';
+import '../../../../core/services/auth_service.dart';
+import '../../../../core/services/donation_service.dart';
 import '../widgets/payment_method_widgets.dart';
 import 'donation_success_screen.dart';
 
 class PaymentScreen extends StatefulWidget {
+  final int? campaignId;
   final String campaignTitle;
   final int initialAmount;
 
   const PaymentScreen({
     super.key,
+    this.campaignId,
     required this.campaignTitle,
     required this.initialAmount,
   });
@@ -21,8 +26,8 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   late int _amount;
+  int _celenganBalance = 25000;
   bool _isAnonymous = false;
-  final TextEditingController _anonymousEmailController = TextEditingController();
   bool _useCelenganBonus = false;
   PaymentType _selectedPayment = PaymentType.qris;
   bool _isMethodsExpanded = true;
@@ -31,13 +36,34 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void initState() {
     super.initState();
     _amount = widget.initialAmount;
+    if (AuthService.instance.isLoggedIn) {
+      _loadCelenganBalance();
+    }
+  }
+
+  Future<void> _loadCelenganBalance() async {
+    try {
+      final summary = await DonationService.instance.getCelengan();
+      if (!mounted) return;
+      setState(() {
+        _celenganBalance = summary.balance;
+      });
+    } catch (_) {
+      // Tetap gunakan default jika offline/test
+    }
+  }
+
+  int get _celenganDiscount {
+    if (!_useCelenganBonus || _celenganBalance <= 0) return 0;
+    final maxDeduct = _amount > 1000 ? _amount - 1000 : _amount;
+    return _celenganBalance.clamp(0, maxDeduct);
   }
 
   String _formatNumber(int val) {
     return val.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 
   String _formatCurrency(int val) {
@@ -45,9 +71,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   void _processPayment() {
-    final totalAmount = _useCelenganBonus
-        ? (_amount - 25000).clamp(1000, 999999999)
-        : _amount;
+    final totalAmount = (_amount - _celenganDiscount).clamp(0, 999999999);
 
     final selectedItem = PaymentMethodItem.availableMethods.firstWhere(
       (m) => m.type == _selectedPayment,
@@ -62,20 +86,71 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
-  void _navigateToSuccess(String methodTitle, int finalAmount) {
-    final txId =
-        'BNV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => DonationSuccessScreen(
-          campaignTitle: widget.campaignTitle,
-          amount: finalAmount,
-          paymentMethod: methodTitle,
-          isAnonymous: _isAnonymous,
-          transactionId: txId,
+  Future<void> _navigateToSuccess(String methodTitle, int finalAmount) async {
+    if (widget.campaignId == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID kampanye tidak valid. Silakan pilih kampanye dari daftar.'),
+          backgroundColor: Colors.redAccent,
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    try {
+      final created = await DonationService.instance.createDonation(
+        campaignId: widget.campaignId!,
+        amount: _amount,
+        paymentMethod: methodTitle,
+        isAnonymous: _isAnonymous,
+        useCelengan: _useCelenganBonus,
+      );
+      if (created.status != 'paid') {
+        await DonationService.instance.confirmDonation(created.donationId);
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => DonationSuccessScreen(
+            campaignTitle: widget.campaignTitle,
+            amount: created.payableAmount,
+            paymentMethod: methodTitle,
+            isAnonymous: _isAnonymous,
+            transactionId: 'BNV-${created.donationId}',
+          ),
+        ),
+      );
+    } on DonationApiException catch (e) {
+      debugPrint('[PaymentScreen] DonationApiException (${e.statusCode}): ${e.message}');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: () => _navigateToSuccess(methodTitle, finalAmount),
+          ),
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('[PaymentScreen] ERROR: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Gagal memproses donasi ke server. Silakan coba lagi.'),
+          backgroundColor: Colors.redAccent,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: () => _navigateToSuccess(methodTitle, finalAmount),
+          ),
+        ),
+      );
+    }
   }
 
   void _showQrisModal(PaymentMethodItem item, int payAmount) {
@@ -139,10 +214,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const Text(
               'Kamu akan diarahkan ke aplikasi untuk menyelesaikan pembayaran secara instan.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 22),
             SizedBox(
@@ -232,7 +304,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text('Nomor VA berhasil disalin!')),
+                          content: Text('Nomor VA berhasil disalin!'),
+                        ),
                       );
                     },
                     child: const Text(
@@ -275,10 +348,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 child: const Text(
                   'Saya Sudah Bayar',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -291,12 +361,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = _useCelenganBonus
-        ? (_amount - 25000).clamp(1000, 999999999)
-        : _amount;
+    final totalAmount = (_amount - _celenganDiscount).clamp(0, 999999999);
 
-    final qrisMethod = PaymentMethodItem.availableMethods
-        .firstWhere((m) => m.type == PaymentType.qris);
+    final qrisMethod = PaymentMethodItem.availableMethods.firstWhere(
+      (m) => m.type == PaymentType.qris,
+    );
     final ewalletMethods = PaymentMethodItem.availableMethods
         .where((m) => m.category == 'E-Wallet')
         .toList();
@@ -383,77 +452,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
               const SizedBox(height: 12),
 
-              if (!AuthSession.instance.isLoggedIn) ...[
-                const Text(
-                  'Masukkan Email, untuk Konfirmasi Refund',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF4A4A4A),
-                    fontWeight: FontWeight.w500,
+              // Toggle Sembunyikan Nama Saya (Donasi Anonim)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'sembunyikan nama saya (donasi anonim)',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF4A4A4A)),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _anonymousEmailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    hintText: 'Masukkan Email...',
-                    hintStyle: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF9E9E9E),
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.mail_outline,
-                      size: 18,
-                      color: Color(0xFF9E9E9E),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFF503287)),
+                  Transform.scale(
+                    scale: 0.75,
+                    child: Switch(
+                      value: _isAnonymous,
+                      onChanged: (val) => setState(() => _isAnonymous = val),
+                      activeThumbColor: const Color(0xFF503287),
+                      activeTrackColor: const Color(0xFF503287)
+                          .withValues(alpha: 0.4),
+                      inactiveThumbColor: Colors.white,
+                      inactiveTrackColor: const Color(0xFFD6D6D6),
                     ),
                   ),
-                ),
-              ] else ...[
-                // Toggle Sembunyikan Nama Saya (Donasi Anonim)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'sembunyikan nama saya (donasi anonim)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF4A4A4A),
-                      ),
-                    ),
-                    Transform.scale(
-                      scale: 0.75,
-                      child: Switch(
-                        value: _isAnonymous,
-                        onChanged: (val) => setState(() => _isAnonymous = val),
-                        activeThumbColor: const Color(0xFF503287),
-                        activeTrackColor:
-                            const Color(0xFF503287).withValues(alpha: 0.4),
-                        inactiveThumbColor: Colors.white,
-                        inactiveTrackColor: const Color(0xFFD6D6D6),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
               const SizedBox(height: 12),
 
               // 2. Pilih Metode Pembayaran Section Box
@@ -461,10 +481,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFE5E5E5),
-                    width: 1,
-                  ),
+                  border: Border.all(color: const Color(0xFFE5E5E5), width: 1),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,8 +542,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       PaymentMethodTile(
                         item: qrisMethod,
                         isSelected: _selectedPayment == PaymentType.qris,
-                        onTap: () => setState(
-                            () => _selectedPayment = PaymentType.qris),
+                        onTap: () =>
+                            setState(() => _selectedPayment = PaymentType.qris),
                       ),
 
                       // Category 2: Pembayaran E-wallet
@@ -550,8 +567,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         return PaymentMethodTile(
                           item: method,
                           isSelected: _selectedPayment == method.type,
-                          onTap: () => setState(
-                              () => _selectedPayment = method.type),
+                          onTap: () =>
+                              setState(() => _selectedPayment = method.type),
                         );
                       }),
 
@@ -606,7 +623,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       shape: BoxShape.circle,
                       color: const Color(0xFFFFD54F),
                       border: Border.all(
-                          color: const Color(0xFFE5B800), width: 0.8),
+                        color: const Color(0xFFE5B800),
+                        width: 0.8,
+                      ),
                     ),
                     child: const Center(
                       child: Text(
@@ -620,9 +639,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Text(
-                    '-Rp 25.000',
-                    style: TextStyle(
+                  Text(
+                    '-Rp ${_formatNumber(_celenganBalance)}',
+                    style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFFD4A017),
@@ -634,8 +653,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     child: Switch(
                       value: _useCelenganBonus,
                       activeThumbColor: const Color(0xFF503287),
-                      activeTrackColor:
-                          const Color(0xFF503287).withValues(alpha: 0.4),
+                      activeTrackColor: const Color(0xFF503287)
+                          .withValues(alpha: 0.4),
                       inactiveThumbColor: Colors.white,
                       inactiveTrackColor: const Color(0xFFD6D6D6),
                       onChanged: (val) {
@@ -659,12 +678,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: Color(0xFFEEEEEE),
-              width: 1,
-            ),
-          ),
+          border: Border(top: BorderSide(color: Color(0xFFEEEEEE), width: 1)),
         ),
         child: SafeArea(
           child: Row(
@@ -797,9 +811,16 @@ class _QrisPaymentModalState extends State<_QrisPaymentModal> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const PaymentMethodLogo(type: PaymentType.qris, width: 56, height: 32),
+              const PaymentMethodLogo(
+                type: PaymentType.qris,
+                width: 56,
+                height: 32,
+              ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(20),
@@ -807,7 +828,11 @@ class _QrisPaymentModalState extends State<_QrisPaymentModal> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 14, color: Color(0xFFDC2626)),
+                    const Icon(
+                      Icons.timer_outlined,
+                      size: 14,
+                      color: Color(0xFFDC2626),
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       _formatTimer(_secondsRemaining),
@@ -893,10 +918,7 @@ class _QrisPaymentModalState extends State<_QrisPaymentModal> {
               ),
               child: const Text(
                 'Saya Sudah Bayar',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ),
           ),

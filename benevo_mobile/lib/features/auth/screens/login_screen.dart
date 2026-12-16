@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/auth_session.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
@@ -71,7 +72,9 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!kIsWeb &&
+        Platform.environment.containsKey('FLUTTER_TEST') &&
+        !AuthService.instance.hasCustomClient) {
       await Future.delayed(const Duration(milliseconds: 1000));
       if (!mounted) return;
       setState(() {
@@ -88,9 +91,16 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      final result = await AuthSession.instance.login(
-        _identifierController.text.trim(),
-        _passwordController.text,
+      final user = await AuthService.instance.login(
+        identifier: _identifierController.text.trim(),
+        password: _passwordController.text,
+      );
+      AuthSession.instance.setSession(
+        token: AuthService.instance.token ?? '',
+        userId: user.userId,
+        userName: user.name,
+        userEmail: user.email,
+        userRole: user.role,
       );
 
       if (!mounted) return;
@@ -98,34 +108,28 @@ class _LoginScreenState extends State<LoginScreen> {
         _isLoading = false;
       });
 
-      if (result.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Berhasil masuk ke Benevo!'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-        _navigateAfterLogin(
-          result.userName ??
-              (_selectedRole == 'operator' ? 'Operator' : 'Donatur'),
-        );
-      } else if ((result.errorMessage ?? '').contains('Tidak dapat terhubung')) {
-        // Fallback jika server backend belum berjalan: tetap masuk ke halaman utama
-        final rawEmail = _identifierController.text.trim();
-        final fallbackName = rawEmail.contains('@')
-            ? rawEmail.split('@').first
-            : (rawEmail.isNotEmpty
-                ? rawEmail
-                : (_selectedRole == 'operator' ? 'Operator' : 'Donatur'));
-        _navigateAfterLogin(fallbackName);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.errorMessage ?? 'Login gagal'),
-            backgroundColor: const Color(0xFFD32F2F),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Berhasil masuk ke Benevo!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      _navigateAfterLogin(
+        user.name.isNotEmpty
+            ? user.name
+            : (_selectedRole == 'operator' ? 'Operator' : 'Donatur'),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: const Color(0xFFD32F2F),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -141,6 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _handleAnonymousLogin() {
+    AuthService.instance.clearSession();
     AuthSession.instance.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

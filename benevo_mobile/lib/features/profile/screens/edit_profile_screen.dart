@@ -1,6 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final String currentName;
@@ -23,10 +27,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _phoneController;
 
   late String _username;
-  String _selectedGender = 'Perempuan';
-  String _selectedBirthPlace = 'Kota Batam';
-  String _selectedBirthDate = '15 July 2002';
+  String _selectedGender = '';
+  String _selectedBirthPlace = '';
+  String _selectedBirthDate = '';
   bool _agreedToPrivacyPolicy = true;
+  bool _isSaving = false;
+  Uint8List? _selectedAvatarBytes;
+  String? _selectedAvatarFilename;
+  String? _existingAvatarUrl;
 
   // Selected date components for picker
   int _pickerDay = 15;
@@ -68,11 +76,75 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.currentName);
-    _nikController = TextEditingController(text: '213467580999907');
-    _emailController = TextEditingController(text: 'hanzelcanary1507@gmail.com');
-    _phoneController = TextEditingController(text: '+6232-3435-6996');
+    final user = AuthService.instance.currentUser;
+    _nameController = TextEditingController(
+      text: user != null && user.name.isNotEmpty ? user.name : widget.currentName,
+    );
+    _nikController = TextEditingController(text: user?.nik ?? '');
+    _selectedGender = user?.gender ?? '';
+    _selectedBirthPlace = user?.birthPlace ?? '';
+    _selectedBirthDate = user?.birthDate ?? '';
+    _existingAvatarUrl = user?.avatar;
+    _emailController = TextEditingController(
+      text: user != null && user.email.isNotEmpty ? user.email : 'hanzelcanary1507@gmail.com',
+    );
+    _phoneController = TextEditingController(
+      text: user?.phone ?? '+6232-3435-6996',
+    );
     _username = widget.currentHandle;
+  }
+
+  Future<void> _pickAndCropAvatar() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+      );
+      if (picked == null || !mounted) return;
+
+      Uint8List bytes;
+      try {
+        final cropped = await ImageCropper().cropImage(
+          sourcePath: picked.path,
+          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: 'Sesuaikan Foto Profil',
+              toolbarColor: AppColors.primary,
+              toolbarWidgetColor: Colors.white,
+              initAspectRatio: CropAspectRatioPreset.square,
+              lockAspectRatio: true,
+            ),
+            IOSUiSettings(
+              title: 'Sesuaikan Foto Profil',
+              aspectRatioLockEnabled: true,
+            ),
+            WebUiSettings(
+              context: context,
+            ),
+          ],
+        );
+        if (cropped == null || !mounted) return;
+        bytes = await cropped.readAsBytes();
+      } catch (_) {
+        bytes = await picked.readAsBytes();
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _selectedAvatarBytes = bytes;
+        _selectedAvatarFilename = picked.name;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal memilih foto: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   @override
@@ -292,7 +364,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF0F0F3)),
                       itemBuilder: (context, index) {
                         final city = filteredCities[index];
-                        final isSelected = city.startsWith(_selectedBirthPlace);
+                        final isSelected = _selectedBirthPlace.isNotEmpty &&
+                            city.startsWith(_selectedBirthPlace);
 
                         return InkWell(
                           onTap: () {
@@ -480,7 +553,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
     if (!_agreedToPrivacyPolicy) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -492,6 +565,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     final updatedName = _nameController.text.trim();
+    if (AuthService.instance.isLoggedIn) {
+      setState(() => _isSaving = true);
+      try {
+        final updatedUser = await AuthService.instance.updateProfile(
+          name: updatedName.isNotEmpty ? updatedName : widget.currentName,
+          email: _emailController.text.trim(),
+          phone: _phoneController.text.trim(),
+          nik: _nikController.text.trim(),
+          gender: _selectedGender,
+          birthPlace: _selectedBirthPlace,
+          birthDate: _selectedBirthDate,
+          avatarBytes: _selectedAvatarBytes,
+          avatarFilename: _selectedAvatarFilename,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data profil berhasil disimpan'),
+            backgroundColor: AppColors.primary,
+            duration: Duration(seconds: 2),
+          ),
+        );
+        Navigator.pop(context, {
+          'name': updatedUser.name,
+          'handle': _username,
+        });
+      } on AuthException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _isSaving = false);
+        }
+      }
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Data profil berhasil disimpan'),
@@ -550,10 +665,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             color: Color(0xFFD6D6D6),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.person,
-                            color: Color(0xFF757575),
-                            size: 52,
+                          child: ClipOval(
+                            child: _selectedAvatarBytes != null
+                                ? Image.memory(
+                                    _selectedAvatarBytes!,
+                                    width: 88,
+                                    height: 88,
+                                    fit: BoxFit.cover,
+                                  )
+                                : (_existingAvatarUrl != null &&
+                                        _existingAvatarUrl!.isNotEmpty)
+                                    ? Image.network(
+                                        _existingAvatarUrl!,
+                                        width: 88,
+                                        height: 88,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          Icons.person,
+                                          color: Color(0xFF757575),
+                                          size: 52,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.person,
+                                        color: Color(0xFF757575),
+                                        size: 52,
+                                      ),
                           ),
                         ),
 
@@ -561,7 +698,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Positioned(
                           left: 0,
                           bottom: 0,
-                          child: Container(
+                          child: GestureDetector(
+                            onTap: _pickAndCropAvatar,
+                            child: Container(
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(
@@ -581,6 +720,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               color: Color(0xFF555555),
                               size: 15,
                             ),
+                          ),
                           ),
                         ),
                       ],
@@ -764,7 +904,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _agreedToPrivacyPolicy ? _handleSave : null,
+                  onPressed: (_agreedToPrivacyPolicy && !_isSaving) ? _handleSave : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _agreedToPrivacyPolicy
                         ? const Color(0xFF482D79)

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/services/auth_session.dart';
-import '../../fundraiser/screens/fundraiser_category_screen.dart';
+import '../../fundraiser/screens/fundraiser_screen.dart';
 import '../services/operator_registration_service.dart';
 
 class OperatorModeDashboardScreen extends StatelessWidget {
@@ -147,7 +147,7 @@ class OperatorModeDashboardScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const FundraiserCategoryScreen(),
+                      builder: (_) => const FundraiserScreen(),
                     ),
                   );
                 },

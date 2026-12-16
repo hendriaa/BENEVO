@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_session.dart';
 import '../../auth/screens/login_screen.dart';
@@ -59,7 +60,9 @@ class _InboxScreenState extends State<InboxScreen>
   }
 
   bool get _useLegacyFixtureForTest {
-    return !_isLiveApiEnabled && Platform.environment.containsKey('FLUTTER_TEST');
+    return !_isLiveApiEnabled &&
+        !kIsWeb &&
+        Platform.environment.containsKey('FLUTTER_TEST');
   }
 
   @override

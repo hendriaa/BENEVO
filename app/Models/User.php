@@ -21,6 +21,11 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'nik',
+        'gender',
+        'birth_place',
+        'birth_date',
+        'avatar',
         'password_hash',
         'role',
         'is_active',
@@ -37,6 +42,11 @@ class User extends Authenticatable
     public function getAuthPassword()
     {
         return $this->password_hash;
+    }
+
+    public function getRememberTokenName()
+    {
+        return '';
     }
 
     public function notifications()

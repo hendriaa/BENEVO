@@ -93,71 +93,85 @@ class PaymentMethodLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Widget logo;
     switch (type) {
       case PaymentType.qris:
-        return _buildQrisLogo();
+        logo = _buildQrisLogo();
       case PaymentType.gopay:
-        return _buildGopayLogo();
+        logo = _buildGopayLogo();
       case PaymentType.shopeepay:
-        return _buildShopeepayLogo();
+        logo = _buildShopeepayLogo();
       case PaymentType.dana:
-        return _buildDanaLogo();
+        logo = _buildDanaLogo();
       case PaymentType.ovo:
-        return _buildOvoLogo();
+        logo = _buildOvoLogo();
       case PaymentType.bcaVA:
-        return _buildBcaLogo();
+        logo = _buildBcaLogo();
       case PaymentType.mandiriVA:
-        return _buildMandiriLogo();
+        logo = _buildMandiriLogo();
       case PaymentType.bniVA:
-        return _buildBniLogo();
+        logo = _buildBniLogo();
     }
+    return SizedBox(
+      height: height,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: logo,
+      ),
+    );
   }
 
   Widget _buildQrisLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.black87, width: 2),
-              borderRadius: BorderRadius.circular(2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.black87, width: 2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: Center(
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  color: Colors.black87,
+                ),
+              ),
             ),
-            child: Center(
-              child: Container(
-                width: 4,
-                height: 4,
+            const SizedBox(width: 3),
+            const Text(
+              'QRIS',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                letterSpacing: 0.3,
                 color: Colors.black87,
               ),
             ),
-          ),
-          const SizedBox(width: 3),
-          const Text(
-            'QRIS',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              fontStyle: FontStyle.italic,
-              letterSpacing: 0.3,
-              color: Colors.black87,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildGopayLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
-      child: Row(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -177,15 +191,15 @@ class PaymentMethodLogo extends StatelessWidget {
               fontSize: 10,
               letterSpacing: -0.3,
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildShopeepayLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: Row(
@@ -235,7 +249,6 @@ class PaymentMethodLogo extends StatelessWidget {
 
   Widget _buildDanaLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: Row(
@@ -276,7 +289,6 @@ class PaymentMethodLogo extends StatelessWidget {
 
   Widget _buildOvoLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: const Text(
@@ -293,7 +305,6 @@ class PaymentMethodLogo extends StatelessWidget {
 
   Widget _buildBcaLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: Row(
@@ -331,7 +342,6 @@ class PaymentMethodLogo extends StatelessWidget {
 
   Widget _buildMandiriLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: const Row(
@@ -364,7 +374,6 @@ class PaymentMethodLogo extends StatelessWidget {
 
   Widget _buildBniLogo() {
     return Container(
-      width: width,
       height: height,
       alignment: Alignment.centerLeft,
       child: Row(

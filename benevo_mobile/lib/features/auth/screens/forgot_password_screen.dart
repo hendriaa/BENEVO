@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/services/auth_service.dart';
 import '../widgets/benevo_logo.dart';
 import '../widgets/custom_text_field.dart';
 import 'otp_verification_screen.dart';
@@ -22,7 +23,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _handleSendOtp() {
+  Future<void> _handleSendOtp() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -31,31 +32,44 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(milliseconds: 1200), () {
+    final identifier = _identifierController.text.trim();
+    try {
+      final debugOtp = await AuthService.instance.sendPasswordResetOtp(
+        identifier: identifier,
+      );
+
+      if (!mounted) return;
+      final otpHint = debugOtp != null ? ' (OTP: $debugOtp)' : '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Kode OTP telah dikirimkan ke $identifier$otpHint'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OtpVerificationScreen(
+            destination: identifier,
+          ),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Kode OTP telah dikirimkan ke ${_identifierController.text.trim()}',
-            ),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => OtpVerificationScreen(
-              destination: _identifierController.text.trim(),
-            ),
-          ),
-        );
       }
-    });
+    }
   }
 
   @override

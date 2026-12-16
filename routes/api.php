@@ -4,6 +4,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Http\Controllers\Api\AuthApiController;
+use App\Http\Controllers\Api\CampaignController as ApiCampaignController;
+use App\Http\Controllers\Api\CampaignReportController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DonationController as ApiDonationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignUpdateController;
@@ -11,8 +16,12 @@ use App\Http\Controllers\DonationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OperatorRegistrationController;
 
-// Login
-Route::post('/login', [AuthController::class, 'login']);
+// Autentikasi API (donatur, operator, admin)
+Route::post('/register', [AuthApiController::class, 'register']);
+Route::post('/login', [AuthApiController::class, 'login']);
+Route::post('/forgot-password', [AuthApiController::class, 'forgotPassword']);
+Route::post('/verify-otp', [AuthApiController::class, 'verifyOtp']);
+Route::post('/reset-password', [AuthApiController::class, 'resetPassword']);
 
 // Praktikum 5: Pengujian akses khusus admin
 Route::middleware('auth:sanctum')->get('/admin-only', function (Request $request) {
@@ -71,17 +80,28 @@ Route::middleware('auth:sanctum')->get('/admin-only', function (Request $request
     ], 200);
 });
 
-// Kampanye & Kabar Kampanye
-Route::get('/campaigns', [CampaignController::class, 'index']);
-Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])->whereNumber('campaign');
+// Kampanye, Kategori, Laporan, & Kabar Kampanye (Publik)
+Route::get('/report-reasons', [CampaignReportController::class, 'reasons']);
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/campaigns', [ApiCampaignController::class, 'index']);
+Route::get('/campaigns/{id}', [ApiCampaignController::class, 'show'])->where('id', '[0-9]+');
+Route::get('/campaigns/{id}/penggunaan-dana', [ApiCampaignController::class, 'penggunaanDana'])->where('id', '[0-9]+');
 Route::get('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'index'])->whereNumber('campaign');
+Route::post('/donations/{id}/confirm', [ApiDonationController::class, 'confirm'])->where('id', '[0-9]+');
 
 // Endpoint terautentikasi (Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/me', [AuthController::class, 'me']);
-    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+    Route::get('/me', [AuthApiController::class, 'me']);
+    Route::match(['post', 'put', 'patch'], '/profile', [AuthApiController::class, 'updateProfile']);
+    Route::post('/logout', [AuthApiController::class, 'logout']);
     Route::post('/operator-registration', [OperatorRegistrationController::class, 'store']);
     Route::get('/operator-registration/status', [OperatorRegistrationController::class, 'status']);
+    Route::get('/celengan', [ApiDonationController::class, 'celengan']);
+    Route::post('/campaigns/{id}/report', [CampaignReportController::class, 'store'])->where('id', '[0-9]+');
+    Route::get('/my-reports', [CampaignReportController::class, 'myReports']);
 
     // Riwayat Notifikasi (Semua, Riwayat, Kabar, Status)
     Route::get('/notifications', [NotificationController::class, 'index']);

@@ -82,6 +82,7 @@ class AuthSession extends ChangeNotifier {
               'Content-Type': 'application/json; charset=utf-8',
             },
             body: jsonEncode({
+              'identifier': email.trim(),
               'email': email.trim(),
               'password': password,
             }),
@@ -90,12 +91,17 @@ class AuthSession extends ChangeNotifier {
 
       final Map<String, dynamic> decoded =
           response.body.isNotEmpty ? (jsonDecode(response.body) as Map<String, dynamic>) : {};
+      final Map<String, dynamic> payload =
+          decoded['data'] is Map<String, dynamic> ? decoded['data'] as Map<String, dynamic> : decoded;
+      final token = (payload['token'] ?? decoded['token']) as String?;
 
-      if (response.statusCode == 200 && decoded['token'] != null) {
-        final user = (decoded['user'] as Map<String, dynamic>?) ?? {};
+      if (response.statusCode == 200 && token != null && token.isNotEmpty) {
+        final user = (payload['user'] as Map<String, dynamic>?) ??
+            (decoded['user'] as Map<String, dynamic>?) ??
+            {};
         final name = (user['name'] as String?) ?? 'Donatur';
         setSession(
-          token: decoded['token'] as String,
+          token: token,
           userId: (user['user_id'] as num?)?.toInt() ?? 0,
           userName: name,
           userEmail: (user['email'] as String?) ?? email.trim(),
