@@ -1,0 +1,517 @@
+{
+  "info": {
+    "name": "BENEVO - Riwayat Notifikasi API (Asya)",
+    "_postman_id": "b7e2f490-91a4-4f1a-9a3e-2b5c8d112200",
+    "description": "Koleksi pengujian Postman untuk backend fitur Riwayat Notifikasi BENEVO (Tab Semua, Riwayat, Kabar, Status, Pagination, Read/Unread, Autentikasi Sanctum, dan Authorization).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Auth & Security",
+      "item": [
+        {
+          "name": "Unauthenticated Access (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/notifications"
+          }
+        },
+        {
+          "name": "Login Donatur Utama (Asya)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Asya berhasil (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.expect(json.token).to.be.a('string');",
+                  "pm.environment.set('donor_token', json.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"asya@benevo.test\",\n  \"password\": \"Benevo123!\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "Login Donatur Lain (Cross-User Test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Donatur Lain berhasil (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.environment.set('other_token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor.lain@benevo.test\",\n  \"password\": \"Benevo123!\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "Login Operator/Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Operator berhasil (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.environment.set('admin_token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator.benevo@benevo.test\",\n  \"password\": \"Benevo123!\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Tab Notifikasi & Pagination",
+      "item": [
+        {
+          "name": "Tab Semua (Page 1, per_page=5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Active category is semua and paginated', function () {",
+                  "    pm.expect(json.active_category).to.eql('semua');",
+                  "    pm.expect(json.data.length).to.eql(5);",
+                  "    pm.expect(json.pagination.per_page).to.eql(5);",
+                  "    pm.expect(json.pagination.total).to.be.above(5);",
+                  "    pm.expect(json.unread_by_category).to.have.all.keys('semua', 'riwayat', 'kabar', 'status');",
+                  "});",
+                  "pm.test('Required fields exist on items', function () {",
+                  "    const first = json.data[0];",
+                  "    pm.expect(first).to.include.keys('notification_id', 'tanggal', 'judul', 'deskripsi', 'nominal', 'metode_pembayaran', 'status', 'is_read');",
+                  "});",
+                  "pm.environment.set('sample_notification_id', json.data[0].notification_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=semua&per_page=5&page=1"
+          }
+        },
+        {
+          "name": "Tab Semua (Page 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Page 2 returned', function () {",
+                  "    pm.expect(json.pagination.current_page).to.eql(2);",
+                  "    pm.expect(json.data.length).to.be.above(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=semua&per_page=5&page=2"
+          }
+        },
+        {
+          "name": "Tab Riwayat (Riwayat Donasi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('All items belong to category riwayat', function () {",
+                  "    pm.expect(json.active_category).to.eql('riwayat');",
+                  "    pm.expect(json.data.length).to.be.above(0);",
+                  "    json.data.forEach(item => {",
+                  "        pm.expect(item.category).to.eql('riwayat');",
+                  "        pm.expect(item.nominal).to.be.a('number');",
+                  "        pm.expect(item.metode_pembayaran).to.be.a('string');",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=riwayat"
+          }
+        },
+        {
+          "name": "Tab Kabar (Perkembangan Kampanye)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('All items belong to category kabar with campaign & update details', function () {",
+                  "    pm.expect(json.active_category).to.eql('kabar');",
+                  "    pm.expect(json.data.length).to.be.above(0);",
+                  "    json.data.forEach(item => {",
+                  "        pm.expect(item.category).to.eql('kabar');",
+                  "        pm.expect(item.campaign).to.be.an('object');",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=kabar"
+          }
+        },
+        {
+          "name": "Tab Status (Berhasil, Pending, Gagal, Refund)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Contains success, pending, failed/expired, and refunded statuses', function () {",
+                  "    pm.expect(json.active_category).to.eql('status');",
+                  "    const statuses = json.data.map(i => i.status);",
+                  "    pm.expect(statuses).to.include('success');",
+                  "    pm.expect(statuses).to.include('pending');",
+                  "    pm.expect(statuses).to.include('expired');",
+                  "    pm.expect(statuses).to.include('refunded');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=status"
+          }
+        },
+        {
+          "name": "Validasi Kategori Tidak Valid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 422 Validation Error', function () { pm.response.to.have.status(422); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications?category=salah"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Read/Unread & Authorization",
+      "item": [
+        {
+          "name": "Cek Unread Count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.expect(json.unread_count).to.be.a('number');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications/unread-count"
+          }
+        },
+        {
+          "name": "Akses Notifikasi Milik User Lain (403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cross-user access blocked with 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{other_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications/{{sample_notification_id}}"
+          }
+        },
+        {
+          "name": "Tandai Notifikasi Sudah Dibaca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK and is_read true', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.is_read).to.eql(true);",
+                  "    pm.expect(json.data.read_at).to.not.be.null;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications/{{sample_notification_id}}/read"
+          }
+        },
+        {
+          "name": "Tandai Notifikasi Belum Dibaca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK and is_read false', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.is_read).to.eql(false);",
+                  "    pm.expect(json.data.read_at).to.be.null;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "url": "{{base_url}}/api/notifications/{{sample_notification_id}}/unread"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Integrasi Transaksi & Kabar Kampanye",
+      "item": [
+        {
+          "name": "Buat Donasi Baru -> Notifikasi Pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Donation created (201) with pending notification', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.notification.category).to.eql('status');",
+                  "    pm.expect(json.data.notification.status).to.eql('pending');",
+                  "    pm.environment.set('created_donation_id', json.data.donation.donation_id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaign_id\": 1,\n  \"amount\": 50000,\n  \"payment_method\": \"QRIS\",\n  \"donor_message\": \"Uji integrasi notifikasi Postman\"\n}"
+            },
+            "url": "{{base_url}}/api/donations"
+          }
+        },
+        {
+          "name": "Konfirmasi Pembayaran (Admin) -> Notifikasi Status & Riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Payment updated (200) & generates 2 notifications', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.notifications.length).to.eql(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\"\n}"
+            },
+            "url": "{{base_url}}/api/donations/{{created_donation_id}}/status"
+          }
+        },
+        {
+          "name": "Terbitkan Kabar Kampanye (Admin) -> Notifikasi Kabar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Campaign update published (201) and notified donors', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.notified_donors_count).to.be.above(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"update_type\": \"kabar_terbaru\",\n  \"title\": \"Update Penyaluran Bantuan Uji Postman\",\n  \"summary\": \"Bantuan tahap awal telah disalurkan kepada warga.\",\n  \"detail_story\": \"Tim relawan berhasil menyalurkan bantuan logistik kepada 50 keluarga terdampak.\"\n}"
+            },
+            "url": "{{base_url}}/api/campaigns/1/updates"
+          }
+        }
+      ]
+    }
+  ]
+}
