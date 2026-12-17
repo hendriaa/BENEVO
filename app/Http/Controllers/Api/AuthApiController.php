@@ -5,11 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
 
 class AuthApiController extends Controller
 {
@@ -20,35 +25,59 @@ class AuthApiController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:100'],
-            'email'    => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone'    => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'name'        => ['required', 'string', 'max:100'],
+            'email'       => ['required', 'email', 'max:150', 'unique:users,email'],
+            'phone'       => ['nullable', 'string', 'max:20'],
+            'password'    => ['required', 'string', 'min:6', 'confirmed'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $user = User::create([
-            'name'          => trim($validated['name']),
-            'email'         => strtolower(trim($validated['email'])),
-            'phone'         => isset($validated['phone']) && trim($validated['phone']) !== ''
-                ? trim($validated['phone'])
-                : null,
-            'password_hash' => Hash::make($validated['password']),
-            'role'          => 'donatur',
-            'is_active'     => true,
-        ]);
+        try {
+            $result = DB::transaction(function () use ($validated, $request) {
+                $user = User::create([
+                    'name'          => trim($validated['name']),
+                    'email'         => strtolower(trim($validated['email'])),
+                    'phone'         => isset($validated['phone']) && trim($validated['phone']) !== ''
+                        ? trim($validated['phone'])
+                        : null,
+                    'password_hash' => Hash::make($validated['password']),
+                    'role'          => 'donatur',
+                    'is_active'     => true,
+                ]);
 
-        $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
-        $token = $user->createToken($deviceName)->plainTextToken;
+                $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
+                $token = $user->createToken($deviceName)->plainTextToken;
+                $userPayload = $this->formatUser($user);
 
-        return response()->json([
-            'message' => 'Registrasi berhasil.',
-            'data'    => [
-                'token'      => $token,
-                'token_type' => 'Bearer',
-                'user'       => $this->formatUser($user),
-            ],
-        ], 201);
+                return [
+                    'token' => $token,
+                    'user'  => $userPayload,
+                ];
+            });
+
+            return response()->json([
+                'message' => 'Registrasi berhasil.',
+                'token'   => $result['token'],
+                'user'    => $result['user'],
+                'data'    => [
+                    'token'      => $result['token'],
+                    'token_type' => 'Bearer',
+                    'user'       => $result['user'],
+                ],
+            ], 201);
+        } catch (QueryException $e) {
+            Log::error('API register database error', ['error' => $e->getMessage()]);
+
+            return response()->json([
+                'message' => 'Gagal menyimpan data registrasi ke database.',
+            ], 500);
+        } catch (Throwable $e) {
+            Log::error('API register unexpected error', ['error' => $e->getMessage()]);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan pada server saat memproses registrasi.',
+            ], 500);
+        }
     }
 
     /**
@@ -74,42 +103,56 @@ class AuthApiController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $loginId)
-            ->orWhere('phone', $loginId)
-            ->first();
+        try {
+            $user = User::where('email', $loginId)
+                ->orWhere('phone', $loginId)
+                ->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password_hash)) {
+            if (!$user || !$this->verifyPassword($user, $validated['password'])) {
+                return response()->json([
+                    'message' => 'Email/nomor handphone atau kata sandi salah.',
+                ], 401);
+            }
+
+            if (!empty($validated['role']) && $user->role !== $validated['role']) {
+                return response()->json([
+                    'message' => 'Jenis akses akun tidak sesuai.',
+                ], 403);
+            }
+
+            if (!$user->is_active) {
+                return response()->json([
+                    'message' => 'Akun Anda tidak aktif.',
+                ], 403);
+            }
+
+            $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
+            $token = $user->createToken($deviceName)->plainTextToken;
+            $userPayload = $this->formatUser($user);
+
             return response()->json([
-                'message' => 'Email/nomor handphone atau kata sandi salah.',
-            ], 401);
-        }
+                'message' => 'Login berhasil.',
+                'token'   => $token,
+                'user'    => $userPayload,
+                'data'    => [
+                    'token'      => $token,
+                    'token_type' => 'Bearer',
+                    'user'       => $userPayload,
+                ],
+            ]);
+        } catch (QueryException $e) {
+            Log::error('API login database error', ['error' => $e->getMessage()]);
 
-        if (!empty($validated['role']) && $user->role !== $validated['role']) {
             return response()->json([
-                'message' => 'Jenis akses akun tidak sesuai.',
-            ], 403);
-        }
+                'message' => 'Tidak dapat terhubung ke database saat login.',
+            ], 500);
+        } catch (Throwable $e) {
+            Log::error('API login unexpected error', ['error' => $e->getMessage()]);
 
-        if (!$user->is_active) {
             return response()->json([
-                'message' => 'Akun Anda tidak aktif.',
-            ], 403);
+                'message' => 'Terjadi kesalahan pada server saat memproses login.',
+            ], 500);
         }
-
-        $deviceName = $validated['device_name'] ?? ($request->userAgent() ?: 'benevo-api');
-        $token = $user->createToken($deviceName)->plainTextToken;
-        $userPayload = $this->formatUser($user);
-
-        return response()->json([
-            'message' => 'Login berhasil.',
-            'token'   => $token,
-            'user'    => $userPayload,
-            'data'    => [
-                'token'      => $token,
-                'token_type' => 'Bearer',
-                'user'       => $userPayload,
-            ],
-        ]);
     }
 
     /**
@@ -170,26 +213,32 @@ class AuthApiController extends Controller
             $avatarPath = $request->file('avatar')->store('avatars', 'public');
         }
 
-        $user->update([
-            'name'        => trim($validated['name']),
-            'email'       => strtolower(trim($validated['email'])),
-            'phone'       => isset($validated['phone']) && trim($validated['phone']) !== ''
+        $updateData = [
+            'name'  => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => isset($validated['phone']) && trim($validated['phone']) !== ''
                 ? trim($validated['phone'])
                 : null,
-            'nik'         => isset($validated['nik']) && trim($validated['nik']) !== ''
-                ? trim($validated['nik'])
-                : $user->nik,
-            'gender'      => isset($validated['gender']) && trim($validated['gender']) !== ''
-                ? trim($validated['gender'])
-                : $user->gender,
-            'birth_place' => isset($validated['birth_place']) && trim($validated['birth_place']) !== ''
-                ? trim($validated['birth_place'])
-                : $user->birth_place,
-            'birth_date'  => isset($validated['birth_date']) && trim($validated['birth_date']) !== ''
-                ? trim($validated['birth_date'])
-                : $user->birth_date,
-            'avatar'      => $avatarPath,
-        ]);
+        ];
+
+        $optionalFields = [
+            'nik'         => $validated['nik'] ?? null,
+            'gender'      => $validated['gender'] ?? null,
+            'birth_place' => $validated['birth_place'] ?? null,
+            'birth_date'  => $validated['birth_date'] ?? null,
+        ];
+
+        foreach ($optionalFields as $column => $value) {
+            if (Schema::hasColumn('users', $column) && isset($value) && trim((string) $value) !== '') {
+                $updateData[$column] = trim((string) $value);
+            }
+        }
+
+        if (Schema::hasColumn('users', 'avatar')) {
+            $updateData['avatar'] = $avatarPath;
+        }
+
+        $user->update($updateData);
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
@@ -295,11 +344,43 @@ class AuthApiController extends Controller
         ]);
     }
 
+    
+    private function verifyPassword(User $user, string $plainPassword): bool
+    {
+        $storedHash = (string) ($user->password_hash ?? '');
+        if ($storedHash === '') {
+            return false;
+        }
+
+        if (
+            str_starts_with($storedHash, '$2y$')
+            || str_starts_with($storedHash, '$2a$')
+            || str_starts_with($storedHash, '$2b$')
+        ) {
+            return Hash::check($plainPassword, $storedHash);
+        }
+
+        // Dukungan kompatibilitas untuk akun lama yang masih memakai hash SHA-256 hex
+        if (strlen($storedHash) === 64 && ctype_xdigit($storedHash)) {
+            if (hash_equals(strtolower($storedHash), hash('sha256', $plainPassword))) {
+                $user->password_hash = Hash::make($plainPassword);
+                $user->save();
+                return true;
+            }
+            return false;
+        }
+
+        return false;
+    }
+
     private function formatUser(User $user): array
     {
         $paidStats = Donation::where('donor_id', $user->user_id)
             ->where('status', 'paid')
-            ->selectRaw('COALESCE(SUM(amount), 0) as total_donated, COUNT(DISTINCT campaign_id) as campaigns_supported')
+            ->selectRaw('
+                COALESCE(SUM(amount), 0) as total_donated,
+                COUNT(DISTINCT campaign_id) as campaigns_supported
+            ')
             ->first();
 
         return [
@@ -307,15 +388,16 @@ class AuthApiController extends Controller
             'name'                => $user->name,
             'email'               => $user->email,
             'phone'               => $user->phone,
-            'nik'                 => $user->nik,
-            'gender'              => $user->gender,
-            'birth_place'         => $user->birth_place,
-            'birth_date'          => $user->birth_date,
-            'avatar'              => $user->avatar ? asset('storage/' . $user->avatar) : null,
+            'nik'                 => $user->nik ?? null,
+            'gender'              => $user->gender ?? null,
+            'birth_place'         => $user->birth_place ?? null,
+            'birth_date'          => $user->birth_date ?? null,
+            'avatar'              => !empty($user->avatar) ? asset('storage/' . $user->avatar) : null,
             'role'                => $user->role,
             'is_active'           => (bool) $user->is_active,
             'total_donated'       => (int) ($paidStats->total_donated ?? 0),
             'campaigns_supported' => (int) ($paidStats->campaigns_supported ?? 0),
         ];
     }
+
 }

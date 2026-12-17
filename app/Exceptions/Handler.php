@@ -5,6 +5,7 @@ namespace App\Exceptions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -50,6 +51,14 @@ class Handler extends ExceptionHandler
                 return response()->json([
                     'message' => 'Anda tidak memiliki akses untuk melakukan tindakan ini.',
                 ], 403);
+            }
+        });
+
+        $this->renderable(function (QueryException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => 'Terjadi gangguan koneksi atau penyimpanan pada database server.',
+                ], 500);
             }
         });
 

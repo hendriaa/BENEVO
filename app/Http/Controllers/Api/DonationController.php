@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Donation;
+use App\Models\PaymentTransaction;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -143,6 +145,8 @@ class DonationController extends Controller
             return response()->json(['message' => 'Donasi tidak ditemukan.'], 404);
         }
 
+        $wasAlreadyPaid = $donation->status === 'paid';
+
         DB::transaction(function () use ($donation) {
             $donation->status = 'paid';
             $donation->save();
@@ -155,6 +159,18 @@ class DonationController extends Controller
                     'updated_at' => now(),
                 ]);
         });
+
+        if (!$wasAlreadyPaid && $donation->donor_id !== null) {
+            $payment = PaymentTransaction::where('donation_id', $donation->donation_id)
+                ->latest('payment_id')
+                ->first();
+
+            app(NotificationService::class)->notifyDonationStatus(
+                $donation->fresh(),
+                $payment,
+                Donation::STATUS_PAID
+            );
+        }
 
         return response()->json([
             'message' => 'Pembayaran donasi berhasil dikonfirmasi.',

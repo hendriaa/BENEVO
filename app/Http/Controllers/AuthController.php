@@ -19,12 +19,19 @@ class AuthController extends Controller
 
         $user = User::where('email', $validated['email'])->first();
 
-        $loginValid = $user
-            && $user->is_active
-            && Hash::check(
-                $validated['password'],
-                $user->password_hash
-            );
+        $loginValid = false;
+        if ($user && $user->is_active) {
+            $storedHash = (string) ($user->password_hash ?? '');
+            if (
+                str_starts_with($storedHash, '$2y$')
+                || str_starts_with($storedHash, '$2a$')
+                || str_starts_with($storedHash, '$2b$')
+            ) {
+                $loginValid = Hash::check($validated['password'], $storedHash);
+            } elseif (strlen($storedHash) === 64 && ctype_xdigit($storedHash)) {
+                $loginValid = hash_equals(strtolower($storedHash), hash('sha256', $validated['password']));
+            }
+        }
 
         if (!$loginValid) {
             $this->logAudit($request, null, 'LOGIN_FAILED', 'LOGIN', 'FAILURE', 401, 'Login gagal');
