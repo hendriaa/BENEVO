@@ -28,10 +28,12 @@ class ApiCategory {
 class ApiCampaignItem {
   final int campaignId;
   final String title;
+  final String status;
   final String? coverImageUrl;
   final int? categoryId;
   final String? categoryName;
   final String? penggalang;
+  final String? operatorRole;
   final int targetAmount;
   final int danaTerkumpul;
   final int persentase;
@@ -41,10 +43,12 @@ class ApiCampaignItem {
   const ApiCampaignItem({
     required this.campaignId,
     required this.title,
+    this.status = 'active',
     this.coverImageUrl,
     this.categoryId,
     this.categoryName,
     this.penggalang,
+    this.operatorRole,
     required this.targetAmount,
     required this.danaTerkumpul,
     required this.persentase,
@@ -56,10 +60,12 @@ class ApiCampaignItem {
     return ApiCampaignItem(
       campaignId: (json['campaign_id'] as num?)?.toInt() ?? 0,
       title: (json['title'] as String?) ?? '',
+      status: (json['status'] as String?) ?? 'active',
       coverImageUrl: json['cover_image_url'] as String?,
       categoryId: (json['category_id'] as num?)?.toInt(),
       categoryName: json['category_name'] as String?,
       penggalang: json['penggalang'] as String?,
+      operatorRole: json['operator_role'] as String?,
       targetAmount: (json['target_amount'] as num?)?.toInt() ?? 0,
       danaTerkumpul: (json['dana_terkumpul'] as num?)?.toInt() ?? 0,
       persentase: (json['persentase'] as num?)?.toInt() ?? 0,
@@ -154,6 +160,32 @@ class ApiCampaignDetail {
   }
 }
 
+class ApiCampaignShare {
+  final int campaignId;
+  final String shareCode;
+  final String shareUrl;
+  final String appLink;
+  final int clickCount;
+
+  const ApiCampaignShare({
+    required this.campaignId,
+    required this.shareCode,
+    required this.shareUrl,
+    required this.appLink,
+    required this.clickCount,
+  });
+
+  factory ApiCampaignShare.fromJson(Map<String, dynamic> json) {
+    return ApiCampaignShare(
+      campaignId: (json['campaign_id'] as num?)?.toInt() ?? 0,
+      shareCode: (json['share_code'] as String?) ?? '',
+      shareUrl: (json['share_url'] as String?) ?? '',
+      appLink: (json['app_link'] as String?) ?? '',
+      clickCount: (json['click_count'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class CampaignService {
   CampaignService._();
 
@@ -189,8 +221,12 @@ class CampaignService {
 
   Future<List<ApiCampaignItem>> getCampaigns({
     int? kategori,
+    String? kategoriName,
     String? cari,
     String urutkan = 'terbaru',
+    String? status,
+    String? kondisi,
+    String? penggalang,
     int limit = 20,
     int page = 1,
   }) async {
@@ -201,9 +237,20 @@ class CampaignService {
     };
     if (kategori != null) {
       queryParams['kategori'] = kategori.toString();
+    } else if (kategoriName != null && kategoriName.trim().isNotEmpty) {
+      queryParams['kategori'] = kategoriName.trim();
     }
     if (cari != null && cari.trim().isNotEmpty) {
       queryParams['cari'] = cari.trim();
+    }
+    if (status != null && status.trim().isNotEmpty) {
+      queryParams['status'] = status.trim();
+    }
+    if (kondisi != null && kondisi.trim().isNotEmpty) {
+      queryParams['kondisi'] = kondisi.trim();
+    }
+    if (penggalang != null && penggalang.trim().isNotEmpty) {
+      queryParams['penggalang'] = penggalang.trim();
     }
 
     final uri = Uri.parse('${ApiConfig.baseUrl}/campaigns')
@@ -297,5 +344,62 @@ class CampaignService {
       } catch (_) {}
       throw Exception(message);
     }
+  }
+
+  Future<ApiCampaignShare> getOrCreateShareLink(int campaignId) async {
+    final token = AuthService.instance.token ?? AuthSession.instance.token;
+    final uri = Uri.parse('${ApiConfig.baseUrl}/campaigns/$campaignId/share');
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+
+    final response = await _client
+        .post(uri, headers: headers)
+        .timeout(const Duration(seconds: 12));
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      String message = 'Gagal membuat link berbagi (${response.statusCode})';
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+          message = decoded['message'] as String;
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
+
+    final decoded = jsonDecode(response.body);
+    final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Format link berbagi tidak valid');
+    }
+    return ApiCampaignShare.fromJson(data);
+  }
+
+  Future<ApiCampaignDetail> getCampaignByShareCode(String shareCode) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/share/$shareCode');
+    final response = await _client
+        .get(uri, headers: const {'Accept': 'application/json'})
+        .timeout(const Duration(seconds: 12));
+
+    if (response.statusCode != 200) {
+      String message = 'Link kampanye tidak ditemukan (${response.statusCode})';
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+          message = decoded['message'] as String;
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
+
+    final decoded = jsonDecode(response.body);
+    final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Format detail kampanye tidak valid');
+    }
+    return ApiCampaignDetail.fromJson(data);
   }
 }

@@ -1,7 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\CampaignShareController;
 use App\Http\Controllers\AuthController;
+
+// Link berbagi kampanye (publik)
+Route::get('/s/{shareCode}', [CampaignShareController::class, 'openWeb'])
+    ->where('shareCode', '[A-Za-z0-9]+')
+    ->name('campaign.share');
 
 // Login & logout
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/services/auth_service.dart';
+import '../../../../core/services/auth_session.dart';
 import '../../../../core/services/campaign_service.dart';
 import '../../auth/widgets/benevo_logo.dart';
 import '../models/campaign_model.dart';
 import '../widgets/nominal_selection_bottom_sheet.dart';
 import '../widgets/report_campaign_bottom_sheet.dart';
 import '../widgets/report_success_dialog.dart';
+import '../widgets/share_campaign_bottom_sheet.dart';
 import 'payment_screen.dart';
 
 class CampaignDetailScreen extends StatefulWidget {
   final CampaignModel? campaign;
+  final String? shareCode;
   final bool openDonationImmediately;
   final bool openReportImmediately;
   final bool isEmbeddedInDashboard;
@@ -18,6 +21,7 @@ class CampaignDetailScreen extends StatefulWidget {
   const CampaignDetailScreen({
     super.key,
     this.campaign,
+    this.shareCode,
     this.openDonationImmediately = false,
     this.openReportImmediately = false,
     this.isEmbeddedInDashboard = false,
@@ -28,7 +32,6 @@ class CampaignDetailScreen extends StatefulWidget {
 }
 
 class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
-  bool _isFavorite = false;
   late CampaignModel _campaign;
   List<ApiPayoutItem> _payoutItems = const [];
 
@@ -36,9 +39,13 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
   void initState() {
     super.initState();
     _campaign = widget.campaign ?? CampaignModel.nttEarthquakeCampaign;
-    final parsedId = int.tryParse(_campaign.id);
-    if (parsedId != null) {
-      _loadDetailFromApi(parsedId);
+    if (widget.shareCode != null && widget.shareCode!.trim().isNotEmpty) {
+      _loadDetailFromShareCode(widget.shareCode!.trim());
+    } else {
+      final parsedId = int.tryParse(_campaign.id);
+      if (parsedId != null) {
+        _loadDetailFromApi(parsedId);
+      }
     }
     if (widget.openDonationImmediately) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -61,6 +68,43 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
       List<ApiPayoutItem> payouts = const [];
       try {
         payouts = await CampaignService.instance.getPenggunaanDana(campaignId);
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _payoutItems = payouts;
+        _campaign = CampaignModel(
+          id: detail.campaignId.toString(),
+          title: detail.title,
+          category: (detail.categoryName ?? _campaign.category).toUpperCase(),
+          imageUrl: detail.coverImageUrl ?? _campaign.imageUrl,
+          currentAmount: detail.danaTerkumpul,
+          targetAmount: detail.targetAmount,
+          donorsCount: detail.jumlahDonatur,
+          updatesCount: _campaign.updatesCount,
+          disbursementsCount: detail.jumlahPencairan,
+          organizerName: detail.penggalang ?? _campaign.organizerName,
+          organizerAvatarUrl: _campaign.organizerAvatarUrl,
+          isOrganizerVerified: _campaign.isOrganizerVerified,
+          storyDate: detail.startDate ?? _campaign.storyDate,
+          storyContent: detail.description,
+          urgentNeeds: _campaign.urgentNeeds,
+        );
+      });
+    } catch (_) {
+      // Tetap tampilkan data awal jika offline/test
+    }
+  }
+
+  Future<void> _loadDetailFromShareCode(String shareCode) async {
+    try {
+      final detail = await CampaignService.instance.getCampaignByShareCode(
+        shareCode,
+      );
+      List<ApiPayoutItem> payouts = const [];
+      try {
+        payouts = await CampaignService.instance.getPenggunaanDana(
+          detail.campaignId,
+        );
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -118,7 +162,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
 
     if (result == null || !mounted) return;
 
-    if (AuthService.instance.isLoggedIn) {
+    if (AuthService.instance.isLoggedIn || AuthSession.instance.isLoggedIn) {
       final campaignId = int.tryParse(_campaign.id) ?? 1;
       try {
         await CampaignService.instance.reportCampaign(
@@ -144,6 +188,20 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
       context,
       campaignTitle: _campaign.title,
       reportType: result.reportType,
+    );
+  }
+
+  void _openShareBottomSheet() {
+    final campaignId = int.tryParse(_campaign.id) ?? 1;
+    ShareCampaignBottomSheet.show(
+      context,
+      campaignTitle: _campaign.title,
+      loadShareUrl: () async {
+        final share = await CampaignService.instance.getOrCreateShareLink(
+          campaignId,
+        );
+        return share.shareUrl;
+      },
     );
   }
 
@@ -296,12 +354,9 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             onPressed: _openReportBottomSheet,
           ),
           IconButton(
+            tooltip: 'Bagikan Kampanye',
             icon: const Icon(Icons.share_outlined, color: Color(0xFF5B457D)),
-            onPressed: () => _showNotification('Membagikan program donasi...'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF5B457D)),
-            onPressed: () => _showNotification('Opsi program donasi'),
+            onPressed: _openShareBottomSheet,
           ),
         ],
       ),
@@ -354,55 +409,14 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          c.title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF26183B),
-                            height: 1.3,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      // Favorite Button
-                      InkWell(
-                        onTap: () {
-                          setState(() => _isFavorite = !_isFavorite);
-                          _showNotification(
-                            _isFavorite
-                                ? 'Ditambahkan ke favorit'
-                                : 'Dihapus dari favorit',
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFE3DCED),
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              _isFavorite
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: _isFavorite
-                                  ? const Color(0xFFE11D48)
-                                  : const Color(0xFF7A6B8F),
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    c.title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF26183B),
+                      height: 1.3,
+                    ),
                   ),
                   const SizedBox(height: 14),
 

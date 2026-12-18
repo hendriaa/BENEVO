@@ -30,10 +30,10 @@ class OperatorIntroView extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF4E2E9A),
-                Color(0xFF6B48B8),
-                Color(0xFF9C7ED8),
-                Color(0xFFD5C6F0),
+                Color(0xFF582DA1),
+                Color(0xFF7349BE),
+                Color(0xFFA080D9),
+                Color(0xFFD7C8F2),
                 Color(0xFFFFFFFF),
               ],
               stops: [0.0, 0.25, 0.55, 0.80, 1.0],
@@ -119,17 +119,17 @@ class OperatorIntroView extends StatelessWidget {
                         ElevatedButton(
                           onPressed: onAction,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF4E2E9A),
+                            backgroundColor: const Color(0xFF582DA1),
                             foregroundColor: Colors.white,
                             elevation: 3,
                             shadowColor:
-                                const Color(0xFF4E2E9A).withValues(alpha: 0.4),
+                                const Color(0xFF582DA1).withValues(alpha: 0.4),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 28,
-                              vertical: 13,
+                              vertical: 12,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: Text(

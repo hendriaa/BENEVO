@@ -7,6 +7,7 @@ import '../../home/screens/category_campaigns_screen.dart';
 import '../../home/screens/sort_screen.dart';
 import '../../home/screens/filter_screen.dart';
 import '../../home/screens/search_screen.dart';
+import '../../home/widgets/category_item.dart';
 
 class DonationCatalogScreen extends StatefulWidget {
   final VoidCallback? onProfileTap;
@@ -55,28 +56,58 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
     return 'Rp$buf';
   }
 
+  String _mapPenggalangToApi() {
+    final parts = <String>[];
+    if (_olehBenevo) parts.add('benevo');
+    if (_digalangYayasan) parts.add('yayasan');
+    if (_digalangPublik) parts.add('publik');
+    return parts.join(',');
+  }
+
+  String _mapSourceFromRole(String? role) {
+    switch (role?.toLowerCase()) {
+      case 'operator':
+        return 'yayasan';
+      case 'donatur':
+        return 'publik';
+      default:
+        return 'benevo';
+    }
+  }
+
   Future<void> _loadCampaignsFromApi() async {
+    final penggalangParam = _mapPenggalangToApi();
+    if (penggalangParam.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _apiCampaigns = const [];
+        });
+      }
+      return;
+    }
     try {
       final items = await CampaignService.instance.getCampaigns(
         urutkan: _mapSortToApi(_currentSort),
+        penggalang: penggalangParam,
       );
-      if (!mounted || items.isEmpty) return;
+      if (!mounted) return;
       setState(() {
         _apiCampaigns = items.map((c) {
           final target = c.targetAmount > 0 ? c.targetAmount : 1;
           return {
             'id': c.campaignId.toString(),
             'title': c.title,
-            'category': 'Kampanye',
+            'category': c.categoryName ?? 'Kampanye',
             'image': c.coverImageUrl ?? 'assets/images/campaigns/c1_kanker.png',
             'organizer': c.penggalang ?? 'Benevo',
             'collected': _formatRupiah(c.danaTerkumpul),
             'collectedNum': c.danaTerkumpul,
             'targetNum': target,
+            'donorsCount': c.jumlahDonatur,
             'progress': (c.danaTerkumpul / target).clamp(0.0, 1.0),
             'daysLeft': (c.sisaHari ?? 30).toString(),
             'daysLeftNum': c.sisaHari ?? 30,
-            'source': 'benevo',
+            'source': _mapSourceFromRole(c.operatorRole),
           };
         }).toList();
       });
@@ -224,6 +255,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
         _currentSort = result;
         _hasCustomSort = true;
       });
+      _loadCampaignsFromApi();
     }
   }
 
@@ -243,6 +275,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
         _digalangYayasan = result['digalangYayasan'] ?? true;
         _digalangPublik = result['digalangPublik'] ?? false;
       });
+      _loadCampaignsFromApi();
     }
   }
 
@@ -255,7 +288,7 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
             imageUrl: item['image'] as String,
             currentAmount: item['collectedNum'] as int,
             targetAmount: item['targetNum'] as int,
-            donorsCount: 1240,
+            donorsCount: item['donorsCount'] as int? ?? 0,
             updatesCount: 4,
             disbursementsCount: 2,
             organizerName: item['organizer'] as String? ?? 'Benevo',
@@ -634,201 +667,16 @@ class _DonationCatalogScreenState extends State<DonationCatalogScreen> {
           ),
         ],
       ),
-      child: Center(
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: _buildCategoryIconContent(title),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Center(
+            child: CategoryItem.buildIllustratedCategoryIcon(title),
+          ),
         ),
       ),
     );
-  }
-
-  Widget _buildCategoryIconContent(String title) {
-    const purple = Color(0xFF53388A);
-    const yellow = Color(0xFFF6C744);
-
-    switch (title) {
-      case 'Bencana Alam':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 5,
-              right: 5,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: yellow,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            const Icon(Icons.flood_rounded, color: purple, size: 26),
-          ],
-        );
-      case 'Balita & Anak Sakit':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFEE685),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const Icon(Icons.child_care_rounded, color: purple, size: 24),
-            const Positioned(
-              top: 5,
-              right: 6,
-              child: Icon(Icons.healing_rounded, color: yellow, size: 10),
-            ),
-          ],
-        );
-      case 'Bantuan & Medis':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.medical_services_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 5,
-              child: Icon(Icons.favorite_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Bantuan Pendidikan':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.school_rounded, color: purple, size: 25),
-            Positioned(
-              bottom: 4,
-              right: 5,
-              child: Icon(Icons.auto_stories_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Lingkungan':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 5,
-              right: 6,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: yellow,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            const Icon(Icons.eco_rounded, color: purple, size: 25),
-          ],
-        );
-      case 'Kegiatan Sosial':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.inventory_2_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 5,
-              child: Icon(Icons.favorite_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Infrastruktur Umum':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 6,
-              child: Container(
-                width: 22,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: yellow,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const Icon(Icons.domain_rounded, color: purple, size: 24),
-          ],
-        );
-      case 'Karya Kreatif & Modal Usaha':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.lightbulb_rounded, color: yellow, size: 27),
-            Icon(Icons.auto_awesome_rounded, color: purple, size: 13),
-          ],
-        );
-      case 'Panti Asuhan':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 3,
-              child: Icon(Icons.roofing_rounded, color: yellow, size: 26),
-            ),
-            Positioned(
-              bottom: 4,
-              child: Icon(Icons.groups_rounded, color: purple, size: 21),
-            ),
-          ],
-        );
-      case 'Tempat Ibadah':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.mosque_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 6,
-              child: Icon(Icons.star_rounded, color: yellow, size: 11),
-            ),
-          ],
-        );
-      case 'Menolong Hewan':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.pets_rounded, color: purple, size: 24),
-            Positioned(
-              top: 5,
-              right: 5,
-              child: Icon(Icons.pets_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Difabel':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            const Icon(Icons.accessible_forward_rounded, color: purple, size: 25),
-            Positioned(
-              bottom: 6,
-              right: 6,
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: yellow, width: 2.2),
-                ),
-              ),
-            ),
-          ],
-        );
-      default:
-        return const Icon(Icons.category_rounded, color: purple, size: 24);
-    }
   }
 
   Widget _buildPilihanBenevoCard(Map<String, dynamic> item) {

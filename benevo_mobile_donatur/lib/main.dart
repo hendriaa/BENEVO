@@ -3,6 +3,7 @@ import 'core/constants/colors.dart';
 import 'core/services/auth_service.dart';
 import 'core/services/auth_session.dart';
 import 'features/auth/screens/splash_screen.dart';
+import 'features/donation/screens/campaign_detail_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,26 @@ Future<void> main() async {
 class BenevoApp extends StatelessWidget {
   const BenevoApp({super.key});
 
+  String? _extractShareCode(String? routeName) {
+    if (routeName == null || routeName.isEmpty) return null;
+    final uri = Uri.tryParse(routeName);
+    if (uri == null) return null;
+
+    if (uri.pathSegments.length >= 2 && uri.pathSegments[0] == 's') {
+      return uri.pathSegments[1];
+    }
+    if (uri.scheme == 'benevo' &&
+        uri.host == 'campaign' &&
+        uri.pathSegments.isNotEmpty) {
+      return uri.pathSegments.first;
+    }
+    final queryShare = uri.queryParameters['share'];
+    if (queryShare != null && queryShare.isNotEmpty) {
+      return queryShare;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -38,6 +59,19 @@ class BenevoApp extends StatelessWidget {
           primary: AppColors.primary,
         ),
       ),
+      onGenerateRoute: (settings) {
+        final shareCode = _extractShareCode(settings.name);
+        if (shareCode != null) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => CampaignDetailScreen(shareCode: shareCode),
+          );
+        }
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const SplashScreen(),
+        );
+      },
       home: const SplashScreen(),
     );
   }

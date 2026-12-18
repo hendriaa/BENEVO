@@ -26,6 +26,8 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
   SortOption _currentSort = SortOption.palingMendesak;
   List<ApiCategory> _apiCategories = const [];
   List<Map<String, dynamic>>? _apiCampaigns;
+  bool _isLoading = true;
+  String? _loadError;
 
   static const List<String> _categories = [
     'Bencana Alam',
@@ -40,75 +42,6 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
     'Tempat Ibadah',
     'Menolong Hewan',
     'Difabel',
-  ];
-
-  final List<Map<String, dynamic>> _allCampaigns = [
-    {
-      'id': 'cat_ntt',
-      'title': 'DARURAT!!! WARGA NTT BUTUH PERTOLONGAN',
-      'category': 'Bencana Alam',
-      'image': 'assets/images/campaigns/s2_ntt.png',
-      'organizer': 'Benevo',
-      'collected': 'Rp467.325.098',
-      'collectedNum': 467325098,
-      'targetNum': 650000000,
-      'progress': 0.72,
-      'daysLeft': '3',
-      'daysLeftNum': 3,
-    },
-    {
-      'id': 'cat_karhutla',
-      'title': 'Darurat Karhutla Kalimantan',
-      'category': 'Bencana Alam',
-      'image': 'assets/images/campaigns/s2_karhutla.png',
-      'organizer': 'Benevo',
-      'collected': 'Rp26.821.440',
-      'collectedNum': 26821440,
-      'targetNum': 80000000,
-      'progress': 0.34,
-      'daysLeft': '13',
-      'daysLeftNum': 13,
-    },
-    {
-      'id': 'cat_abu',
-      'title':
-          'Bantuan Pengungsian Masyarakat terkena Abu Vulkanik Anak Krakatau',
-      'category': 'Bencana Alam',
-      'image': 'assets/images/campaigns/s2_abu.png',
-      'organizer': 'Benevo',
-      'collected': 'Rp26.821.440',
-      'collectedNum': 26821440,
-      'targetNum': 50000000,
-      'progress': 0.54,
-      'daysLeft': '2',
-      'daysLeftNum': 2,
-    },
-    {
-      'id': 'cat_banjir',
-      'title': 'Bantuan Keselamatan Korban Banjir Bandang Aceh',
-      'category': 'Bencana Alam',
-      'image': 'assets/images/campaigns/s2_banjir.png',
-      'organizer': 'Benevo',
-      'collected': 'Rp112.776.230',
-      'collectedNum': 112776230,
-      'targetNum': 200000000,
-      'progress': 0.56,
-      'daysLeft': '15',
-      'daysLeftNum': 15,
-    },
-    {
-      'id': 'cat_anak_ntt',
-      'title': 'Bantu Pulihkan Anak-Anak Korban Gempa NTT',
-      'category': 'Bencana Alam',
-      'image': 'assets/images/campaigns/s2_anak_ntt.png',
-      'organizer': 'Benevo',
-      'collected': 'Rp26.821.440',
-      'collectedNum': 26821440,
-      'targetNum': 90000000,
-      'progress': 0.30,
-      'daysLeft': '21',
-      'daysLeftNum': 21,
-    },
   ];
 
   @override
@@ -140,19 +73,36 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
     return 'Rp$buf';
   }
 
+  int? _resolveCategoryIdFromList(List<ApiCategory> cats, String title) {
+    final normalized = title.trim().toLowerCase();
+    for (final c in cats) {
+      if (c.categoryName.trim().toLowerCase() == normalized) {
+        return c.categoryId;
+      }
+    }
+    const aliases = <String, String>{
+      'bantuan & medis': 'medis & kesehatan',
+      'kegiatan sosial': 'sosial',
+    };
+    final aliasTarget = aliases[normalized];
+    if (aliasTarget != null) {
+      for (final c in cats) {
+        if (c.categoryName.trim().toLowerCase() == aliasTarget) {
+          return c.categoryId;
+        }
+      }
+    }
+    return null;
+  }
+
   Future<void> _loadCategoryData() async {
     try {
       final cats = await CampaignService.instance.getCategories();
       if (!mounted) return;
-      int? resolvedId = _activeCategoryId;
-      if (resolvedId == null && cats.isNotEmpty) {
-        final match = cats.where(
-          (c) => c.categoryName.toLowerCase() == _activeCategory.toLowerCase(),
-        );
-        if (match.isNotEmpty) {
-          resolvedId = match.first.categoryId;
-        }
-      }
+      final resolvedId = _activeCategoryId ??
+          (cats.isNotEmpty
+              ? _resolveCategoryIdFromList(cats, _activeCategory)
+              : null);
       setState(() {
         if (cats.isNotEmpty) {
           _apiCategories = cats;
@@ -166,13 +116,21 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
   }
 
   Future<void> _loadCampaignsFromApi() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
+    }
     try {
       final items = await CampaignService.instance.getCampaigns(
         kategori: _activeCategoryId,
+        kategoriName: _activeCategoryId == null ? _activeCategory : null,
         urutkan: _mapSortToApi(_currentSort),
       );
       if (!mounted) return;
       setState(() {
+        _isLoading = false;
         _apiCampaigns = items.map((c) {
           final target = c.targetAmount > 0 ? c.targetAmount : 1;
           return {
@@ -184,14 +142,20 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
             'collected': _formatRupiah(c.danaTerkumpul),
             'collectedNum': c.danaTerkumpul,
             'targetNum': target,
+            'donorsCount': c.jumlahDonatur,
             'progress': (c.danaTerkumpul / target).clamp(0.0, 1.0),
             'daysLeft': (c.sisaHari ?? 30).toString(),
             'daysLeftNum': c.sisaHari ?? 30,
           };
         }).toList();
       });
-    } catch (_) {
-      // Fallback ke data statis jika offline/test
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _apiCampaigns = const [];
+        _loadError = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -399,15 +363,79 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
 
           // List of Campaign cards
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              itemCount: campaigns.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 14),
-              itemBuilder: (context, index) {
-                final item = campaigns[index];
-                return _buildCampaignCard(item);
-              },
-            ),
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
+                    ),
+                  )
+                : _loadError != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _loadError!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ElevatedButton(
+                                onPressed: _loadCampaignsFromApi,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                ),
+                                child: const Text('Coba Lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : campaigns.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.campaign_outlined,
+                                    size: 52,
+                                    color: Color(0xFFB9A6DE),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Belum ada kampanye untuk kategori "$_activeCategory".',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            itemCount: campaigns.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 14),
+                            itemBuilder: (context, index) {
+                              final item = campaigns[index];
+                              return _buildCampaignCard(item);
+                            },
+                          ),
           ),
         ],
       ),
@@ -427,7 +455,7 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
                 imageUrl: item['image'] as String,
                 currentAmount: item['collectedNum'] as int,
                 targetAmount: item['targetNum'] as int,
-                donorsCount: 840,
+                donorsCount: item['donorsCount'] as int? ?? 0,
                 updatesCount: 4,
                 disbursementsCount: 2,
                 organizerName: item['organizer'] as String,
@@ -458,18 +486,32 @@ class _CategoryCampaignsScreenState extends State<CategoryCampaignsScreen> {
             // Left Image
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                item['image'] as String,
-                width: 118,
-                height: 84,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 118,
-                  height: 84,
-                  color: const Color(0xFFE8E4F0),
-                  child: const Icon(Icons.image, color: Colors.grey),
-                ),
-              ),
+              child: (item['image'] as String).startsWith('http://') ||
+                      (item['image'] as String).startsWith('https://')
+                  ? Image.network(
+                      item['image'] as String,
+                      width: 118,
+                      height: 84,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 118,
+                        height: 84,
+                        color: const Color(0xFFE8E4F0),
+                        child: const Icon(Icons.image, color: Colors.grey),
+                      ),
+                    )
+                  : Image.asset(
+                      item['image'] as String,
+                      width: 118,
+                      height: 84,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 118,
+                        height: 84,
+                        color: const Color(0xFFE8E4F0),
+                        child: const Icon(Icons.image, color: Colors.grey),
+                      ),
+                    ),
             ),
             const SizedBox(width: 12),
 

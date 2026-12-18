@@ -18,6 +18,23 @@ class CategoryItem extends StatelessWidget {
     this.onTap,
   });
 
+  static const Map<String, String> _categoryAssetMap = {
+    'Bencana Alam': 'assets/images/categories/bencana_alam.png',
+    'Balita & Anak Sakit': 'assets/images/categories/balita_anak_sakit.png',
+    'Bantuan & Medis': 'assets/images/categories/bantuan_medis.png',
+    'Bantuan Pendidikan': 'assets/images/categories/bantuan_pendidikan.png',
+    'Lingkungan': 'assets/images/categories/lingkungan.png',
+    'Kegiatan Sosial': 'assets/images/categories/kegiatan_sosial.png',
+    'Infrastruktur Umum': 'assets/images/categories/infrastruktur_umum.png',
+    'Karya Kreatif & Usaha': 'assets/images/categories/karya_kreatif.png',
+    'Karya Kreatif & Modal Usaha':
+        'assets/images/categories/karya_kreatif.png',
+    'Panti Asuhan': 'assets/images/categories/panti_asuhan.png',
+    'Tempat Ibadah': 'assets/images/categories/tempat_ibadah.png',
+    'Menolong Hewan': 'assets/images/categories/menolong_hewan.png',
+    'Difabel': 'assets/images/categories/difabel.png',
+  };
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -31,14 +48,10 @@ class CategoryItem extends StatelessWidget {
               width: 50,
               height: 50,
               decoration: BoxDecoration(
-                color: title == 'Bantuan Pendidikan'
-                    ? const Color(0xFF8B6CB8)
-                    : Colors.white,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: title == 'Bantuan Pendidikan'
-                      ? const Color(0xFF7E5EA8)
-                      : const Color(0xFFEADBFA).withValues(alpha: 0.7),
+                  color: const Color(0xFFEADBFA).withValues(alpha: 0.7),
                   width: 1.0,
                 ),
                 boxShadow: [
@@ -49,8 +62,15 @@ class CategoryItem extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Center(
-                child: customIcon ?? buildIllustratedCategoryIcon(title, fallbackIcon: icon),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Center(
+                    child: customIcon ??
+                        buildIllustratedCategoryIcon(title, fallbackIcon: icon),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 5),
@@ -72,185 +92,28 @@ class CategoryItem extends StatelessWidget {
     );
   }
 
-  static Widget buildIllustratedCategoryIcon(String title, {IconData? fallbackIcon}) {
-    const purple = Color(0xFF5B33A7);
-    const yellow = Color(0xFFF6C744);
-
-    switch (title) {
-      case 'Bencana Alam':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 5,
-              right: 5,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: yellow,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            const Icon(Icons.flood_rounded, color: purple, size: 26),
-          ],
-        );
-      case 'Balita & Anak Sakit':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFEE685),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const Icon(Icons.child_care_rounded, color: purple, size: 24),
-            const Positioned(
-              top: 5,
-              right: 6,
-              child: Icon(Icons.healing_rounded, color: yellow, size: 10),
-            ),
-          ],
-        );
-      case 'Bantuan & Medis':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.medical_services_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 5,
-              child: Icon(Icons.favorite_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Bantuan Pendidikan':
-        return const Icon(
-          Icons.school_rounded,
-          color: Colors.white,
-          size: 26,
-        );
-      case 'Lingkungan':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 5,
-              right: 6,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: yellow,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            const Icon(Icons.eco_rounded, color: purple, size: 25),
-          ],
-        );
-      case 'Kegiatan Sosial':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.inventory_2_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 5,
-              child: Icon(Icons.favorite_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Infrastruktur Umum':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 6,
-              child: Container(
-                width: 22,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: yellow,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const Icon(Icons.domain_rounded, color: purple, size: 24),
-          ],
-        );
-      case 'Karya Kreatif & Usaha':
-      case 'Karya Kreatif & Modal Usaha':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.lightbulb_rounded, color: yellow, size: 27),
-            Icon(Icons.auto_awesome_rounded, color: purple, size: 13),
-          ],
-        );
-      case 'Panti Asuhan':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: 3,
-              child: Icon(Icons.roofing_rounded, color: yellow, size: 26),
-            ),
-            Positioned(
-              bottom: 4,
-              child: Icon(Icons.groups_rounded, color: purple, size: 21),
-            ),
-          ],
-        );
-      case 'Tempat Ibadah':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.mosque_rounded, color: purple, size: 24),
-            Positioned(
-              top: 4,
-              right: 6,
-              child: Icon(Icons.star_rounded, color: yellow, size: 11),
-            ),
-          ],
-        );
-      case 'Menolong Hewan':
-        return const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.pets_rounded, color: purple, size: 24),
-            Positioned(
-              top: 5,
-              right: 5,
-              child: Icon(Icons.pets_rounded, color: yellow, size: 12),
-            ),
-          ],
-        );
-      case 'Difabel':
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            const Icon(Icons.accessible_forward_rounded, color: purple, size: 25),
-            Positioned(
-              bottom: 6,
-              right: 6,
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: yellow, width: 2.2),
-                ),
-              ),
-            ),
-          ],
-        );
-      default:
-        return Icon(fallbackIcon ?? Icons.category_rounded, color: purple, size: 24);
+  static Widget buildIllustratedCategoryIcon(
+    String title, {
+    IconData? fallbackIcon,
+  }) {
+    final assetPath = _categoryAssetMap[title];
+    if (assetPath != null) {
+      return Image.asset(
+        assetPath,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (context, error, stackTrace) => Icon(
+          fallbackIcon ?? Icons.category_rounded,
+          color: const Color(0xFF5B33A7),
+          size: 24,
+        ),
+      );
     }
+
+    return Icon(
+      fallbackIcon ?? Icons.category_rounded,
+      color: const Color(0xFF5B33A7),
+      size: 24,
+    );
   }
 }

@@ -265,7 +265,7 @@ class _OperatorRegistrationFormScreenState
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E192B),
+                            color: Color(0xFF582DA1),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -379,7 +379,7 @@ class _OperatorRegistrationFormScreenState
                         height: 22,
                         child: Checkbox(
                           value: _agreedToPolicy,
-                          activeColor: const Color(0xFF4E2E9A),
+                          activeColor: const Color(0xFF582DA1),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4),
                           ),
@@ -537,50 +537,94 @@ class _OperatorRegistrationFormScreenState
 
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 82,
-        decoration: BoxDecoration(
-          color: const Color(0xFFECE8F4),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: hasFile ? const Color(0xFF4E2E9A) : const Color(0xFFD8CEE8),
-          ),
+      child: CustomPaint(
+        painter: _DashedRectPainter(
+          color: hasFile ? const Color(0xFF582DA1) : const Color(0xFFC9BFE0),
+          radius: 8,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              hasFile ? Icons.check_circle_rounded : Icons.file_upload_outlined,
-              color: hasFile
-                  ? const Color(0xFF1B9E28)
-                  : const Color(0xFF8C85A0),
-              size: 24,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              hasFile ? fileName : 'Unggah',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: hasFile ? FontWeight.w600 : FontWeight.w500,
+        child: Container(
+          width: double.infinity,
+          height: 82,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFEBF7),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                hasFile
+                    ? Icons.check_circle_rounded
+                    : Icons.file_upload_outlined,
                 color: hasFile
-                    ? const Color(0xFF1E192B)
-                    : const Color(0xFF7D7692),
+                    ? const Color(0xFF1B9E28)
+                    : const Color(0xFF8C85A0),
+                size: 24,
               ),
-            ),
-            if (!hasFile) ...[
-              const SizedBox(height: 2),
-              const Text(
-                '(JPG, PNG, PDF)',
+              const SizedBox(height: 4),
+              Text(
+                hasFile ? fileName : 'Unggah',
                 style: TextStyle(
-                  fontSize: 10.5,
-                  color: Color(0xFF9E98B0),
+                  fontSize: 11.5,
+                  fontWeight: hasFile ? FontWeight.w600 : FontWeight.w500,
+                  color: hasFile
+                      ? const Color(0xFF1E192B)
+                      : const Color(0xFF7D7692),
                 ),
               ),
+              if (!hasFile) ...[
+                const SizedBox(height: 2),
+                const Text(
+                  '(JPG, PNG, PDF)',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Color(0xFF9E98B0),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _DashedRectPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _DashedRectPainter({
+    required this.color,
+    this.radius = 8,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+
+    const dashWidth = 5.0;
+    const dashSpace = 4.0;
+    for (final metric in path.computeMetrics()) {
+      double distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dashWidth).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRectPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

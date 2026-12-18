@@ -7,7 +7,7 @@ AppBar buildOperatorRegistrationAppBar(
   VoidCallback? onBack,
 }) {
   return AppBar(
-    backgroundColor: const Color(0xFF4E2E9A),
+    backgroundColor: const Color(0xFF582DA1),
     elevation: 0,
     leading: IconButton(
       icon: const Icon(
@@ -77,7 +77,7 @@ class OperatorPrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF4E2E9A),
+          backgroundColor: const Color(0xFF582DA1),
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 14),

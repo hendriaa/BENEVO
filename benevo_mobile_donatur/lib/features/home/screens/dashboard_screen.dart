@@ -136,6 +136,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _loadFilteredCampaigns(int filterIndex) async {
+    String? kategoriName;
+    if (filterIndex == 1) {
+      kategoriName = 'Bencana';
+    } else if (filterIndex == 2) {
+      kategoriName = 'Kesehatan';
+    }
+    try {
+      final items = await CampaignService.instance.getCampaigns(
+        kategoriName: kategoriName,
+      );
+      if (!mounted || _selectedFilterIndex != filterIndex) return;
+      setState(() {
+        _apiCampaigns = items;
+      });
+    } catch (_) {
+      // Tetap gunakan fallback jika offline/test
+    }
+  }
+
   String _formatNumber(int value) {
     final s = value.toString();
     final buf = StringBuffer();
@@ -663,6 +683,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             setState(() {
                               _selectedFilterIndex = index;
                             });
+                            _loadFilteredCampaigns(index);
                           },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),

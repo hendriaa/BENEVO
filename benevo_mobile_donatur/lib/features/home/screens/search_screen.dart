@@ -14,8 +14,27 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
-  List<Map<String, String>>? _apiResults;
+  List<ApiCampaignItem>? _apiResults;
+  List<ApiCampaignItem>? _recommendedCampaigns;
   String? _searchError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecommendations();
+  }
+
+  Future<void> _loadRecommendations() async {
+    try {
+      final items = await CampaignService.instance.getCampaigns(limit: 5);
+      if (!mounted || items.isEmpty) return;
+      setState(() {
+        _recommendedCampaigns = items;
+      });
+    } catch (_) {
+      // Tetap gunakan fallback jika offline/test
+    }
+  }
 
   final List<String> _recentSearches = [
     'Pengobatan Balita',
@@ -28,44 +47,6 @@ class _SearchScreenState extends State<SearchScreen> {
     'Palestina',
     'Yatim',
     'Petani',
-  ];
-
-  final List<Map<String, String>> _searchableCampaigns = const [
-    {
-      'image': 'assets/images/campaigns/s5_petani.png',
-      'title': 'Dukung Petani Perempuan Indonesia Berdaya',
-      'tags': 'petani perempuan usaha',
-    },
-    {
-      'image': 'assets/images/campaigns/s5_pendidikan.png',
-      'title': 'Bantu Akses Pendidikan Anak di NTT',
-      'tags': 'pendidikan anak ntt sekolah',
-    },
-    {
-      'image': 'assets/images/campaigns/s5_palestina.png',
-      'title': 'Sembako Selamatkan Saudara kita di Palestina',
-      'tags': 'palestina sembako pangan',
-    },
-    {
-      'image': 'assets/images/campaigns/c2_bayi.png',
-      'title': 'Pengobatan Bayi Stunting & Balita Sakit',
-      'tags': 'balita bayi pengobatan stunting medis',
-    },
-    {
-      'image': 'assets/images/campaigns/s2_ntt.png',
-      'title': 'DARURAT!!! WARGA NTT BUTUH PERTOLONGAN',
-      'tags': 'darurat gempa ntt bencana',
-    },
-    {
-      'image': 'assets/images/campaigns/c1_jalan.png',
-      'title': 'Pengecoran Infrastruktur Jalan Desa Purukan',
-      'tags': 'infrastruktur jalan desa',
-    },
-    {
-      'image': 'assets/images/campaigns/c3_panti.png',
-      'title': 'Sedekah untuk Kebutuhan Panti Asuhan & Anak Yatim',
-      'tags': 'yatim panti asuhan sedekah',
-    },
   ];
 
   @override
@@ -109,14 +90,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final items = await CampaignService.instance.getCampaigns(cari: keyword);
       if (!mounted || _query != keyword) return;
       setState(() {
-        _apiResults = items
-            .map((c) => {
-                  'id': c.campaignId.toString(),
-                  'image': c.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
-                  'title': c.title,
-                  'tags': c.penggalang ?? 'benevo',
-                })
-            .toList();
+        _apiResults = items;
       });
     } catch (e) {
       if (!mounted || _query != keyword) return;
@@ -127,11 +101,11 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  List<Map<String, String>> get _searchResults => _apiResults ?? const [];
+  List<ApiCampaignItem> get _searchResults => _apiResults ?? const [];
 
   @override
   Widget build(BuildContext context) {
-    final results = _query.isEmpty ? const <Map<String, String>>[] : _searchResults;
+    final results = _query.isEmpty ? const <ApiCampaignItem>[] : _searchResults;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -241,14 +215,10 @@ class _SearchScreenState extends State<SearchScreen> {
                         (c) => Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: _buildRecommendationItem(
-                            imagePath: c['image']!,
-                            title: c['title']!,
-                            onTap: () => _openCampaign(
-                              c['title']!,
-                              id: c['id'],
-                              image: c['image'],
-                              organizer: c['tags'],
-                            ),
+                            imagePath: c.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
+                            title: c.title,
+                            organizer: c.penggalang ?? 'Benevo',
+                            onTap: () => _openApiCampaign(c),
                           ),
                         ),
                       ),
@@ -361,23 +331,39 @@ class _SearchScreenState extends State<SearchScreen> {
               // Horizontal thumbnail list
               SizedBox(
                 height: 64,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _buildRecentThumbnail(
-                      'assets/images/campaigns/s2_ntt.png',
-                      () => _openCampaign('DARURAT!!! WARGA NTT BUTUH PERTOLONGAN'),
-                    ),
-                    _buildRecentThumbnail(
-                      'assets/images/campaigns/c1_jalan.png',
-                      () => _openCampaign('Pengecoran Jalan Desa Purukan'),
-                    ),
-                    _buildRecentThumbnail(
-                      'assets/images/campaigns/c2_bayi.png',
-                      () => _openCampaign('Pengobatan Bayi Stunting'),
-                    ),
-                  ],
-                ),
+                child: _recommendedCampaigns != null &&
+                        _recommendedCampaigns!.isNotEmpty
+                    ? ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: _recommendedCampaigns!
+                            .take(3)
+                            .map(
+                              (c) => _buildRecentThumbnail(
+                                c.coverImageUrl ??
+                                    'assets/images/campaigns/s2_ntt.png',
+                                () => _openApiCampaign(c),
+                              ),
+                            )
+                            .toList(),
+                      )
+                    : ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _buildRecentThumbnail(
+                            'assets/images/campaigns/s2_ntt.png',
+                            () => _openCampaign(
+                                'DARURAT!!! WARGA NTT BUTUH PERTOLONGAN'),
+                          ),
+                          _buildRecentThumbnail(
+                            'assets/images/campaigns/c1_jalan.png',
+                            () => _openCampaign('Pengecoran Jalan Desa Purukan'),
+                          ),
+                          _buildRecentThumbnail(
+                            'assets/images/campaigns/c2_bayi.png',
+                            () => _openCampaign('Pengobatan Bayi Stunting'),
+                          ),
+                        ],
+                      ),
               ),
 
               const SizedBox(height: 24),
@@ -444,23 +430,42 @@ class _SearchScreenState extends State<SearchScreen> {
               const SizedBox(height: 18),
 
               // Recommendation Items
-              _buildRecommendationItem(
-                imagePath: 'assets/images/campaigns/s5_petani.png',
-                title: 'Dukung Petani Perempuan Indonesia Berdaya',
-                onTap: () => _openCampaign('Dukung Petani Perempuan Indonesia Berdaya'),
-              ),
-              const SizedBox(height: 10),
-              _buildRecommendationItem(
-                imagePath: 'assets/images/campaigns/s5_pendidikan.png',
-                title: 'Bantu Akses Pendidikan Anak di NTT',
-                onTap: () => _openCampaign('Bantu Akses Pendidikan Anak di NTT'),
-              ),
-              const SizedBox(height: 10),
-              _buildRecommendationItem(
-                imagePath: 'assets/images/campaigns/s5_palestina.png',
-                title: 'Sembako Selamatkan Saudara kita di Palestina',
-                onTap: () => _openCampaign('Sembako Selamatkan Saudara kita di Palestina'),
-              ),
+              if (_recommendedCampaigns != null &&
+                  _recommendedCampaigns!.isNotEmpty)
+                ..._recommendedCampaigns!.take(3).map(
+                      (c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _buildRecommendationItem(
+                          imagePath: c.coverImageUrl ??
+                              'assets/images/campaigns/s2_ntt.png',
+                          title: c.title,
+                          organizer: c.penggalang ?? 'Benevo',
+                          onTap: () => _openApiCampaign(c),
+                        ),
+                      ),
+                    )
+              else ...[
+                _buildRecommendationItem(
+                  imagePath: 'assets/images/campaigns/s5_petani.png',
+                  title: 'Dukung Petani Perempuan Indonesia Berdaya',
+                  onTap: () =>
+                      _openCampaign('Dukung Petani Perempuan Indonesia Berdaya'),
+                ),
+                const SizedBox(height: 10),
+                _buildRecommendationItem(
+                  imagePath: 'assets/images/campaigns/s5_pendidikan.png',
+                  title: 'Bantu Akses Pendidikan Anak di NTT',
+                  onTap: () =>
+                      _openCampaign('Bantu Akses Pendidikan Anak di NTT'),
+                ),
+                const SizedBox(height: 10),
+                _buildRecommendationItem(
+                  imagePath: 'assets/images/campaigns/s5_palestina.png',
+                  title: 'Sembako Selamatkan Saudara kita di Palestina',
+                  onTap: () =>
+                      _openCampaign('Sembako Selamatkan Saudara kita di Palestina'),
+                ),
+              ],
             ],
           ),
         ),
@@ -469,6 +474,11 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildRecentThumbnail(String path, VoidCallback onTap) {
+    final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+    final fallback = Container(
+      color: const Color(0xFFE8E4F0),
+      child: const Icon(Icons.image_outlined, color: Colors.grey),
+    );
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -477,14 +487,17 @@ class _SearchScreenState extends State<SearchScreen> {
         margin: const EdgeInsets.only(right: 10),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.asset(
-            path,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: const Color(0xFFE8E4F0),
-              child: const Icon(Icons.image_outlined, color: Colors.grey),
-            ),
-          ),
+          child: isNetwork
+              ? Image.network(
+                  path,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => fallback,
+                )
+              : Image.asset(
+                  path,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => fallback,
+                ),
         ),
       ),
     );
@@ -493,8 +506,17 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildRecommendationItem({
     required String imagePath,
     required String title,
+    String organizer = 'Benevo',
     required VoidCallback onTap,
   }) {
+    final isNetwork =
+        imagePath.startsWith('http://') || imagePath.startsWith('https://');
+    final fallback = Container(
+      width: 72,
+      height: 48,
+      color: const Color(0xFFE8E4F0),
+      child: const Icon(Icons.image, color: Colors.grey),
+    );
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -507,18 +529,21 @@ class _SearchScreenState extends State<SearchScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                imagePath,
-                width: 72,
-                height: 48,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 72,
-                  height: 48,
-                  color: const Color(0xFFE8E4F0),
-                  child: const Icon(Icons.image, color: Colors.grey),
-                ),
-              ),
+              child: isNetwork
+                  ? Image.network(
+                      imagePath,
+                      width: 72,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => fallback,
+                    )
+                  : Image.asset(
+                      imagePath,
+                      width: 72,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => fallback,
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -537,18 +562,18 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Row(
+                  Row(
                     children: [
                       Text(
-                        'Benevo',
-                        style: TextStyle(
+                        organizer,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primary,
                         ),
                       ),
-                      SizedBox(width: 3),
-                      Icon(
+                      const SizedBox(width: 3),
+                      const Icon(
                         Icons.verified_rounded,
                         color: AppColors.primary,
                         size: 13,
@@ -560,6 +585,31 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _openApiCampaign(ApiCampaignItem item) {
+    final campaign = CampaignModel(
+      id: item.campaignId.toString(),
+      title: item.title,
+      category: (item.categoryName ?? 'KAMPANYE').toUpperCase(),
+      imageUrl: item.coverImageUrl ?? 'assets/images/campaigns/s2_ntt.png',
+      currentAmount: item.danaTerkumpul,
+      targetAmount: item.targetAmount > 0 ? item.targetAmount : 1,
+      donorsCount: item.jumlahDonatur,
+      updatesCount: 0,
+      disbursementsCount: 0,
+      organizerName: item.penggalang ?? 'Benevo',
+      organizerAvatarUrl: 'assets/images/aktivis_avatar.png',
+      storyDate: '-',
+      storyContent: '',
+      urgentNeeds: const [],
+    );
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CampaignDetailScreen(campaign: campaign),
       ),
     );
   }
