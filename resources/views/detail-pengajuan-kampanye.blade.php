@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Detail Pengajuan Kampanye')
+@section('page_title', 'Pengajuan Kampanye')
 
 @push('styles')
 <style>
@@ -1072,16 +1073,10 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Pengajuan Kampanye</h1>
-
-        <!-- Filter Pills -->
-        <div class="filter-pills-row">
-            <a href="{{ route('pengajuan-kampanye') }}" class="pill-btn-active">Semua</a>
-            <button type="button" class="pill-dropdown-btn">
-                <span>Kategori</span>
-                <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-        </div>
+<style>
+.check-box-icon:not(.checked) { background: #ffffff; border: 1.5px solid #c9bce2; border-radius: 6px; }
+.check-box-icon:not(.checked) svg { display: none; }
+</style>
 
         <!-- Detail Card -->
         <div class="detail-card">
@@ -1093,7 +1088,7 @@
                     <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <div class="item-content">
-                    <span class="item-label">Pengaju</span>
+                    <span class="item-label">Operator</span>
                     <span class="item-value-bold">Vinka Fatma</span>
                 </div>
             </div>
@@ -1102,9 +1097,9 @@
             <div class="checklist-item">
                 <div class="check-box-icon unchecked"></div>
                 <div class="item-content">
-                    <span class="item-label">Dokumentasi gambar Bukti</span>
+                    <span class="item-label">Thumbnail Kampanye</span>
                     <div class="evidence-image-wrap">
-                        <img src="{{ asset('images/fontaine-evidence.png') }}" alt="Dokumentasi Banjir Fontaine">
+                        <img src="{{ asset('images/fontaine-evidence.png') }}" alt="Thumbnail Kampanye" style="width:320px; height:180px; object-fit:cover; object-position:top; border-radius:10px; display:block;">
                     </div>
                 </div>
             </div>
@@ -1116,7 +1111,7 @@
                 </div>
                 <div class="item-content">
                     <span class="item-label">Judul</span>
-                    <span class="item-value-bold">Bantu Korban Banjir Bandang Fontaine</span>
+                    <div class="lavender-pill-box">Bantu Korban Banjir Bandang Fontaine</div>
                 </div>
             </div>
 
@@ -1127,7 +1122,7 @@
                 </div>
                 <div class="item-content">
                     <span class="item-label">Kategori</span>
-                    <div class="lavender-pill-box">Bencana Alam</div>
+                    <span class="item-value-bold">Bencana Alam</span>
                 </div>
             </div>
 
@@ -1148,7 +1143,7 @@
                     <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <div class="item-content">
-                    <span class="item-label">Deskripsi</span>
+                    <span class="item-label">Narasi</span>
                     <div class="lavender-desc-box">
                         Pada Malam dengan badai gemuruh yang tiada henti, air sungai dan laut meluap, banjir yang cukup besar mengangkat pulau dan menenggelamkan sejumlah kota yang ada di wilayah fontaine, pertindakan pemerintah masih di tinjau kembali, namun masyarakat yang berjumlah tak terhingga masih belum di evakuasi secara skala besar. dengan adanya bantuan ini, diharapkan dengan sesama kita dapat bahu membahu sesama masyarakat melalui bantuan seperti tempat yang aman, supply makanan yang cukup, serta pengobatan medis.
                     </div>
@@ -1199,7 +1194,7 @@
                 </div>
                 <div class="item-content">
                     <span class="item-label">Nama Penerima</span>
-                    <span class="item-value-bold">Warga Korban Banjir Fontaine</span>
+                    <div class="lavender-pill-box">Warga Korban Banjir Fontaine</div>
                 </div>
             </div>
 
@@ -1207,10 +1202,10 @@
             <div class="checklist-item">
                 <div class="check-box-icon unchecked"></div>
                 <div class="item-content">
-                    <span class="item-label">Dokumen Terkait dan Pendukung</span>
+                    <span class="item-label">Dokumen Pendukung</span>
                     <div class="documents-container">
                         <!-- File 1: KTP -->
-                        <div class="doc-file-card" title="Lihat KTP">
+                        <div class="doc-file-card" title="Lihat KTP" style="cursor:pointer;" onclick="openDocPreviewModal('KTP.png', 'PNG', '1.3MB')">
                             <div class="doc-file-icon">
                                 <svg viewBox="0 0 24 24">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" opacity="0.15"/>
@@ -1222,7 +1217,7 @@
                         </div>
 
                         <!-- File 2: Surat ABC -->
-                        <div class="doc-file-card" title="Lihat Surat ABC">
+                        <div class="doc-file-card" title="Lihat Surat ABC" style="cursor:pointer;" onclick="openDocPreviewModal('Surat ABC.pdf', 'PDF', '1.7MB')">
                             <div class="doc-file-icon">
                                 <svg viewBox="0 0 24 24">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" opacity="0.15"/>
@@ -1239,9 +1234,9 @@
 
             <!-- Inspection Progress Bar -->
             <div class="inspection-section">
-                <div class="inspection-status-text">Lolos Pemeriksaan 8/10</div>
+                <div class="inspection-status-text" id="inspectionStatusText">Lolos Pemeriksaan 0/10</div>
                 <div class="inspection-progress-track">
-                    <div class="inspection-progress-fill"></div>
+                    <div class="inspection-progress-fill" id="inspectionProgressFill" style="width: 0%;"></div>
                 </div>
             </div>
 
@@ -1251,4 +1246,103 @@
                 <button type="button" class="btn-action-tolak" onclick="openRejectModal()">Tolak</button>
             </div>
         </div>
+
+<!-- Modal Tolak Pengajuan Kampanye -->
+<div id="rejectModal" style="display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;" onclick="if(event.target===this) closeRejectModal()">
+    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:460px; padding:28px; box-shadow:0 20px 50px rgba(45,27,78,0.22);">
+        <h3 style="font-size:1.15rem; font-weight:800; color:#232227; line-height:1.4; margin-bottom:14px;">Apakah Anda Yakin Ingin Menolak dan Menghapus Pengajuan Kampanye</h3>
+        <div id="rejectCampaignTitle" style="font-size:0.95rem; font-weight:800; color:#522d86; margin-bottom:14px;">{{ request('kampanye', 'Bantu Korban Banjir Bandang Fontain') }}</div>
+        <label style="display:block; font-size:0.85rem; font-weight:700; color:#522d86; margin-bottom:8px;">Berikan Alasan</label>
+        <textarea id="rejectReasonInput" rows="4" placeholder="Tuliskan alasan penolakan..." style="width:100%; padding:12px 14px; border:1.5px solid #d5cbe8; border-radius:12px; font-size:0.88rem; resize:vertical; outline:none; font-family:inherit;"></textarea>
+        <div id="rejectReasonError" style="display:none; color:#e53e3e; font-size:0.78rem; font-weight:600; margin-top:6px;">Alasan penolakan harus diisi.</div>
+        <button type="button" onclick="submitReject()" style="width:100%; margin-top:16px; padding:12px; border-radius:10px; border:none; background:#e54848; color:#fff; font-size:0.92rem; font-weight:700; cursor:pointer;">Tolak</button>
+    </div>
+</div>
+
+<!-- Modal Pratinjau Berkas -->
+<div id="docPreviewModal" style="display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;" onclick="if(event.target===this) closeDocPreviewModal()">
+    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:640px; padding:24px 28px; box-shadow:0 20px 50px rgba(45,27,78,0.22);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+            <h3 id="docPreviewTitle" style="font-size:1.05rem; font-weight:800; color:#311e54; margin:0;">Dokumen</h3>
+            <button type="button" onclick="closeDocPreviewModal()" style="width:32px; height:32px; border-radius:8px; border:none; background:#f3effa; color:#49297a; font-size:1.1rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+        </div>
+        <div style="border:1.5px dashed #cfc0ea; border-radius:14px; padding:56px 24px; text-align:center;">
+            <div id="docPreviewName" style="font-size:1.05rem; font-weight:800; color:#311e54; margin-bottom:6px;"></div>
+            <div id="docPreviewMeta" style="font-size:0.85rem; color:#7c748c; margin-bottom:10px;"></div>
+            <div style="font-size:0.82rem; font-weight:600; color:#6d44b8;">Pratinjau dokumen ditampilkan langsung di halaman ini</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const boxes = document.querySelectorAll('.check-box-icon');
+        const statusText = document.getElementById('inspectionStatusText');
+        const progressFill = document.getElementById('inspectionProgressFill');
+        const total = boxes.length || 10;
+
+        function updateProgress() {
+            const checkedCount = document.querySelectorAll('.check-box-icon.checked').length;
+            if (statusText) statusText.textContent = `Lolos Pemeriksaan ${checkedCount}/${total}`;
+            if (progressFill) progressFill.style.width = `${(checkedCount / total) * 100}%`;
+        }
+
+        // Reset all checkboxes to unchecked (0/10) on initial load
+        boxes.forEach(box => {
+            box.classList.remove('checked');
+            box.style.cursor = 'pointer';
+            box.addEventListener('click', function () {
+                this.classList.toggle('checked');
+                updateProgress();
+            });
+        });
+        updateProgress();
+
+        // Bind document cards to open preview modal instead of redirecting
+        document.querySelectorAll('.doc-item-card, .doc-card, .berkas-card').forEach(card => {
+            card.style.cursor = 'pointer';
+            card.addEventListener('click', function (e) {
+                e.preventDefault();
+                const label = this.textContent.trim().replace(/\s+/g, ' ');
+                const isPdf = label.toUpperCase().includes('PDF') || label.toLowerCase().includes('surat');
+                openDocPreviewModal(label || 'Dokumen', isPdf ? 'PDF' : 'PNG', isPdf ? '1.7MB' : '1.3MB');
+            });
+        });
+    })();
+
+    function openDocPreviewModal(name, type, size) {
+        document.getElementById('docPreviewTitle').textContent = name;
+        document.getElementById('docPreviewName').textContent = name;
+        document.getElementById('docPreviewMeta').textContent = type + ' • ' + size;
+        document.getElementById('docPreviewModal').style.display = 'flex';
+    }
+    function closeDocPreviewModal() {
+        document.getElementById('docPreviewModal').style.display = 'none';
+    }
+    function openRejectModal() {
+        document.getElementById('rejectReasonInput').value = '';
+        document.getElementById('rejectReasonError').style.display = 'none';
+        document.getElementById('rejectModal').style.display = 'flex';
+    }
+    function closeRejectModal() {
+        document.getElementById('rejectModal').style.display = 'none';
+    }
+    function submitReject() {
+        const reason = document.getElementById('rejectReasonInput').value.trim();
+        if (!reason) {
+            document.getElementById('rejectReasonError').style.display = 'block';
+            return;
+        }
+        window.location.href = "{{ route('pengajuan-kampanye') }}";
+    }
+    function handleSetujui() {
+        const list = JSON.parse(localStorage.getItem('benevo_approved_campaigns') || '[]');
+        const judul = @json(request('kampanye', 'Bantu Korban Banjir Bandang Fontaine'));
+        if (!list.some(c => c.judul === judul)) {
+            list.push({ id: 'K0' + (6 + list.length), judul, target: 'Rp 65jt' });
+            localStorage.setItem('benevo_approved_campaigns', JSON.stringify(list));
+        }
+        window.location.href = "{{ route('pengajuan-kampanye') }}";
+    }
+</script>
 @endsection

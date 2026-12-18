@@ -1011,29 +1011,19 @@
 @endpush
 
 @section('content')
-<div class="page-title-row">
-            <h1 class="page-title">Manajemen Kampanye</h1>
-        </div>
-
         <!-- Stat Cards -->
         <div class="stat-cards-row">
-            <div class="stat-card">
+            <div class="stat-card" style="cursor:pointer;" onclick="window.filterByStatus('Aktif')">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Total Berjalan</div>
                     <div class="stat-card-value">114</div>
                 </div>
-                <div class="stat-card-arrow">
-                    <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </div>
             </div>
 
-            <div class="stat-card">
+            <div class="stat-card" style="cursor:pointer;" onclick="window.filterByStatus('Beku')">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Dibekukan</div>
                     <div class="stat-card-value">3</div>
-                </div>
-                <div class="stat-card-arrow">
-                    <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </div>
             </div>
 
@@ -1183,7 +1173,7 @@
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="td-id">${idStr}</td>
-                <td class="td-kampanye-name">${item.kampanye}</td>
+                <td class="td-kampanye-name">${item.kampanye || item.judul}</td>
                 <td class="dana-cell">
                     <div class="dana-amount">Rp 0 / Rp 100jt</div>
                     <div class="progress-bar-wrap">
@@ -1198,6 +1188,16 @@
             tbody.appendChild(tr);
         });
         localStorage.removeItem('benevo_approved_campaigns');
+
+        let activeFilter = null;
+        window.filterByStatus = function (status) {
+            activeFilter = (activeFilter === status) ? null : status;
+            document.querySelectorAll('table tbody tr').forEach(row => {
+                const badge = row.querySelector('.status-badge');
+                const rowStatus = badge ? badge.textContent.trim() : '';
+                row.style.display = (!activeFilter || rowStatus === activeFilter) ? '' : 'none';
+            });
+        };
     })();
 </script>
 @endpush

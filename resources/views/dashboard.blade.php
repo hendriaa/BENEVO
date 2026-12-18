@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Dashboard Admin')
+@section('page_title', 'Dashboard')
 
 @push('styles')
 <style>
@@ -1177,8 +1178,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Dashboard</h1>
-
             <!-- ROW 1: 3 METRIC CARDS -->
             <div class="metrics-row">
                 <div class="metric-card">

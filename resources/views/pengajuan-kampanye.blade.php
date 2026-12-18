@@ -884,8 +884,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Pengajuan Kampanye</h1>
-
         <!-- Table Card -->
         <div class="table-card">
             <div class="table-card-title">Kampanye</div>

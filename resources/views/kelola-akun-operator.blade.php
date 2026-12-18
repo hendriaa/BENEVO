@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Kelola Akun Operator')
+@section('page_title', 'Manajemen Akun Operator')
 
 @push('styles')
 <style>
@@ -487,10 +488,6 @@
 @endpush
 
 @section('content')
-<div class="page-header">
-                    <h1 class="page-title">Manajemen Akun Operator</h1>
-                </div>
-
                 <div class="stat-grid">
                     <div class="stat-card">
                         <div class="stat-card-label">Total Operator</div>
@@ -500,7 +497,7 @@
                         <div class="stat-card-label">Ditangguhkan</div>
                         <div class="stat-card-value">1</div>
                     </div>
-                    <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
+                    <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="display: none; position: relative; text-decoration: none; color: inherit; cursor: pointer;">
                         <span class="refund-card-notif-dot" id="refundNotifDot" style="display: none;"></span>
                         <div class="stat-card-label">Refund</div>
                         <div class="stat-card-value">5</div>
@@ -634,6 +631,7 @@
         const refundCard = document.getElementById('refundStatCard');
 
         if (isSuspended) {
+            if (refundCard) refundCard.style.display = 'block';
             if (dot) dot.style.display = 'block';
 
             document.querySelectorAll('.data-table tbody tr').forEach(row => {

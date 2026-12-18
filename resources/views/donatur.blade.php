@@ -437,21 +437,21 @@
         }
 
         .metrics-row {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            display: flex;
+            flex-wrap: wrap;
             gap: 16px;
-            max-width: 680px;
         }
 
         .metric-card {
             background-color: var(--bg-card);
             border-radius: 16px;
-            padding: 20px 22px;
-            box-shadow: 0 2px 12px rgba(100, 60, 150, 0.05);
+            padding: 20px 24px;
+            min-width: 200px;
+            box-shadow: 0 2px 12px rgba(100, 60, 150, 0.06);
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 20px;
         }
 
         .metric-text {
@@ -461,7 +461,7 @@
         }
 
         .metric-label {
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             font-weight: 600;
             color: #5c606d;
         }
@@ -476,9 +476,9 @@
 
         .donor-table-card {
             background-color: var(--bg-card);
-            border-radius: 18px;
-            padding: 22px 26px;
-            box-shadow: 0 2px 14px rgba(100, 60, 150, 0.05);
+            border-radius: 20px;
+            padding: 28px 30px 24px 30px;
+            box-shadow: 0 4px 20px rgba(100, 60, 150, 0.07);
         }
 
         .table-header-row {
@@ -516,16 +516,24 @@
         }
 
         .donor-table thead {
-            background-color: #dcd0f2;
+            background-color: #f0ebfc;
         }
 
         .donor-table thead th {
-            padding: 12px 14px;
+            padding: 13px 16px;
             text-align: left;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             font-weight: 700;
-            color: #5b4d76;
+            color: #4a3472;
             white-space: nowrap;
+        }
+
+        .donor-table thead th:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .donor-table thead th:last-child {
+            border-radius: 0 10px 10px 0;
         }
 
         .donor-table tbody tr {
@@ -927,9 +935,8 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Donatur</h1>
             <!-- METRIC CARDS -->
-            <div class="metrics-row" style="margin-top: 20px; margin-bottom: 24px;">
+            <div class="metrics-row" style="margin-bottom: 24px;">
                 <div class="metric-card">
                     <div class="metric-text">
                         <div class="metric-label">Total Donatur</div>

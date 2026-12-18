@@ -1053,8 +1053,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Rekaptulasi Dana</h1>
-
             <!-- Top 2 Metric Cards -->
             <div class="metrics-row">
                 <div class="metric-card">
@@ -1087,11 +1085,14 @@
                         <p class="card-subtitle">rekapitulasi dana yang terkumpul dan telah tersalurkan selama 30 hari</p>
                     </div>
                     <div class="card-header-controls">
-                        <button type="button" class="ctrl-pill">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                            <span>October</span>
-                            <span class="caret">▾</span>
-                        </button>
+                        <div class="month-dropdown-wrap" style="position:relative; display:inline-block;">
+                            <button type="button" class="ctrl-pill" onclick="toggleMonthMenu(this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="month-label">October</span>
+                                <span class="caret">▾</span>
+                            </button>
+                            <div class="month-menu" style="display:none; position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid #e2d8f3; border-radius:12px; box-shadow:0 10px 25px rgba(82,45,134,0.14); padding:6px; z-index:50; min-width:145px; max-height:240px; overflow-y:auto;"></div>
+                        </div>
                         <div class="legend-group">
                             <span class="legend-item"><span class="legend-dot dot-yellow"></span>Terkumpul</span>
                             <span class="legend-item"><span class="legend-dot dot-purple"></span>Tersalurkan</span>
@@ -1111,10 +1112,14 @@
                         <p class="card-subtitle">Rekapitulasi dana yang masuk dan cair setiap minggu</p>
                     </div>
                     <div class="card-header-controls">
-                        <button type="button" class="ctrl-pill">
-                            <span>October</span>
-                            <span class="caret">▾</span>
-                        </button>
+                        <div class="month-dropdown-wrap" style="position:relative; display:inline-block;">
+                            <button type="button" class="ctrl-pill" onclick="toggleMonthMenu(this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="month-label">October</span>
+                                <span class="caret">▾</span>
+                            </button>
+                            <div class="month-menu" style="display:none; position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid #e2d8f3; border-radius:12px; box-shadow:0 10px 25px rgba(82,45,134,0.14); padding:6px; z-index:50; min-width:145px; max-height:240px; overflow-y:auto;"></div>
+                        </div>
                         <div class="legend-group">
                             <span class="legend-item"><span class="legend-dot dot-yellow"></span>Pencairan</span>
                             <span class="legend-item"><span class="legend-dot dot-purple-bright"></span>Pemasukan</span>
@@ -1458,6 +1463,36 @@
             backdrop.addEventListener('click', function (e) {
                 if (e.target === this) this.classList.remove('show');
             });
+        });
+
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        document.querySelectorAll('.month-menu').forEach(menu => {
+            monthNames.forEach(m => {
+                const item = document.createElement('div');
+                item.textContent = m;
+                item.style.cssText = 'padding:7px 12px; font-size:0.84rem; font-weight:600; color:#352650; border-radius:8px; cursor:pointer;';
+                item.addEventListener('mouseenter', () => item.style.background = '#f3effa');
+                item.addEventListener('mouseleave', () => item.style.background = 'transparent');
+                item.addEventListener('click', () => {
+                    const wrap = menu.closest('.month-dropdown-wrap');
+                    wrap.querySelector('.month-label').textContent = m;
+                    menu.style.display = 'none';
+                });
+                menu.appendChild(item);
+            });
+        });
+
+        function toggleMonthMenu(btn) {
+            const menu = btn.parentElement.querySelector('.month-menu');
+            const isOpen = menu.style.display === 'block';
+            document.querySelectorAll('.month-menu').forEach(m => m.style.display = 'none');
+            menu.style.display = isOpen ? 'none' : 'block';
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.month-dropdown-wrap')) {
+                document.querySelectorAll('.month-menu').forEach(m => m.style.display = 'none');
+            }
         });
     </script>
 @endpush

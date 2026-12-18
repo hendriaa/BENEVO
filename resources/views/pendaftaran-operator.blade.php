@@ -124,10 +124,6 @@
 @endpush
 
 @section('content')
-<div class="page-header">
-    <h1 class="page-title">Pendaftaran Operator</h1>
-</div>
-
 <div class="table-container">
     <table class="data-table">
         <thead>

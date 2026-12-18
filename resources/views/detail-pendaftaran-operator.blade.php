@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Detail Pendaftaran Operator')
+@section('page_title', 'Pendaftaran Operator')
 
 @push('styles')
 <style>
@@ -398,10 +399,6 @@
     ];
     $applicant = $applicants[$id] ?? $applicants[1];
 @endphp
-
-<div class="page-header">
-    <h1 class="page-title">Pendaftaran Operator</h1>
-</div>
 
 <div class="detail-grid">
     <div class="left-column">

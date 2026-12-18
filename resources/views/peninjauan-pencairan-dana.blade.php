@@ -298,15 +298,18 @@
             <a href="{{ route('dashboard') }}" class="brand-link">
                 <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo" class="brand-logo-img">
                 <div>
-                    <div class="brand-title">Benevo</div>
-                    <div class="brand-sub">CMS PLATFORM</div>
+                    <div class="brand-title" style="position:relative; display:inline-block; background:linear-gradient(90deg, #533088 0%, #8356b8 50%, #f8df64 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:800;">
+                        Benevo
+                        <span style="position:absolute; top:-2px; right:-13px; width:8px; height:8px; border-radius:50%; background:#f8e473;" aria-hidden="true"></span>
+                    </div>
+                    <div class="brand-sub" style="color:#533088; font-weight:500; letter-spacing:0.06em;">CMS PLATFORM</div>
                 </div>
             </a>
             <nav class="breadcrumb" aria-label="Breadcrumb">
                 <span>&rsaquo;</span>
                 <a href="{{ route('rekapitulasi-dana') }}">Rekapitulasi Dana</a>
                 <span>&rsaquo;</span>
-                <a href="{{ route('rekapitulasi-dana') }}">Pencairan Dana</a>
+                <a href="{{ route('rekapitulasi-dana') }}#pencairanDana">Pencairan Dana</a>
                 <span>&rsaquo;</span>
                 <span class="current">Peninjauan pengajuan pencairan</span>
             </nav>
@@ -341,14 +344,14 @@
 
             <h2 class="doc-heading">Dokumen Pendukung</h2>
             <div class="doc-list">
-                <div class="doc-card">
+                <div class="doc-card" style="cursor:pointer;" onclick="openDocPreviewModal('RAB -Bantuan - Logistik - Fontaine.pdf', 'PDF', '1.2MB')">
                     <span class="doc-badge pdf">PDF</span>
                     <div>
                         <div class="doc-name">RAB - Bantuan - Logistik - Fontaine.pdf</div>
                         <div class="doc-size">1.2MB</div>
                     </div>
                 </div>
-                <div class="doc-card">
+                <div class="doc-card" style="cursor:pointer;" onclick="openDocPreviewModal('Nota - Pre-Order - Pembelian Sembako.JPG', 'JPG', '840KB')">
                     <span class="doc-badge jpg">JPG</span>
                     <div>
                         <div class="doc-name">Nota - Pre-Order - Pembelian Sembako.JPG</div>
@@ -454,6 +457,37 @@
             }
             savePencairanStatus('ditolak');
             window.location.href = "{{ route('rekapitulasi-dana') }}";
+        }
+        function openDocPreviewModal(name, type, size) {
+            let modal = document.getElementById('docPreviewModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'docPreviewModal';
+                modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;';
+                modal.onclick = function (e) { if (e.target === modal) closeDocPreviewModal(); };
+                modal.innerHTML = `
+                    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:640px; padding:24px 28px; box-shadow:0 20px 50px rgba(45,27,78,0.22);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+                            <h3 id="docPreviewTitle" style="font-size:1.05rem; font-weight:800; color:#311e54; margin:0;"></h3>
+                            <button type="button" onclick="closeDocPreviewModal()" style="width:32px; height:32px; border-radius:8px; border:none; background:#f3effa; color:#49297a; font-size:1.1rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+                        </div>
+                        <div style="border:1.5px dashed #cfc0ea; border-radius:14px; padding:56px 24px; text-align:center;">
+                            <div id="docPreviewName" style="font-size:1.05rem; font-weight:800; color:#311e54; margin-bottom:6px;"></div>
+                            <div id="docPreviewMeta" style="font-size:0.85rem; color:#7c748c; margin-bottom:10px;"></div>
+                            <div style="font-size:0.82rem; font-weight:600; color:#6d44b8;">Pratinjau dokumen ditampilkan langsung di halaman ini</div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('docPreviewTitle').textContent = name;
+            document.getElementById('docPreviewName').textContent = name;
+            document.getElementById('docPreviewMeta').textContent = type + ' • ' + size;
+            modal.style.display = 'flex';
+        }
+        function closeDocPreviewModal() {
+            const modal = document.getElementById('docPreviewModal');
+            if (modal) modal.style.display = 'none';
         }
         function submitSetuju() {
             const checks = document.querySelectorAll('#setujuModal .approve-check');

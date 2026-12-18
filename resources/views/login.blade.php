@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Benevo CMS Portal</title>
+    <title>Benevo Admin Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -106,7 +106,10 @@
         .brand-name-text {
             font-size: 2.2rem;
             font-weight: 800;
-            color: #533088;
+            background: linear-gradient(90deg, #533088 0%, #8356b8 50%, #f8df64 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
             letter-spacing: -0.025em;
             line-height: 1;
         }
@@ -172,9 +175,9 @@
 
         .panel-heading {
             font-size: 1.7rem;
-            font-weight: 800;
-            color: var(--title-color);
-            letter-spacing: -0.025em;
+            font-weight: 700;
+            color: #3a3a44;
+            letter-spacing: -0.02em;
             line-height: 1.2;
         }
 
@@ -363,6 +366,34 @@
             font-weight: 500;
         }
 
+        .field-input-box.is-invalid {
+            background-color: #fff5f5;
+            border: 1.5px solid #e53e3e;
+            box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.12);
+        }
+
+        .field-error-text {
+            display: none;
+            color: #e53e3e;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .field-error-text.show {
+            display: block;
+        }
+
+        .remember-container.is-invalid .remember-checkbox {
+            outline: 2px solid #e53e3e;
+            outline-offset: 1px;
+        }
+
+        .remember-container.is-invalid .remember-text {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+
         /* Submit Button */
         .login-submit-btn {
             width: 100%;
@@ -502,7 +533,7 @@
 
         <!-- RIGHT PANEL -->
         <main class="right-panel">
-            <h2 class="panel-heading">Benevo CMS Portal</h2>
+            <h2 class="panel-heading">Benevo Admin Portal</h2>
             <p class="panel-sub">
                 Portal Manajemen &amp; Monitoring Donasi
             </p>
@@ -514,24 +545,25 @@
     <p style="color:#c0392b; font-size:0.85rem; margin-top:10px;">{{ $errors->first() }}</p>
 @endif
 
-                <!-- Input: Email Atau ID -->
+                <!-- Input: Username Atau ID -->
                 <div class="field-group">
-                    <label class="field-label" for="emailField">Email Atau ID</label>
-                    <div class="field-input-box">
+                    <label class="field-label" for="emailField">Username Atau ID</label>
+                    <div class="field-input-box" id="emailBox">
                         <span class="field-icon" aria-hidden="true">
                             <!-- Circle User Icon -->
                             <svg viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z"/>
                             </svg>
                         </span>
-                        <input type="text" id="emailField" name="email" class="input-element" value="{{ old('email', 'admin@benevo.com') }}" placeholder="admin@benevo.com" autocomplete="username">
+                        <input type="text" id="emailField" name="email" class="input-element" value="{{ old('email') }}" placeholder="Masukkan Username atau ID" autocomplete="username">
                     </div>
+                    <span class="field-error-text" id="emailError">Username atau ID harus diisi.</span>
                 </div>
 
                 <!-- Input: Kata Sandi -->
                 <div class="field-group">
                     <label class="field-label" for="passwordField">Kata Sandi</label>
-                    <div class="field-input-box">
+                    <div class="field-input-box" id="passwordBox">
                         <span class="field-icon" aria-hidden="true">
                             <!-- Padlock Icon -->
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -548,13 +580,15 @@
                             </svg>
                         </button>
                     </div>
+                    <span class="field-error-text" id="passwordError">Kata sandi harus diisi.</span>
                 </div>
 
                 <!-- Remember Checkbox -->
-                <label class="remember-container">
+                <label class="remember-container" id="rememberContainer">
                     <input type="checkbox" class="remember-checkbox" id="rememberBox">
                     <span class="remember-text">Simpan Informasi Akun</span>
                 </label>
+                <span class="field-error-text" id="rememberError">Centang Simpan Informasi Akun sebelum login.</span>
 
                 <!-- Submit Button -->
                 <button type="submit" class="login-submit-btn" id="submitActionBtn">
@@ -592,6 +626,68 @@
         }
 
 
+        const loginForm = document.getElementById('loginForm');
+        const emailField = document.getElementById('emailField');
+        const passwordField = document.getElementById('passwordField');
+        const rememberBox = document.getElementById('rememberBox');
+
+        const emailBox = document.getElementById('emailBox');
+        const passwordBox = document.getElementById('passwordBox');
+        const rememberContainer = document.getElementById('rememberContainer');
+
+        const emailError = document.getElementById('emailError');
+        const passwordError = document.getElementById('passwordError');
+        const rememberError = document.getElementById('rememberError');
+
+        // Ensure checkbox is unchecked on initial page load
+        rememberBox.checked = false;
+
+        emailField.addEventListener('input', () => {
+            if (emailField.value.trim() !== '') {
+                emailBox.classList.remove('is-invalid');
+                emailError.classList.remove('show');
+            }
+        });
+
+        passwordField.addEventListener('input', () => {
+            if (passwordField.value.trim() !== '') {
+                passwordBox.classList.remove('is-invalid');
+                passwordError.classList.remove('show');
+            }
+        });
+
+        rememberBox.addEventListener('change', () => {
+            if (rememberBox.checked) {
+                rememberContainer.classList.remove('is-invalid');
+                rememberError.classList.remove('show');
+            }
+        });
+
+        loginForm.addEventListener('submit', function (e) {
+            let valid = true;
+
+            if (emailField.value.trim() === '') {
+                emailBox.classList.add('is-invalid');
+                emailError.classList.add('show');
+                valid = false;
+            }
+
+            if (passwordField.value.trim() === '') {
+                passwordBox.classList.add('is-invalid');
+                passwordError.classList.add('show');
+                valid = false;
+            }
+
+            if (!rememberBox.checked) {
+                rememberContainer.classList.add('is-invalid');
+                rememberError.classList.add('show');
+                valid = false;
+            }
+
+            if (!valid) {
+                e.preventDefault();
+            }
+        });
     </script>
 </body>
 </html>
