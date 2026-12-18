@@ -171,7 +171,20 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 16px;
             z-index: 60;
+        }
+
+        .app-topbar-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--brand-purple-heading);
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .app-search-box {

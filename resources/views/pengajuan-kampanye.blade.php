@@ -884,8 +884,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Pengajuan Kampanye</h1>
-
         <!-- Table Card -->
         <div class="table-card">
             <div class="table-card-title">Kampanye</div>
@@ -901,22 +899,20 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($pengajuan as $item)
-                        <tr>
-                            <td class="td-pengaju">{{ $item->operator->name ?? '-' }}</td>
-                            <td class="td-kampanye">{{ $item->title }}</td>
-                            <td class="td-kategori">{{ $item->category->category_name ?? '-' }}</td>
-                            <td class="td-dikirim">{{ $item->created_at ? $item->created_at->format('d/m/Y') : '-' }}</td>
-                            <td class="td-action">
-                                <a href="{{ route('detail-pengajuan-kampanye', ['id' => $item->campaign_id]) }}" class="btn-periksa-outline">Periksa</a>
-                            </td>
-                        </tr>
+                    @forelse($pengajuan as $item)
+                    <tr>
+                        <td class="td-pengaju">{{ $item->operator->name ?? '-' }}</td>
+                        <td class="td-kampanye">{{ $item->title }}</td>
+                        <td class="td-kategori">{{ $item->category->category_name ?? '-' }}</td>
+                        <td class="td-dikirim">{{ $item->created_at ? $item->created_at->format('d/m/Y') : '-' }}</td>
+                        <td class="td-action">
+                            <a href="{{ route('detail-pengajuan-kampanye', ['id' => $item->campaign_id]) }}" class="btn-periksa-outline">Periksa</a>
+                        </td>
+                    </tr>
                     @empty
-                        <tr>
-                            <td colspan="5" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
-                                Belum ada pengajuan kampanye.
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">Tidak ada pengajuan kampanye yang menunggu persetujuan.</td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -924,7 +920,7 @@
             <!-- Table Footer -->
             <div class="table-footer">
                 <div class="table-info">
-                    Menampilkan <strong>{{ $pengajuan->count() }}</strong> dari <strong>{{ $pengajuan->total() }}</strong> Lainnya
+                    Menampilkan <strong>5</strong> dari <strong>115</strong> Lainnya
                 </div>
                 <div class="pagination">
                     <button class="page-btn">

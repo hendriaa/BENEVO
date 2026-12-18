@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Dashboard Admin')
+@section('page_title', 'Dashboard')
 
 @push('styles')
 <style>
@@ -1177,8 +1178,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Dashboard</h1>
-
             <!-- ROW 1: 3 METRIC CARDS -->
             <div class="metrics-row">
                 <div class="metric-card">
@@ -1246,46 +1245,46 @@
                     </div>
 
                     <div class="campaign-list">
-                        @forelse ($kampanyeTerbaru as $k)
-                            @php
-                                $terkumpul = (int) ($k->dana_terkumpul ?? 0);
-                                $target = (int) ($k->target_amount ?? 0);
-                                $pct = $target > 0 ? min(100, round(($terkumpul / $target) * 100)) : 0;
-                                $isFrozen = $k->status === 'frozen';
-                                $pillClass = $k->status === 'active' ? 'active' : ($isFrozen ? 'frozen' : 'done');
-                                $pillLabel = $k->status === 'active' ? 'Aktif' : ($isFrozen ? 'Beku' : ($k->status === 'completed' ? 'Selesai' : ucfirst($k->status ?? '-')));
-                            @endphp
-                            <div class="campaign-item">
-                                <img src="{{ $k->image_url ?? 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=150&q=80' }}" alt="{{ $k->title }}" class="campaign-thumb">
-                                <div class="campaign-content">
-                                    <div class="campaign-title-row">
-                                        <span class="campaign-name">{{ $k->title }}</span>
-                                        <span class="status-pill {{ $pillClass }}">{{ $pillLabel }}</span>
+                        @forelse($kampanyeTerbaru ?? [] as $camp)
+                        @php
+                            $pct = ($camp->target_amount > 0) ? min(100, round(($camp->collected_amount / $camp->target_amount) * 100)) : 0;
+                            $statusClass = match($camp->status) {
+                                'active' => 'active',
+                                'completed' => 'done',
+                                'cancelled', 'rejected' => 'frozen',
+                                default => 'active',
+                            };
+                            $statusLabel = match($camp->status) {
+                                'active' => 'Aktif',
+                                'completed' => 'Selesai',
+                                'cancelled' => 'Beku',
+                                'rejected' => 'Ditolak',
+                                'pending' => 'Menunggu',
+                                default => ucfirst($camp->status),
+                            };
+                        @endphp
+                        <div class="campaign-item">
+                            <img src="{{ $camp->image_url ?? 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=150&q=80' }}" alt="{{ $camp->title }}" class="campaign-thumb">
+                            <div class="campaign-content">
+                                <div class="campaign-title-row">
+                                    <span class="campaign-name">{{ $camp->title }}</span>
+                                    <span class="status-pill {{ $statusClass }}">{{ $statusLabel }}</span>
+                                </div>
+                                <div class="campaign-meta">{{ $camp->category->category_name ?? 'Umum' }} • {{ $camp->created_at ? $camp->created_at->format('d/m/Y') : '-' }}</div>
+                                <div class="campaign-progress-row">
+                                    <div>
+                                        <span class="progress-collected" @if($statusClass === 'frozen') style="color: #e25b52;" @endif>Rp {{ number_format($camp->collected_amount ?? 0, 0, ',', '.') }}</span>
+                                        <span class="progress-target">/ Rp {{ number_format($camp->target_amount ?? 0, 0, ',', '.') }}</span>
                                     </div>
-                                    <div class="campaign-meta">{{ $k->category->category_name ?? 'Umum' }} • {{ $k->end_date ? $k->end_date->format('d/m/Y') : '-' }}</div>
-                                    <div class="campaign-progress-row">
-                                        <div>
-                                            <span class="progress-collected" @if($isFrozen) style="color: #e25b52;" @endif>Rp {{ number_format($terkumpul, 0, ',', '.') }}</span>
-                                            <span class="progress-target">/ Rp {{ number_format($target, 0, ',', '.') }}</span>
-                                        </div>
-                                        @if ($isFrozen)
-                                            <span class="progress-rate frozen-warn">
-                                                Ditangguhkan
-                                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                                                </svg>
-                                            </span>
-                                        @else
-                                            <span class="progress-rate">{{ $pct }}%</span>
-                                        @endif
-                                    </div>
-                                    <div class="progress-bar-wrap">
-                                        <div class="progress-bar-fill {{ $isFrozen ? 'red' : '' }}" style="width: {{ $pct }}%;"></div>
-                                    </div>
+                                    <span class="progress-rate">{{ $pct }}%</span>
+                                </div>
+                                <div class="progress-bar-wrap">
+                                    <div class="progress-bar-fill {{ $statusClass === 'frozen' ? 'red' : '' }}" style="width: {{ $pct }}%;"></div>
                                 </div>
                             </div>
+                        </div>
                         @empty
-                            <div style="padding: 20px; text-align: center; color: #6e727e;">Belum ada kampanye.</div>
+                        <div style="padding: 24px; text-align: center; color: #64748b;">Belum ada data kampanye.</div>
                         @endforelse
                     </div>
 
@@ -1311,26 +1310,26 @@
                     </div>
 
                     <div class="donation-list">
-                        @forelse ($donasiTerkini as $don)
-                            <div class="donation-item">
-                                <div class="donor-left">
-                                    <div class="donor-avatar-anon {{ $loop->even ? 'blue' : 'peach' }}">
-                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-                                        </svg>
-                                    </div>
-                                    <div class="donor-info">
-                                        <span class="donor-name">{{ $don->is_anonymous ? 'Anonymous' : ($don->donor_name ?? 'Donatur') }}</span>
-                                        <span class="donor-campaign">{{ $don->campaign_title }}{{ $don->category_name ? ' - ' . $don->category_name : '' }}</span>
-                                    </div>
+                        @forelse($donasiTerkini ?? [] as $don)
+                        <div class="donation-item">
+                            <div class="donor-left">
+                                <div class="donor-avatar-anon blue">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                                    </svg>
                                 </div>
-                                <div class="donor-right">
-                                    <div class="donation-amount">+{{ number_format($don->amount, 0, ',', '.') }}</div>
-                                    <div class="donation-time">{{ $don->created_at ? \Carbon\Carbon::parse($don->created_at)->diffForHumans() : '-' }}</div>
+                                <div class="donor-info">
+                                    <span class="donor-name">{{ $don->is_anonymous ? 'Anonymous' : ($don->donor_name ?? 'Donatur') }}</span>
+                                    <span class="donor-campaign">{{ $don->campaign_title ?? '-' }}</span>
                                 </div>
                             </div>
+                            <div class="donor-right">
+                                <div class="donation-amount">+{{ number_format($don->amount ?? 0, 0, ',', '.') }}</div>
+                                <div class="donation-time">{{ $don->created_at ? \Carbon\Carbon::parse($don->created_at)->diffForHumans() : '-' }}</div>
+                            </div>
+                        </div>
                         @empty
-                            <div style="padding: 20px; text-align: center; color: #6e727e;">Belum ada donasi masuk.</div>
+                        <div style="padding: 24px; text-align: center; color: #64748b;">Belum ada donasi masuk.</div>
                         @endforelse
                     </div>
 

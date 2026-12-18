@@ -298,15 +298,18 @@
             <a href="{{ route('dashboard') }}" class="brand-link">
                 <img src="{{ asset('images/benevo-logo.png') }}" alt="Benevo Logo" class="brand-logo-img">
                 <div>
-                    <div class="brand-title">Benevo</div>
-                    <div class="brand-sub">CMS PLATFORM</div>
+                    <div class="brand-title" style="position:relative; display:inline-block; background:linear-gradient(90deg, #533088 0%, #8356b8 50%, #f8df64 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:800;">
+                        Benevo
+                        <span style="position:absolute; top:-2px; right:-13px; width:8px; height:8px; border-radius:50%; background:#f8e473;" aria-hidden="true"></span>
+                    </div>
+                    <div class="brand-sub" style="color:#533088; font-weight:500; letter-spacing:0.06em;">CMS PLATFORM</div>
                 </div>
             </a>
             <nav class="breadcrumb" aria-label="Breadcrumb">
                 <span>&rsaquo;</span>
                 <a href="{{ route('rekapitulasi-dana') }}">Rekapitulasi Dana</a>
                 <span>&rsaquo;</span>
-                <a href="{{ route('rekapitulasi-dana') }}">Pencairan Dana</a>
+                <a href="{{ route('rekapitulasi-dana') }}#pencairanDana">Pencairan Dana</a>
                 <span>&rsaquo;</span>
                 <span class="current">Peninjauan pengajuan pencairan</span>
             </nav>
@@ -331,9 +334,9 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td>{{ $selectedRequest->operator_name ?? request('operator', 'Harry Vaughan') }}</td>
-                        <td>{{ $selectedRequest->campaign_title ?? request('kampanye', 'Belum ada pengajuan pencairan') }}</td>
-                        <td>{{ request('rekening', 'Bank BCA 70****7890') }}</td>
+                        <td>{{ $selectedRequest->operator_name ?? request('operator', '-') }}</td>
+                        <td>{{ $selectedRequest->campaign_title ?? request('kampanye', '-') }}</td>
+                        <td>{{ request('rekening', 'Rekening Operator Terdaftar') }}</td>
                         <td>{{ $selectedRequest->reason ?? request('tujuan', '-') }}</td>
                     </tr>
                 </tbody>
@@ -341,14 +344,14 @@
 
             <h2 class="doc-heading">Dokumen Pendukung</h2>
             <div class="doc-list">
-                <div class="doc-card">
+                <div class="doc-card" style="cursor:pointer;" onclick="openDocPreviewModal('RAB -Bantuan - Logistik - Fontaine.pdf', 'PDF', '1.2MB')">
                     <span class="doc-badge pdf">PDF</span>
                     <div>
                         <div class="doc-name">RAB - Bantuan - Logistik - Fontaine.pdf</div>
                         <div class="doc-size">1.2MB</div>
                     </div>
                 </div>
-                <div class="doc-card">
+                <div class="doc-card" style="cursor:pointer;" onclick="openDocPreviewModal('Nota - Pre-Order - Pembelian Sembako.JPG', 'JPG', '840KB')">
                     <span class="doc-badge jpg">JPG</span>
                     <div>
                         <div class="doc-name">Nota - Pre-Order - Pembelian Sembako.JPG</div>
@@ -368,22 +371,25 @@
     <div class="benevo-modal-backdrop" id="tolakModal" role="dialog" aria-modal="true">
         <div class="benevo-modal-box">
             <h2 class="benevo-modal-title">Tolak Pengajuan</h2>
-            <p class="benevo-modal-subtitle">{{ request('id', 'PD-2026-041') }}</p>
+            <p class="benevo-modal-subtitle">{{ $selectedRequest ? 'PD-' . $selectedRequest->id : request('id', '-') }}</p>
 
-            <label for="tolakReasonInput" style="display:block; font-size:0.86rem; font-weight:700; color:#2d174e; margin-bottom:8px;">Alasan Penolakan (wajib)</label>
-            <textarea id="tolakReasonInput" name="tolak_reason" class="reject-textarea" placeholder="Tuliskan alasan penolakan..."></textarea>
+            <form method="POST" action="{{ route('admin.pencairan.tolak', ['id' => $selectedRequest->id ?? 0]) }}">
+                @csrf
+                <label for="tolakReasonInput" style="display:block; font-size:0.86rem; font-weight:700; color:#2d174e; margin-bottom:8px;">Alasan Penolakan (wajib)</label>
+                <textarea id="tolakReasonInput" name="reason" class="reject-textarea" placeholder="Tuliskan alasan penolakan..." required></textarea>
 
-            <div class="reject-chips">
-                <span class="reject-chip" onclick="setRejectReason('Nota tidak sesuai RAB')">Nota tidak sesuai RAB</span>
-                <span class="reject-chip" onclick="setRejectReason('Dokumen tidak valid')">Dokumen tidak valid</span>
-            </div>
+                <div class="reject-chips">
+                    <span class="reject-chip" onclick="setRejectReason('Nota tidak sesuai RAB')">Nota tidak sesuai RAB</span>
+                    <span class="reject-chip" onclick="setRejectReason('Dokumen tidak valid')">Dokumen tidak valid</span>
+                </div>
 
-            <p class="modal-warning-text">Alasan yang ditampilkan akan <strong>terlihat oleh operator dalam Catatan Pengeluaran Donasi dalam status ditolak.</strong></p>
+                <p class="modal-warning-text">Alasan yang ditampilkan akan <strong>terlihat oleh operator dalam Catatan Pengeluaran Donasi dalam status ditolak.</strong></p>
 
-            <div class="modal-btn-col">
-                <button type="button" class="btn-solid-danger" onclick="submitTolak()">Tolak Pengajuan</button>
-                <button type="button" class="btn-outline-neutral" onclick="closeModal('tolakModal')">Batal</button>
-            </div>
+                <div class="modal-btn-col">
+                    <button type="submit" class="btn-solid-danger">Tolak Pengajuan</button>
+                    <button type="button" class="btn-outline-neutral" onclick="closeModal('tolakModal')">Batal</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -391,13 +397,13 @@
     <div class="benevo-modal-backdrop" id="setujuModal" role="dialog" aria-modal="true">
         <div class="benevo-modal-box">
             <h2 class="benevo-modal-title">Setujui &amp; Cairkan</h2>
-            <p class="benevo-modal-subtitle">{{ request('id', 'PD-2026-041') }}</p>
+            <p class="benevo-modal-subtitle">{{ $selectedRequest ? 'PD-' . $selectedRequest->id : request('id', '-') }}</p>
 
             <div class="approve-info-box">
                 <div class="approve-info-label">Rekening Tujuan</div>
-                <div class="approve-info-val">{{ request('rekening', 'Bank BCA 70****7890 - Rasya Defiya') }}</div>
+                <div class="approve-info-val">{{ request('rekening', 'Rekening Operator Terdaftar') }}</div>
                 <div class="approve-info-label">Nominal</div>
-                <div class="approve-nominal">{{ request('jumlah', 'Rp 65.000.000') }}</div>
+                <div class="approve-nominal">Rp {{ number_format($selectedRequest->amount ?? 0, 0, ',', '.') }}</div>
             </div>
 
             <div class="approve-checklist">
@@ -423,17 +429,13 @@
                 Harap centang semua poin verifikasi terlebih dahulu sebelum menyetujui.
             </div>
 
-            <div class="modal-btn-col">
-                @if(!empty($selectedRequest->id))
-                    <form id="formSetujuPencairan" action="{{ route('admin.pencairan.setujui', $selectedRequest->id) }}" method="POST" style="display:contents;">
-                        @csrf
-                        <button type="button" class="btn-solid-purple" onclick="submitSetuju()">Setujui</button>
-                    </form>
-                @else
-                    <button type="button" class="btn-solid-purple" onclick="submitSetuju()">Setujui</button>
-                @endif
-                <button type="button" class="btn-outline-neutral" onclick="closeModal('setujuModal')">Batal</button>
-            </div>
+            <form id="setujuForm" method="POST" action="{{ route('admin.pencairan.setujui', ['id' => $selectedRequest->id ?? 0]) }}">
+                @csrf
+                <div class="modal-btn-col">
+                    <button type="button" class="btn-solid-purple" onclick="const checks = document.querySelectorAll('.approve-check'); const allChecked = Array.from(checks).every(c => c.checked); if (!allChecked) { document.getElementById('setujuWarning').style.display = 'block'; return; } document.getElementById('setujuForm').submit();">Setujui</button>
+                    <button type="button" class="btn-outline-neutral" onclick="closeModal('setujuModal')">Batal</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -459,15 +461,39 @@
                 alert('Silakan isi alasan penolakan terlebih dahulu.');
                 return;
             }
-            const formTolak = document.getElementById('formTolakPencairan');
-            const hiddenReason = document.getElementById('hiddenTolakReasonInput');
-            if (formTolak && hiddenReason) {
-                hiddenReason.value = reason;
-                formTolak.submit();
-                return;
-            }
             savePencairanStatus('ditolak');
             window.location.href = "{{ route('rekapitulasi-dana') }}";
+        }
+        function openDocPreviewModal(name, type, size) {
+            let modal = document.getElementById('docPreviewModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'docPreviewModal';
+                modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;';
+                modal.onclick = function (e) { if (e.target === modal) closeDocPreviewModal(); };
+                modal.innerHTML = `
+                    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:640px; padding:24px 28px; box-shadow:0 20px 50px rgba(45,27,78,0.22);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+                            <h3 id="docPreviewTitle" style="font-size:1.05rem; font-weight:800; color:#311e54; margin:0;"></h3>
+                            <button type="button" onclick="closeDocPreviewModal()" style="width:32px; height:32px; border-radius:8px; border:none; background:#f3effa; color:#49297a; font-size:1.1rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+                        </div>
+                        <div style="border:1.5px dashed #cfc0ea; border-radius:14px; padding:56px 24px; text-align:center;">
+                            <div id="docPreviewName" style="font-size:1.05rem; font-weight:800; color:#311e54; margin-bottom:6px;"></div>
+                            <div id="docPreviewMeta" style="font-size:0.85rem; color:#7c748c; margin-bottom:10px;"></div>
+                            <div style="font-size:0.82rem; font-weight:600; color:#6d44b8;">Pratinjau dokumen ditampilkan langsung di halaman ini</div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('docPreviewTitle').textContent = name;
+            document.getElementById('docPreviewName').textContent = name;
+            document.getElementById('docPreviewMeta').textContent = type + ' • ' + size;
+            modal.style.display = 'flex';
+        }
+        function closeDocPreviewModal() {
+            const modal = document.getElementById('docPreviewModal');
+            if (modal) modal.style.display = 'none';
         }
         function submitSetuju() {
             const checks = document.querySelectorAll('#setujuModal .approve-check');
@@ -477,11 +503,6 @@
                 return;
             }
             warning.style.display = 'none';
-            const formSetuju = document.getElementById('formSetujuPencairan');
-            if (formSetuju) {
-                formSetuju.submit();
-                return;
-            }
             savePencairanStatus('disetujui');
             window.location.href = "{{ route('rekapitulasi-dana') }}";
         }

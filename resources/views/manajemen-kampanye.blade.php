@@ -1011,36 +1011,26 @@
 @endpush
 
 @section('content')
-<div class="page-title-row">
-            <h1 class="page-title">Manajemen Kampanye</h1>
-        </div>
-
         <!-- Stat Cards -->
         <div class="stat-cards-row">
-            <div class="stat-card">
+            <div class="stat-card" style="cursor:pointer;" onclick="window.filterByStatus('Aktif')">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Total Berjalan</div>
-                    <div class="stat-card-value">{{ number_format($totalBerjalan) }}</div>
-                </div>
-                <div class="stat-card-arrow">
-                    <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <div class="stat-card-value">{{ $totalBerjalan ?? 0 }}</div>
                 </div>
             </div>
 
-            <div class="stat-card">
+            <div class="stat-card" style="cursor:pointer;" onclick="window.filterByStatus('Beku')">
                 <div class="stat-card-content">
                     <div class="stat-card-label">Dibekukan</div>
-                    <div class="stat-card-value">{{ number_format($totalDibekukan) }}</div>
-                </div>
-                <div class="stat-card-arrow">
-                    <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <div class="stat-card-value">{{ $totalDibekukan ?? 0 }}</div>
                 </div>
             </div>
 
             <a href="{{ route('kampanye-ditinjau') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Ditinjau</div>
-                    <div class="stat-card-value" style="color: #211b2d;">{{ number_format($totalDitinjau) }}</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ $totalDitinjau ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1050,7 +1040,7 @@
             <a href="{{ route('pengajuan-kampanye') }}" class="stat-card" style="text-decoration: none;">
                 <div class="stat-card-content">
                     <div class="stat-card-label" style="color: #4b366a;">Pengajuan Kampanye</div>
-                    <div class="stat-card-value" style="color: #211b2d;">{{ number_format($totalPengajuan) }}</div>
+                    <div class="stat-card-value" style="color: #211b2d;">{{ $totalPengajuan ?? 0 }}</div>
                 </div>
                 <div class="stat-card-arrow" style="border-color: #bfaee0; color: #5a388f;">
                     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1074,41 +1064,40 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($kampanye as $item)
-                        @php
-                            $terkumpul = (int) ($item->dana_terkumpul ?? 0);
-                            $target = (int) ($item->target_amount ?? 0);
-                            $pct = $target > 0 ? round(($terkumpul / $target) * 100) : 0;
-                            $barWidth = min($pct, 100);
-                            $sisaHari = $item->end_date ? max(0, now()->startOfDay()->diffInDays($item->end_date->startOfDay(), false)) : 0;
-                            $statusMap = [
-                                'active' => ['label' => 'Aktif', 'class' => 'status-aktif'],
-                                'frozen' => ['label' => 'Beku', 'class' => 'status-beku'],
-                                'pending' => ['label' => 'Pending', 'class' => 'status-beku'],
-                                'completed' => ['label' => 'Selesai', 'class' => 'status-aktif'],
-                            ];
-                            $st = $statusMap[$item->status] ?? ['label' => ucfirst($item->status ?? '-'), 'class' => 'status-beku'];
-                        @endphp
-                        <tr>
-                            <td class="td-id">K{{ str_pad($item->campaign_id, 2, '0', STR_PAD_LEFT) }}</td>
-                            <td class="td-kampanye-name">{{ $item->title }}</td>
-                            <td class="dana-cell">
-                                <div class="dana-amount">Rp {{ number_format($terkumpul, 0, ',', '.') }} / Rp {{ number_format($target, 0, ',', '.') }}</div>
-                                <div class="progress-bar-wrap">
-                                    <div class="progress-bar-fill {{ $pct > 100 ? 'over-target' : '' }}" style="width: {{ $barWidth }}%;"></div>
-                                </div>
-                                <div class="progress-pct">{{ $pct }}%</div>
-                            </td>
-                            <td class="td-donatur">{{ number_format($item->jumlah_donatur ?? 0) }}</td>
-                            <td class="td-sisa-waktu">{{ $sisaHari }} hari</td>
-                            <td class="td-status"><span class="status-badge {{ $st['class'] }}">{{ $st['label'] }}</span></td>
-                        </tr>
+                    @forelse($kampanye ?? [] as $item)
+                    @php
+                        $collected = $item->dana_terkumpul ?? $item->collected_amount ?? 0;
+                        $target = $item->target_amount ?? 0;
+                        $pct = $target > 0 ? round(($collected / $target) * 100) : 0;
+                        $barWidth = min(100, $pct);
+                        $sisaHari = $item->end_date ? max(0, now()->diffInDays(\Carbon\Carbon::parse($item->end_date), false)) : '-';
+                        $statusBadge = match($item->status) {
+                            'active' => ['class' => 'status-aktif', 'label' => 'Aktif'],
+                            'frozen', 'cancelled' => ['class' => 'status-beku', 'label' => 'Beku'],
+                            'completed' => ['class' => 'status-aktif', 'label' => 'Selesai'],
+                            'pending' => ['class' => 'status-beku', 'label' => 'Menunggu'],
+                            'rejected' => ['class' => 'status-beku', 'label' => 'Ditolak'],
+                            default => ['class' => 'status-aktif', 'label' => ucfirst($item->status)],
+                        };
+                    @endphp
+                    <tr>
+                        <td class="td-id">K{{ str_pad($item->campaign_id, 2, '0', STR_PAD_LEFT) }}</td>
+                        <td class="td-kampanye-name">{{ $item->title }}</td>
+                        <td class="dana-cell">
+                            <div class="dana-amount">Rp {{ number_format($collected, 0, ',', '.') }} / Rp {{ number_format($target, 0, ',', '.') }}</div>
+                            <div class="progress-bar-wrap">
+                                <div class="progress-bar-fill {{ $pct >= 100 ? 'over-target' : '' }}" style="width: {{ $barWidth }}%;"></div>
+                            </div>
+                            <div class="progress-pct">{{ $pct }}%</div>
+                        </td>
+                        <td class="td-donatur">{{ $item->jumlah_donatur ?? 0 }}</td>
+                        <td class="td-sisa-waktu">{{ is_numeric($sisaHari) ? $sisaHari . ' hari' : $sisaHari }}</td>
+                        <td class="td-status"><span class="status-badge {{ $statusBadge['class'] }}">{{ $statusBadge['label'] }}</span></td>
+                    </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
-                                Belum ada data kampanye.
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">Belum ada data kampanye.</td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -1144,7 +1133,7 @@
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="td-id">${idStr}</td>
-                <td class="td-kampanye-name">${item.kampanye}</td>
+                <td class="td-kampanye-name">${item.kampanye || item.judul}</td>
                 <td class="dana-cell">
                     <div class="dana-amount">Rp 0 / Rp 100jt</div>
                     <div class="progress-bar-wrap">
@@ -1159,6 +1148,16 @@
             tbody.appendChild(tr);
         });
         localStorage.removeItem('benevo_approved_campaigns');
+
+        let activeFilter = null;
+        window.filterByStatus = function (status) {
+            activeFilter = (activeFilter === status) ? null : status;
+            document.querySelectorAll('table tbody tr').forEach(row => {
+                const badge = row.querySelector('.status-badge');
+                const rowStatus = badge ? badge.textContent.trim() : '';
+                row.style.display = (!activeFilter || rowStatus === activeFilter) ? '' : 'none';
+            });
+        };
     })();
 </script>
 @endpush

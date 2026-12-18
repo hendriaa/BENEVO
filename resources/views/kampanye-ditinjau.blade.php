@@ -835,26 +835,14 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Kampanye perlu Ditinjau</h1>
-
                 <div class="table-card">
                     <div class="table-card-header">
                         <h2 class="table-card-title">Antrean Peninjauan</h2>
 
-                        <!-- Dropdown Filter: Jenis Laporan (Image 3) -->
-                        <div class="dropdown-container">
-                            <button type="button" class="filter-btn" id="filterDropdownBtn" onclick="toggleFilterDropdown()">
-                                <span id="currentFilterLabel">Jenis Laporan</span>
-                                <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-                            </button>
-                            <div class="dropdown-menu" id="filterDropdownMenu">
-                                <div class="dropdown-item" onclick="selectFilter('Semua Laporan')">Semua Laporan</div>
-                                <div class="dropdown-item" onclick="selectFilter('Dugaan Penyalahgunaan Dana')">Dugaan Penyalahgunaan Dana</div>
-                                <div class="dropdown-item" onclick="selectFilter('Penggunaan dana tidak transparan')">Penggunaan dana tidak transparan</div>
-                                <div class="dropdown-item" onclick="selectFilter('Foto atau Konten menyesatkan')">Foto atau Konten menyesatkan</div>
-                                <div class="dropdown-item" onclick="selectFilter('Informasi Kampanye tidak jelas')">Informasi Kampanye tidak jelas</div>
-                                <div class="dropdown-item" onclick="selectFilter('Indikasi Kampanye palsu')">Indikasi Kampanye palsu</div>
-                            </div>
+                        <!-- Search Kampanye Dilaporkan -->
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span id="queueSearchCount" style="font-size:0.82rem; font-weight:700; color:#6d5490;"></span>
+                            <input type="text" id="queueSearchInput" oninput="filterAntreanTable()" placeholder="Cari kampanye yang dilaporkan..." style="padding:8px 14px; border:1.5px solid #d8cde8; border-radius:10px; font-size:0.85rem; width:260px; outline:none;">
                         </div>
                     </div>
 
@@ -870,23 +858,23 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse(($laporan ?? []) as $row)
+                            @forelse($laporan ?? [] as $report)
                             <tr>
-                                <td><span class="td-id">K{{ str_pad($row->report_id, 2, '0', STR_PAD_LEFT) }}</span></td>
-                                <td><div class="td-campaign-title">{{ $row->title }}</div></td>
-                                <td><div class="td-report-type">{{ $row->reason }}</div></td>
-                                <td><div class="td-desc">{{ $row->report_description ?? '-' }}</div></td>
+                                <td><span class="td-id">K{{ str_pad($report->campaign_id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                                <td><div class="td-campaign-title">{{ $report->title ?? '-' }}</div></td>
+                                <td><div class="td-report-type">{{ $report->reason ?? '-' }}</div></td>
+                                <td><div class="td-desc">{{ $report->report_description ?? '-' }}</div></td>
                                 <td class="td-status">
-                                    @if($row->campaign_status === 'cancelled')
+                                    @if(($report->campaign_status ?? '') === 'cancelled' || ($report->campaign_status ?? '') === 'frozen')
                                         <span class="status-dibekukan-text">Dibekukan</span>
                                     @else
-                                        <a href="{{ route('detail-peninjauan-kampanye', ['id' => $row->report_id]) }}" class="btn-tinjau">Tinjau</a>
+                                        <a href="{{ route('detail-peninjauan-kampanye', ['id' => $report->campaign_id]) }}" class="btn-tinjau">Tinjau</a>
                                     @endif
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" style="text-align:center; padding: 24px; color: #757180;">Belum ada laporan kampanye.</td>
+                                <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">Tidak ada laporan kampanye yang perlu ditinjau.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -908,4 +896,22 @@
                         </div>
                     </div>
                 </div>
+
+<script>
+    function filterAntreanTable() {
+        const query = document.getElementById('queueSearchInput').value.trim().toLowerCase();
+        const rows = document.querySelectorAll('.antrean-table tbody tr');
+        let matchCount = 0;
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const matched = query === '' || text.includes(query);
+            row.style.display = matched ? '' : 'none';
+            if (matched) matchCount++;
+        });
+
+        const countEl = document.getElementById('queueSearchCount');
+        countEl.textContent = query === '' ? '' : `Ditemukan ${matchCount} laporan`;
+    }
+</script>
 @endsection

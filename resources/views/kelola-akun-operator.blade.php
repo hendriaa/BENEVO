@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Kelola Akun Operator')
+@section('page_title', 'Manajemen Akun Operator')
 
 @push('styles')
 <style>
@@ -487,10 +488,6 @@
 @endpush
 
 @section('content')
-<div class="page-header">
-                    <h1 class="page-title">Manajemen Akun Operator</h1>
-                </div>
-
                 <div class="stat-grid">
                     <div class="stat-card">
                         <div class="stat-card-label">Total Operator</div>
@@ -500,7 +497,7 @@
                         <div class="stat-card-label">Ditangguhkan</div>
                         <div class="stat-card-value">{{ $ditangguhkanCount ?? 0 }}</div>
                     </div>
-                    <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="position: relative; text-decoration: none; color: inherit; cursor: pointer;">
+                    <a href="{{ route('operator-refund') }}" id="refundStatCard" class="stat-card" style="display: none; position: relative; text-decoration: none; color: inherit; cursor: pointer;">
                         <span class="refund-card-notif-dot" id="refundNotifDot" style="display: none;"></span>
                         <div class="stat-card-label">Refund</div>
                         <div class="stat-card-value">{{ $refundCount ?? 0 }}</div>
@@ -523,35 +520,31 @@
                                 <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @forelse(($operators ?? []) as $op)
+                                                <tbody>
+                            @forelse($operators ?? [] as $op)
                             <tr>
-                                <td><span class="operator-id">OP{{ str_pad($op->user_id, 3, '0', STR_PAD_LEFT) }}</span></td>
+                                <td>OP{{ str_pad($op->user_id, 3, '0', STR_PAD_LEFT) }}</td>
                                 <td><span class="operator-name">{{ $op->name }}</span></td>
-                                <td>{{ $op->created_at ? \Carbon\Carbon::parse($op->created_at)->format('d M Y') : '-' }}</td>
+                                <td>{{ $op->created_at ? $op->created_at->format('d M Y') : '-' }}</td>
                                 <td>
-                                    <div class="session-badge {{ $op->is_active ? 'online' : 'offline' }}">
-                                        <span class="dot {{ $op->is_active ? 'online' : 'offline' }}"></span>
-                                        {{ $op->is_active ? 'Aktif' : 'Ditangguhkan' }}
-                                    </div>
+                                    @if($op->is_active)
+                                        <span class="sesi-status online"><span class="sesi-dot"></span> Online</span>
+                                    @else
+                                        <span class="sesi-status"><span class="sesi-dot"></span> Nonaktif</span>
+                                    @endif
                                 </td>
                                 <td>{{ $op->total_campaigns ?? 0 }}</td>
                                 <td>
-                                    @if(!$op->is_active)
-                                        <form action="{{ route('admin.operator.aktifkan', $op->user_id) }}" method="POST" style="display:inline;">
-                                            @csrf
-                                            <button type="submit" class="status-badge ditangguhkan" style="border:none; cursor:pointer;">Ditangguhkan</button>
-                                        </form>
-                                    @elseif(($op->problem_campaigns ?? 0) >= 3)
-                                        <a href="{{ route('tangguhkan-operator', ['id' => $op->user_id]) }}" class="status-badge warning-tangguhkan" style="text-decoration: none;">Tangguhkan</a>
-                                    @else
+                                    @if($op->is_active)
                                         <span class="status-badge aktif">Aktif</span>
+                                    @else
+                                        <span class="status-badge" style="background: #fee2e2; color: #b91c1c;">Ditangguhkan</span>
                                     @endif
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6" style="text-align:center; padding: 24px; color: #757180;">Belum ada data operator di database.</td>
+                                <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">Belum ada akun operator.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -599,6 +592,7 @@
         const refundCard = document.getElementById('refundStatCard');
 
         if (isSuspended) {
+            if (refundCard) refundCard.style.display = 'block';
             if (dot) dot.style.display = 'block';
 
             document.querySelectorAll('.data-table tbody tr').forEach(row => {

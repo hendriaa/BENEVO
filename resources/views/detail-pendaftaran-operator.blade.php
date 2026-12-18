@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Detail Pendaftaran Operator')
+@section('page_title', 'Pendaftaran Operator')
 
 @push('styles')
 <style>
@@ -381,18 +382,23 @@
 
 @section('content')
 @php
-    $applicant = [
-        'id' => $pendaftar->user_id ?? 0,
-        'nama' => $pendaftar->name ?? '-',
-        'hp' => $pendaftar->phone ?? '-',
-        'nik' => $pendaftar->nik ?? '-',
-        'alamat' => $pendaftar->birth_place ?? '-',
+    $id = request()->query('id', 1);
+    $applicants = [
+        1 => [
+            'nama' => 'Hendria Ramadhani Putri',
+            'hp' => '+6281334356996',
+            'nik' => '2009875463819863',
+            'alamat' => 'Perumahan Tulip Lavender Blok S no 1, Distrik 1, Batam, Kepulauan Riau.',
+        ],
+        2 => [
+            'nama' => 'Rasya Defiya',
+            'hp' => '+62851711662083',
+            'nik' => '2171045508990002',
+            'alamat' => 'Jl. Sudirman No. 18, Batam Center, Kepulauan Riau.',
+        ],
     ];
+    $applicant = $applicants[$id] ?? $applicants[1];
 @endphp
-
-<div class="page-header">
-    <h1 class="page-title">Pendaftaran Operator</h1>
-</div>
 
 <div class="detail-grid">
     <div class="left-column">
@@ -402,19 +408,19 @@
             <div class="profile-list">
                 <div class="profile-row">
                     <span class="profile-label">Nama :</span>
-                    <span class="profile-value">{{ $applicant['nama'] }}</span>
+                    <span class="profile-value">{{ $pendaftar->name ?? $applicant['nama'] ?? '-' }}</span>
                 </div>
                 <div class="profile-row">
                     <span class="profile-label">No Handphone :</span>
-                    <span class="profile-value">{{ $applicant['hp'] }}</span>
+                    <span class="profile-value">{{ $pendaftar->phone_number ?? $applicant['hp'] ?? '-' }}</span>
                 </div>
                 <div class="profile-row">
                     <span class="profile-label">NIK &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:</span>
-                    <span class="profile-value">{{ $applicant['nik'] }}</span>
+                    <span class="profile-value">{{ $pendaftar->nik ?? $applicant['nik'] ?? '-' }}</span>
                 </div>
                 <div class="profile-row">
                     <span class="profile-label">Alamat Lengkap :</span>
-                    <span class="profile-value">{{ $applicant['alamat'] }}</span>
+                    <span class="profile-value">{{ $pendaftar->address ?? $applicant['alamat'] ?? '-' }}</span>
                 </div>
             </div>
         </div>
@@ -480,20 +486,15 @@
         <div id="reasonError" class="reason-error">Alasan penolakan wajib diisi.</div>
 
         <div class="review-actions">
-            @if(!empty($applicant['id']))
-                <form id="formSetuju" action="{{ route('admin.pendaftaran.setujui', $applicant['id']) }}" method="POST" style="display:contents;">
-                    @csrf
-                    <button type="button" id="btnSetuju" class="review-btn btn-setuju-disabled" disabled>Setuju</button>
-                </form>
-                <form id="formTolak" action="{{ route('admin.pendaftaran.tolak', $applicant['id']) }}" method="POST" style="display:contents;">
-                    @csrf
-                    <input type="hidden" name="reason" id="hiddenTolakReason">
-                    <button type="button" id="btnTolak" class="review-btn btn-tolak-disabled" disabled>Tolak</button>
-                </form>
-            @else
-                <button type="button" id="btnSetuju" class="review-btn btn-setuju-disabled" disabled>Setuju</button>
-                <button type="button" id="btnTolak" class="review-btn btn-tolak-disabled" disabled>Tolak</button>
-            @endif
+            <form id="setujuOperatorForm" method="POST" action="{{ route('admin.pendaftaran.setujui', ['id' => $pendaftar->user_id ?? 0]) }}" style="margin:0;">
+                @csrf
+                <button type="submit" id="btnSetuju" class="review-btn btn-setuju-disabled" disabled>Setuju</button>
+            </form>
+            <form id="tolakOperatorForm" method="POST" action="{{ route('admin.pendaftaran.tolak', ['id' => $pendaftar->user_id ?? 0]) }}" style="margin:0;" onsubmit="const r = document.getElementById('alasanPenolakan').value.trim(); if (!r) { document.getElementById('reasonError').style.display='block'; return false; } document.getElementById('tolakReasonHidden').value = r; return true;">
+                @csrf
+                <input type="hidden" name="reason" id="tolakReasonHidden">
+                <button type="submit" id="btnTolak" class="review-btn btn-tolak-disabled" disabled>Tolak</button>
+            </form>
         </div>
     </div>
 </div>
@@ -577,8 +578,8 @@
 
     btnSetuju.addEventListener('click', function () {
         if (!this.disabled) {
-            const formSetuju = document.getElementById('formSetuju');
-            if (formSetuju) formSetuju.submit();
+            alert('Pendaftaran operator disetujui.');
+            window.location.href = "{{ route('pendaftaran-operator') }}";
         }
     });
 
@@ -589,10 +590,8 @@
                 alasanPenolakan.focus();
                 return;
             }
-            const hiddenReason = document.getElementById('hiddenTolakReason');
-            const formTolak = document.getElementById('formTolak');
-            if (hiddenReason) hiddenReason.value = alasanPenolakan.value.trim();
-            if (formTolak) formTolak.submit();
+            alert('Pendaftaran operator ditolak.');
+            window.location.href = "{{ route('pendaftaran-operator') }}";
         }
     });
 

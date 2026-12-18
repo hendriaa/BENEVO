@@ -124,10 +124,6 @@
 @endpush
 
 @section('content')
-<div class="page-header">
-    <h1 class="page-title">Pendaftaran Operator</h1>
-</div>
-
 <div class="table-container">
     <table class="data-table">
         <thead>
@@ -140,19 +136,19 @@
             </tr>
         </thead>
         <tbody>
-            @forelse(($pendaftar ?? []) as $index => $row)
+            @forelse($pendaftar as $index => $item)
             <tr>
                 <td>{{ $index + 1 }}</td>
-                <td>{{ $row->name }}</td>
-                <td>{{ $row->phone ?? '-' }}</td>
-                <td>{{ $row->created_at ? \Carbon\Carbon::parse($row->created_at)->format('d/m/Y') : '-' }}</td>
+                <td>{{ $item->name }}</td>
+                <td>{{ $item->phone_number ?? '-' }}</td>
+                <td>{{ $item->created_at ? $item->created_at->format('d/m/Y') : '-' }}</td>
                 <td>
-                    <a href="{{ route('detail-pendaftaran-operator', ['id' => $row->user_id]) }}" class="btn-tinjau">Tinjau</a>
+                    <a href="{{ route('detail-pendaftaran-operator', ['id' => $item->user_id]) }}" class="btn-tinjau">Tinjau</a>
                 </td>
             </tr>
             @empty
             <tr>
-                <td colspan="5" style="text-align:center; padding: 24px; color: #757180;">Belum ada pendaftaran operator yang menunggu tinjauan.</td>
+                <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">Tidak ada pendaftaran operator yang menunggu persetujuan.</td>
             </tr>
             @endforelse
         </tbody>

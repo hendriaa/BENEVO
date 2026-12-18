@@ -1053,8 +1053,6 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Rekaptulasi Dana</h1>
-
             <!-- Top 2 Metric Cards -->
             <div class="metrics-row">
                 <div class="metric-card">
@@ -1087,11 +1085,14 @@
                         <p class="card-subtitle">rekapitulasi dana yang terkumpul dan telah tersalurkan selama 30 hari</p>
                     </div>
                     <div class="card-header-controls">
-                        <button type="button" class="ctrl-pill">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                            <span>October</span>
-                            <span class="caret">▾</span>
-                        </button>
+                        <div class="month-dropdown-wrap" style="position:relative; display:inline-block;">
+                            <button type="button" class="ctrl-pill" onclick="toggleMonthMenu(this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="month-label">{{ $selectedMonth ? \Carbon\Carbon::create()->month($selectedMonth)->format('F') : 'Semua Bulan' }}</span>
+                                <span class="caret">▾</span>
+                            </button>
+                            <div class="month-menu" style="display:none; position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid #e2d8f3; border-radius:12px; box-shadow:0 10px 25px rgba(82,45,134,0.14); padding:6px; z-index:50; min-width:145px; max-height:240px; overflow-y:auto;"></div>
+                        </div>
                         <div class="legend-group">
                             <span class="legend-item"><span class="legend-dot dot-yellow"></span>Terkumpul</span>
                             <span class="legend-item"><span class="legend-dot dot-purple"></span>Tersalurkan</span>
@@ -1111,10 +1112,14 @@
                         <p class="card-subtitle">Rekapitulasi dana yang masuk dan cair setiap minggu</p>
                     </div>
                     <div class="card-header-controls">
-                        <button type="button" class="ctrl-pill">
-                            <span>October</span>
-                            <span class="caret">▾</span>
-                        </button>
+                        <div class="month-dropdown-wrap" style="position:relative; display:inline-block;">
+                            <button type="button" class="ctrl-pill" onclick="toggleMonthMenu(this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="month-label">{{ $selectedMonth ? \Carbon\Carbon::create()->month($selectedMonth)->format('F') : 'Semua Bulan' }}</span>
+                                <span class="caret">▾</span>
+                            </button>
+                            <div class="month-menu" style="display:none; position:absolute; top:calc(100% + 6px); right:0; background:#fff; border:1px solid #e2d8f3; border-radius:12px; box-shadow:0 10px 25px rgba(82,45,134,0.14); padding:6px; z-index:50; min-width:145px; max-height:240px; overflow-y:auto;"></div>
+                        </div>
                         <div class="legend-group">
                             <span class="legend-item"><span class="legend-dot dot-yellow"></span>Pencairan</span>
                             <span class="legend-item"><span class="legend-dot dot-purple-bright"></span>Pemasukan</span>
@@ -1136,7 +1141,7 @@
                     <div class="aktivitas-side-stats">
                         <div class="stat-pill-box">
                             <div class="stat-pill-label">Pemasukan <span class="stat-inline-dot dot-purple-bright"></span></div>
-                            <div class="stat-pill-amount">Rp 12.450.761</div>
+                            <div class="stat-pill-amount">Rp {{ number_format($pemasukanBulan ?? $totalMasuk ?? 0, 0, ',', '.') }}</div>
                             <div class="stat-segments">
                                 <span class="seg seg-purple"></span>
                                 <span class="seg seg-purple"></span>
@@ -1149,7 +1154,7 @@
                         </div>
                         <div class="stat-pill-box">
                             <div class="stat-pill-label">Pencairan <span class="stat-inline-dot dot-yellow"></span></div>
-                            <div class="stat-pill-amount">Rp 9.323.117</div>
+                            <div class="stat-pill-amount">Rp {{ number_format($pencairanBulan ?? $totalKeluar ?? 0, 0, ',', '.') }}</div>
                             <div class="stat-segments">
                                 <span class="seg seg-yellow"></span>
                                 <span class="seg seg-yellow"></span>
@@ -1186,42 +1191,37 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($pencairanDana as $pd)
-                                @php
-                                    $st = strtolower($pd->status ?? 'pending');
-                                    $statusMap = [
-                                        'pending' => ['key' => 'menunggu', 'label' => 'Menunggu'],
-                                        'approved' => ['key' => 'disetujui', 'label' => 'Disetujui'],
-                                        'rejected' => ['key' => 'ditolak', 'label' => 'Ditolak'],
-                                    ];
-                                    $badge = $statusMap[$st] ?? ['key' => 'menunggu', 'label' => ucfirst($st)];
-                                    $pdCode = 'PD-' . ($pd->created_at ? \Carbon\Carbon::parse($pd->created_at)->format('Y') : date('Y')) . '-' . str_pad($pd->id, 3, '0', STR_PAD_LEFT);
-                                    $jumlahFmt = 'Rp ' . number_format($pd->amount ?? 0, 0, ',', '.');
-                                @endphp
-                                <tr data-status="{{ $badge['key'] }}" data-id="{{ $pdCode }}" data-kampanye="{{ $pd->campaign_title }}" data-jumlah="{{ $jumlahFmt }}" data-rekening="-" data-tujuan="{{ $pd->reason ?? '-' }}">
-                                    <td class="pencairan-id">{{ $pdCode }}</td>
-                                    <td>{{ $pd->campaign_title }}</td>
-                                    <td><strong>{{ $jumlahFmt }}</strong></td>
-                                    <td><span class="pencairan-badge {{ $badge['key'] }}">{{ $badge['label'] }}</span></td>
-                                    <td style="text-align: center;">
-                                        <button type="button" class="pencairan-action-btn" onclick="openDetailPencairan(this)" title="Lihat Detail Pengajuan">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                        </button>
-                                    </td>
-                                </tr>
+                            @forelse($pencairanDana ?? [] as $item)
+                            @php
+                                $statusMap = match($item->status) {
+                                    'pending' => ['class' => 'menunggu', 'label' => 'Menunggu'],
+                                    'approved' => ['class' => 'disetujui', 'label' => 'Disetujui'],
+                                    'rejected' => ['class' => 'ditolak', 'label' => 'Ditolak'],
+                                    default => ['class' => 'menunggu', 'label' => ucfirst($item->status)],
+                                };
+                            @endphp
+                            <tr data-status="{{ $statusMap['class'] }}">
+                                <td class="pencairan-id">PD-{{ $item->id }}</td>
+                                <td>{{ $item->campaign_title }}</td>
+                                <td><strong>Rp {{ number_format($item->amount ?? 0, 0, ',', '.') }}</strong></td>
+                                <td><span class="pencairan-badge {{ $statusMap['class'] }}">{{ $statusMap['label'] }}</span></td>
+                                <td style="text-align: center;">
+                                    <a href="{{ route('peninjauan-pencairan-dana', ['id' => $item->id]) }}" class="pencairan-action-btn" title="Lihat Detail Pengajuan" style="display:inline-flex; align-items:center; justify-content:center;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </a>
+                                </td>
+                            </tr>
                             @empty
-                                <tr>
-                                    <td colspan="5" style="text-align: center; padding: 24px; color: #6e727e;">
-                                        Belum ada pengajuan pencairan dana.
-                                    </td>
-                                </tr>
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">Belum ada pengajuan pencairan dana.</td>
+                            </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
 
                 <div class="pencairan-footer">
-                    <span id="pencairanCountInfo">Menampilkan {{ $pencairanDana->count() }} data</span>
+                    <span id="pencairanCountInfo">Menampilkan 5 dari 10 Lainnya</span>
                     <div class="pencairan-pagination">
                         <button type="button" class="pencairan-page-btn">&lsaquo;</button>
                         <button type="button" class="pencairan-page-btn active">1</button>
@@ -1433,6 +1433,34 @@
             backdrop.addEventListener('click', function (e) {
                 if (e.target === this) this.classList.remove('show');
             });
+        });
+
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        document.querySelectorAll('.month-menu').forEach(menu => {
+            monthNames.forEach((m, idx) => {
+                const item = document.createElement('div');
+                item.textContent = m;
+                item.style.cssText = 'padding:7px 12px; font-size:0.84rem; font-weight:600; color:#352650; border-radius:8px; cursor:pointer;';
+                item.addEventListener('mouseenter', () => item.style.background = '#f3effa');
+                item.addEventListener('mouseleave', () => item.style.background = 'transparent');
+                item.addEventListener('click', () => {
+                    window.location.href = "{{ route('rekapitulasi-dana') }}?month=" + (idx + 1);
+                });
+                menu.appendChild(item);
+            });
+        });
+
+        function toggleMonthMenu(btn) {
+            const menu = btn.parentElement.querySelector('.month-menu');
+            const isOpen = menu.style.display === 'block';
+            document.querySelectorAll('.month-menu').forEach(m => m.style.display = 'none');
+            menu.style.display = isOpen ? 'none' : 'block';
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.month-dropdown-wrap')) {
+                document.querySelectorAll('.month-menu').forEach(m => m.style.display = 'none');
+            }
         });
     </script>
 @endpush

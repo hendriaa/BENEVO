@@ -32,6 +32,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/pengajuan-kampanye', [AdminController::class, 'pengajuanKampanye'])->name('pengajuan-kampanye');
     Route::get('/detail-pengajuan-kampanye', fn () => view('detail-pengajuan-kampanye'))->name('detail-pengajuan-kampanye');
+    Route::get('/detail-pengajuan-kampanye-medis', fn () => view('detail-pengajuan-kampanye-medis'))->name('detail-pengajuan-kampanye-medis');
+    Route::post('/pengajuan-kampanye/{id}/setujui', [AdminController::class, 'setujuiPengajuanKampanye'])->name('admin.pengajuan.setujui');
+    Route::post('/pengajuan-kampanye/{id}/tolak', [AdminController::class, 'tolakPengajuanKampanye'])->name('admin.pengajuan.tolak');
     Route::get('/tangguhkan-operator', [AdminController::class, 'tangguhkanOperatorView'])->name('tangguhkan-operator');
     Route::post('/tangguhkan-operator/{id}', [AdminController::class, 'tangguhkanOperator'])->name('admin.operator.tangguhkan');
     Route::get('/operator-refund', [AdminController::class, 'operatorRefund'])->name('operator-refund');

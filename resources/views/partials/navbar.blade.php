@@ -1,8 +1,11 @@
 <header class="app-topbar">
-    <div class="app-search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" placeholder="Cari Apapun..." aria-label="Cari Apapun">
-    </div>
+    <h1 class="app-topbar-title">
+        @hasSection('page_title')
+            @yield('page_title')
+        @else
+            @yield('title', 'Dashboard')
+        @endif
+    </h1>
 
     <div class="app-topbar-right">
         <button class="icon-action-btn" type="button" aria-label="Notifikasi">
@@ -10,7 +13,7 @@
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
-            <span class="notif-badge-dot"></span>
+            <span class="notif-badge-dot" style="width:8px; height:8px; top:8px; right:8px;"></span>
         </button>
 
         <div class="app-profile-pill">

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Peninjauan Kampanye')
+@section('page_title', 'Peninjauan')
 
 @push('styles')
 <style>
@@ -982,8 +983,6 @@
                     </a>
                 </div>
 
-                <h1 class="page-title">Peninjauan</h1>
-
                 <!-- Detail Review Card -->
                 <div class="review-card">
                     <h2 class="review-card-title">K02 : Darurat Karhutla Kalimantan</h2>
@@ -1022,16 +1021,112 @@
 
                     <!-- Action Buttons -->
                     <div class="actions-row">
-                        <a href="{{ route('kampanye-ditinjau') }}" class="btn-abaikan">Abaikan Laporan</a>
-                        @if(!empty($detail->campaign_id))
-                            <form id="formBekukanKampanye" action="{{ route('admin.kampanye.bekukan', $detail->campaign_id) }}" method="POST" style="display:contents;">
-                                @csrf
-                                <input type="hidden" name="reason" id="hiddenBekukanReason" value="Terbukti melanggar ketentuan BENEVO">
-                                <button type="submit" class="btn-bekukan-action">Bekukan Kampanye</button>
-                            </form>
-                        @else
-                            <button type="button" class="btn-bekukan-action" onclick="openBekukanModal()">Bekukan Kampanye</button>
-                        @endif
+                        <button type="button" class="btn-abaikan" onclick="openAbaikanModal()">Abaikan Laporan</button>
+                        <button type="button" class="btn-bekukan-action" onclick="openBekukanModal()">Bekukan Kampanye</button>
                     </div>
                 </div>
+
+<!-- Modal Konfirmasi Pembekuan Kampanye -->
+<div id="bekukanModal" style="display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:480px; padding:28px; box-shadow:0 20px 50px rgba(45,27,78,0.22); font-family:inherit;">
+        <h3 style="font-size:1.35rem; font-weight:800; color:#311e54; margin-bottom:14px;">Konfirmasi Pembekuan Kampanye</h3>
+        <div style="background:#e9dff7; border-radius:12px; padding:12px 16px; margin-bottom:16px;">
+            <div style="font-size:0.78rem; color:#6d5490; font-weight:600;">Operator : {{ $kampanye['operator'] ?? 'Komunitas Hijau Borneo' }}</div>
+            <div style="font-size:0.95rem; font-weight:800; color:#49297a; margin-top:2px;">{{ $kampanye['id'] ?? 'K02' }} : {{ $kampanye['judul'] ?? 'Darurat Karhutla Kalimantan' }}</div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:0.85rem; font-weight:700; color:#232227; margin-bottom:6px;">Alasan Pembekuan<span style="color:#e53e3e;">*</span></label>
+            <input type="text" id="alasanPembekuan" placeholder="Masukkan alasan pembekuan..." style="width:100%; padding:10px 14px; border:1.5px solid #d5cbe8; border-radius:10px; font-size:0.88rem; outline:none;">
+            <div id="alasanError" style="display:none; color:#e53e3e; font-size:0.76rem; font-weight:600; margin-top:4px;">Alasan pembekuan harus diisi.</div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+            <label style="display:block; font-size:0.85rem; font-weight:700; color:#232227; margin-bottom:6px;">Catatan Untuk Operator<span style="color:#e53e3e;">*</span></label>
+            <textarea id="catatanPembekuan" rows="3" placeholder="Masukkan catatan untuk operator..." style="width:100%; padding:10px 14px; border:1.5px solid #d5cbe8; border-radius:10px; font-size:0.88rem; resize:vertical; outline:none;"></textarea>
+            <div id="catatanError" style="display:none; color:#e53e3e; font-size:0.76rem; font-weight:600; margin-top:4px;">Catatan untuk operator harus diisi.</div>
+        </div>
+
+        <div style="background:#efe8fa; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+            <div style="font-size:0.85rem; font-weight:800; color:#49297a; margin-bottom:6px;">Dampak Pembekuan</div>
+            <ul style="margin:0; padding-left:18px; font-size:0.78rem; color:#4f3d70; line-height:1.55;">
+                <li>Kampanye tidak menerima donasi baru dari donatur.</li>
+                <li>Dana yang sudah masuk ke rekening operator akan dibekukan juga.</li>
+                <li>Operator menerima Notifikasi berisi alasan dan catatan diatas.</li>
+            </ul>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; font-weight:700; color:#232227; cursor:pointer; margin-bottom:6px;">
+            <input type="checkbox" id="confirmFreezeCheck" style="width:16px; height:16px; accent-color:#522d86;">
+            <span>saya sudah meninjau laporan dan yakin perlu dibekukan</span>
+        </label>
+        <div id="freezeCheckError" style="display:none; color:#e53e3e; font-size:0.76rem; font-weight:600; margin-bottom:12px;">Centang konfirmasi terlebih dahulu.</div>
+
+        <div style="display:flex; justify-content:center; gap:12px; margin-top:16px;">
+            <button type="button" onclick="closeBekukanModal()" style="padding:10px 24px; border-radius:10px; border:1.5px solid #d5cbe8; background:#fff; color:#49297a; font-weight:700; cursor:pointer;">Batal</button>
+            <button type="button" onclick="submitBekukan()" style="padding:10px 22px; border-radius:10px; border:none; background:#ff4747; color:#fff; font-weight:700; cursor:pointer;">Ya, Bekukan Kampanye</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Abaikan Laporan -->
+<div id="abaikanModal" style="display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:440px; padding:28px; box-shadow:0 20px 50px rgba(45,27,78,0.22); text-align:center;">
+        <h3 style="font-size:1.25rem; font-weight:800; color:#311e54; margin-bottom:10px;">Abaikan Laporan Kampanye?</h3>
+        <p style="font-size:0.86rem; color:#5e5473; margin-bottom:14px;">Apakah Anda yakin ingin mengabaikan laporan ini?</p>
+        <div style="background:#fff4e5; border:1px solid #ffd599; border-radius:12px; padding:12px 14px; text-align:left; font-size:0.8rem; color:#8a5300; margin-bottom:18px;">
+            <strong>Peringatan:</strong> Laporan akan ditutup tanpa membekukan kampanye, dan kampanye akan tetap berjalan seperti biasa.
+        </div>
+        <div style="display:flex; justify-content:center; gap:12px;">
+            <button type="button" onclick="closeAbaikanModal()" style="flex:1; padding:11px 18px; border-radius:10px; border:1.5px solid #d5cbe8; background:#fff; color:#49297a; font-family:inherit; font-size:0.88rem; font-weight:700; line-height:1.2; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;">Tidak, Batal</button>
+            <a href="{{ route('kampanye-ditinjau') }}" style="flex:1; padding:11px 18px; border-radius:10px; border:1.5px solid #522d86; background:#522d86; color:#fff; font-family:inherit; font-size:0.88rem; font-weight:700; line-height:1.2; display:inline-flex; align-items:center; justify-content:center; text-decoration:none;">Ya, Abaikan Laporan</a>
+        </div>
+    </div>
+</div>
+
+<!-- Pop-up Sukses Pembekuan -->
+<div id="freezeSuccessPopup" style="display:none; position:fixed; inset:0; background:rgba(28,16,51,0.45); backdrop-filter:blur(3px); z-index:10000; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#ffffff; border-radius:20px; width:100%; max-width:380px; padding:28px; text-align:center; box-shadow:0 20px 50px rgba(45,27,78,0.22);">
+        <div style="width:54px; height:54px; border-radius:50%; background:#e6f9ed; color:#1ea958; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:1.6rem; font-weight:800;">✓</div>
+        <h3 style="font-size:1.2rem; font-weight:800; color:#311e54; margin-bottom:8px;">Kampanye Dibekukan</h3>
+        <p style="font-size:0.86rem; color:#5e5473; margin-bottom:18px;">Kampanye berhasil dibekukan dan notifikasi telah dikirim ke operator.</p>
+        <a href="{{ route('kampanye-ditinjau') }}" style="display:inline-block; padding:10px 26px; border-radius:10px; background:#522d86; color:#fff; font-weight:700; text-decoration:none;">Kembali ke Antrean</a>
+    </div>
+</div>
+
+<script>
+    function openBekukanModal() {
+        document.getElementById('confirmFreezeCheck').checked = false;
+        document.getElementById('bekukanModal').style.display = 'flex';
+    }
+    function closeBekukanModal() {
+        document.getElementById('bekukanModal').style.display = 'none';
+    }
+    function submitBekukan() {
+        const alasan = document.getElementById('alasanPembekuan');
+        const catatan = document.getElementById('catatanPembekuan');
+        const check = document.getElementById('confirmFreezeCheck');
+        let valid = true;
+
+        document.getElementById('alasanError').style.display = alasan.value.trim() ? 'none' : 'block';
+        if (!alasan.value.trim()) valid = false;
+
+        document.getElementById('catatanError').style.display = catatan.value.trim() ? 'none' : 'block';
+        if (!catatan.value.trim()) valid = false;
+
+        document.getElementById('freezeCheckError').style.display = check.checked ? 'none' : 'block';
+        if (!check.checked) valid = false;
+
+        if (valid) {
+            closeBekukanModal();
+            document.getElementById('freezeSuccessPopup').style.display = 'flex';
+        }
+    }
+    function openAbaikanModal() {
+        document.getElementById('abaikanModal').style.display = 'flex';
+    }
+    function closeAbaikanModal() {
+        document.getElementById('abaikanModal').style.display = 'none';
+    }
+</script>
 @endsection

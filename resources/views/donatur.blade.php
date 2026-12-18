@@ -437,21 +437,21 @@
         }
 
         .metrics-row {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            display: flex;
+            flex-wrap: wrap;
             gap: 16px;
-            max-width: 680px;
         }
 
         .metric-card {
             background-color: var(--bg-card);
             border-radius: 16px;
-            padding: 20px 22px;
-            box-shadow: 0 2px 12px rgba(100, 60, 150, 0.05);
+            padding: 20px 24px;
+            min-width: 200px;
+            box-shadow: 0 2px 12px rgba(100, 60, 150, 0.06);
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 20px;
         }
 
         .metric-text {
@@ -461,7 +461,7 @@
         }
 
         .metric-label {
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             font-weight: 600;
             color: #5c606d;
         }
@@ -476,9 +476,9 @@
 
         .donor-table-card {
             background-color: var(--bg-card);
-            border-radius: 18px;
-            padding: 22px 26px;
-            box-shadow: 0 2px 14px rgba(100, 60, 150, 0.05);
+            border-radius: 20px;
+            padding: 28px 30px 24px 30px;
+            box-shadow: 0 4px 20px rgba(100, 60, 150, 0.07);
         }
 
         .table-header-row {
@@ -516,16 +516,24 @@
         }
 
         .donor-table thead {
-            background-color: #dcd0f2;
+            background-color: #f0ebfc;
         }
 
         .donor-table thead th {
-            padding: 12px 14px;
+            padding: 13px 16px;
             text-align: left;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             font-weight: 700;
-            color: #5b4d76;
+            color: #4a3472;
             white-space: nowrap;
+        }
+
+        .donor-table thead th:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .donor-table thead th:last-child {
+            border-radius: 0 10px 10px 0;
         }
 
         .donor-table tbody tr {
@@ -927,28 +935,27 @@
 @endpush
 
 @section('content')
-<h1 class="page-title">Donatur</h1>
             <!-- METRIC CARDS -->
-            <div class="metrics-row" style="margin-top: 20px; margin-bottom: 24px;">
-                <div class="metric-card">
+            <div class="metrics-row" style="margin-bottom: 24px;">
+                <a href="{{ route('donatur') }}" class="metric-card" style="text-decoration: none; color: inherit; cursor: pointer;">
                     <div class="metric-text">
                         <div class="metric-label">Total Donatur</div>
-                        <div class="metric-value">{{ number_format($totalDonatur) }}</div>
+                        <div class="metric-value">{{ $totalDonatur ?? 0 }}</div>
                     </div>
-                </div>
-                <div class="metric-card">
+                </a>
+                <a href="{{ route('donatur', ['filter' => 'anonymous']) }}" class="metric-card" style="text-decoration: none; color: inherit; cursor: pointer;">
                     <div class="metric-text">
                         <div class="metric-label">Anonymous</div>
-                        <div class="metric-value">{{ number_format($anonymousCount) }}</div>
+                        <div class="metric-value">{{ $anonymousCount ?? 0 }}</div>
                     </div>
-                </div>
+                </a>
             </div>
             <!-- DONOR TABLE -->
             <div class="donor-table-card">
                 <div class="table-header-row">
                     <div class="table-title-block">
                         <div class="card-section-title">Daftar Donatur</div>
-                        <div class="card-section-sub">Daftar donatur yang telah berdonasi di platform.</div>
+                        <div class="card-section-sub">Daftar donatur yang ada di BENEVO.</div>
                     </div>
                 </div>
                 <table class="donor-table">
@@ -962,30 +969,28 @@
                             <th>Status</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @forelse ($donatur as $item)
-                            <tr>
-                                <td><span class="donor-id">D{{ str_pad($item->user_id, 2, '0', STR_PAD_LEFT) }}</span></td>
-                                <td>
-                                    <div class="donor-name">{{ $item->name }}</div>
-                                    <div class="donor-handle">{{ $item->email }}</div>
-                                </td>
-                                <td><div class="donor-date">{{ $item->created_at ? $item->created_at->format('d M Y') : '-' }}</div></td>
-                                <td><div class="donor-count">{{ number_format($item->total_donasi ?? 0) }}</div></td>
-                                <td><div class="nominal-val">Rp {{ number_format($item->total_nominal ?? 0, 0, ',', '.') }}</div></td>
-                                <td>
-                                    <span class="status-badge {{ $item->is_active ? 'aktif' : 'nonaktif' }}">
-                                        <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
-                                        {{ $item->is_active ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
-                                </td>
-                            </tr>
+                                        <tbody>
+                        @forelse($donatur ?? [] as $d)
+                        <tr>
+                            <td><span class="donor-id">D{{ str_pad($d->user_id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                            <td>
+                                <div class="donor-name">{{ $d->name }}</div>
+                                <div class="donor-handle">{{ $d->email }}</div>
+                            </td>
+                            <td><div class="donor-date">{{ $d->created_at ? $d->created_at->format('d M Y') : '-' }}</div></td>
+                            <td><div class="donor-count">{{ $d->total_donasi ?? 0 }}</div></td>
+                            <td><div class="nominal-val">Rp {{ number_format($d->total_nominal ?? 0, 0, ',', '.') }}</div></td>
+                            <td>
+                                <span class="status-badge {{ $d->is_active ? 'aktif' : 'nonaktif' }}">
+                                    <svg viewBox="0 0 24 24" width="8" height="8"><circle cx="12" cy="12" r="10"/></svg>
+                                    {{ $d->is_active ? 'Aktif' : 'Nonaktif' }}
+                                </span>
+                            </td>
+                        </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
-                                    Belum ada data donatur.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">Belum ada data donatur.</td>
+                        </tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -1021,22 +1026,20 @@
                             <th>Pembaruan Terakhir</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @forelse ($celengan as $cw)
-                            <tr>
-                                <td><span class="donor-id">D{{ str_pad($cw->user_id, 2, '0', STR_PAD_LEFT) }}</span></td>
-                                <td><span class="donor-name">{{ $cw->donor_name }}</span></td>
-                                <td><span class="nominal-val">Rp {{ number_format($cw->balance ?? 0, 0, ',', '.') }}</span></td>
-                                <td><span class="nominal-val">Rp {{ number_format($cw->total_digunakan ?? 0, 0, ',', '.') }}</span></td>
-                                <td><span class="refund-masuk-val">Rp {{ number_format($cw->refund_masuk ?? 0, 0, ',', '.') }}</span></td>
-                                <td><span class="donor-date">{{ $cw->updated_at ? \Carbon\Carbon::parse($cw->updated_at)->format('d M Y') : '-' }}</span></td>
-                            </tr>
+                                        <tbody>
+                        @forelse($celengan ?? [] as $c)
+                        <tr>
+                            <td><span class="donor-id">D{{ str_pad($c->user_id ?? $c->id, 2, '0', STR_PAD_LEFT) }}</span></td>
+                            <td><span class="donor-name">{{ $c->donor_name ?? '-' }}</span></td>
+                            <td><span class="nominal-val">Rp {{ number_format($c->balance ?? 0, 0, ',', '.') }}</span></td>
+                            <td><span class="nominal-val">Rp {{ number_format($c->total_used ?? 0, 0, ',', '.') }}</span></td>
+                            <td><span class="refund-masuk-val">Rp {{ number_format($c->refund_masuk ?? 0, 0, ',', '.') }}</span></td>
+                            <td><span class="donor-date">{{ $c->updated_at ? \Carbon\Carbon::parse($c->updated_at)->format('d M Y') : '-' }}</span></td>
+                        </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" style="text-align: center; padding: 24px; color: var(--brand-text-muted);">
-                                    Belum ada data celengan donatur.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 24px; color: #64748b;">Belum ada data celengan donatur.</td>
+                        </tr>
                         @endforelse
                     </tbody>
                 </table>

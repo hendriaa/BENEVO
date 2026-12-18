@@ -73,8 +73,10 @@ class AdminController extends Controller
     /**
      * F012: Rekapitulasi Dana BENEVO.
      */
-    public function rekapitulasiDana(): View
+    public function rekapitulasiDana(Request $request): View
     {
+        $selectedMonth = $request->query('month') ? (int) $request->query('month') : null;
+
         $totalMasuk = (int) DB::table('donations')
             ->where('status', 'paid')
             ->sum('amount');
@@ -85,7 +87,18 @@ class AdminController extends Controller
 
         $saldoBersih = max(0, $totalMasuk - $totalKeluar);
 
+        $pemasukanBulan = (int) DB::table('donations')
+            ->where('status', 'paid')
+            ->when($selectedMonth, fn ($q) => $q->whereMonth('created_at', $selectedMonth))
+            ->sum('amount');
+
+        $pencairanBulan = (int) DB::table('payout_transactions')
+            ->where('status', 'success')
+            ->when($selectedMonth, fn ($q) => $q->whereMonth('created_at', $selectedMonth))
+            ->sum('amount');
+
         $transaksi = DB::table('financial_records')
+            ->when($selectedMonth, fn ($q) => $q->whereMonth('transaction_date', $selectedMonth))
             ->orderByDesc('transaction_date')
             ->limit(20)
             ->get();
@@ -100,6 +113,7 @@ class AdminController extends Controller
                 'pr.created_at',
                 'c.title as campaign_title'
             )
+            ->when($selectedMonth, fn ($q) => $q->whereMonth('pr.created_at', $selectedMonth))
             ->orderByDesc('pr.created_at')
             ->get();
 
@@ -107,6 +121,9 @@ class AdminController extends Controller
             'totalMasuk',
             'totalKeluar',
             'saldoBersih',
+            'pemasukanBulan',
+            'pencairanBulan',
+            'selectedMonth',
             'transaksi',
             'pencairanDana'
         ));
@@ -469,19 +486,61 @@ class AdminController extends Controller
     /**
      * F015: Tangguhkan akun Operator.
      */
-    public function tangguhkanOperator(int $id): RedirectResponse
+    public function tangguhkanOperator(Request $request, int $id): RedirectResponse
     {
+        $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
         $operator = User::where('role', 'operator')->find($id);
         if (!$operator) {
             return back()->with('error', 'Akun operator tidak ditemukan.');
         }
 
-        $operator->is_active = false;
-        $operator->save();
+        DB::transaction(function () use ($operator) {
+            $operator->is_active = false;
+            $operator->save();
+
+            $campaigns = Campaign::where('operator_id', $operator->user_id)->get();
+            foreach ($campaigns as $campaign) {
+                $campaign->status = 'cancelled';
+                $campaign->save();
+
+                $donations = DB::table('donations')
+                    ->where('campaign_id', $campaign->campaign_id)
+                    ->where('status', 'paid')
+                    ->whereNotNull('user_id')
+                    ->get();
+
+                foreach ($donations as $don) {
+                    $wallet = DB::table('celengan_wallets')->where('user_id', $don->user_id)->first();
+                    if (!$wallet) {
+                        $walletId = DB::table('celengan_wallets')->insertGetId([
+                            'user_id' => $don->user_id,
+                            'balance' => $don->amount,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    } else {
+                        $walletId = $wallet->id;
+                        DB::table('celengan_wallets')->where('id', $walletId)->increment('balance', $don->amount, ['updated_at' => now()]);
+                    }
+
+                    DB::table('celengan_transactions')->insert([
+                        'wallet_id' => $walletId,
+                        'type' => 'refund',
+                        'amount' => $don->amount,
+                        'description' => 'Refund otomatis penangguhan operator: ' . $campaign->title,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        });
 
         return redirect()
-            ->route('kelola-akun-operator')
-            ->with('success', 'Akun operator berhasil ditangguhkan.');
+            ->route('operator-refund', ['id' => $operator->user_id])
+            ->with('success', 'Akun operator ditangguhkan dan seluruh dana kampanye otomatis direfund ke celengan donatur.');
     }
 
     /**
@@ -541,6 +600,42 @@ class AdminController extends Controller
     }
 
     /**
+     * F016: Setujui pengajuan kampanye baru.
+     */
+    public function setujuiPengajuanKampanye(int $id): RedirectResponse
+    {
+        $campaign = Campaign::where('status', 'pending')->find($id);
+        if (!$campaign) {
+            return back()->with('error', 'Pengajuan kampanye tidak ditemukan atau sudah diproses.');
+        }
+
+        $campaign->status = 'active';
+        $campaign->save();
+
+        return redirect()
+            ->route('pengajuan-kampanye')
+            ->with('success', 'Pengajuan kampanye berhasil disetujui.');
+    }
+
+    /**
+     * F016: Tolak pengajuan kampanye baru.
+     */
+    public function tolakPengajuanKampanye(Request $request, int $id): RedirectResponse
+    {
+        $campaign = Campaign::where('status', 'pending')->find($id);
+        if (!$campaign) {
+            return back()->with('error', 'Pengajuan kampanye tidak ditemukan atau sudah diproses.');
+        }
+
+        $campaign->status = 'rejected';
+        $campaign->save();
+
+        return redirect()
+            ->route('pengajuan-kampanye')
+            ->with('success', 'Pengajuan kampanye berhasil ditolak.');
+    }
+
+    /**
      * Daftar refund dari operator yang ditangguhkan.
      */
     public function operatorRefund(): View
@@ -562,14 +657,18 @@ class AdminController extends Controller
     /**
      * Daftar donatur dan ringkasan donasi.
      */
-    public function donatur(): View
+    public function donatur(Request $request): View
     {
+        $filter = $request->query('filter');
         $totalDonatur = User::where('role', 'donatur')->count();
         $anonymousCount = \Illuminate\Support\Facades\Schema::hasColumn('donations', 'is_anonymous')
             ? (int) DB::table('donations')->where('status', 'paid')->where('is_anonymous', true)->count()
             : 0;
 
         $donatur = User::where('role', 'donatur')
+            ->when($filter === 'anonymous', function ($q) {
+                $q->whereHas('donations', fn ($d) => $d->where('status', 'paid')->where('is_anonymous', true));
+            })
             ->withCount(['donations as total_donasi' => fn ($q) => $q->where('status', 'paid')])
             ->withSum(['donations as total_nominal' => fn ($q) => $q->where('status', 'paid')], 'amount')
             ->orderByDesc('created_at')

@@ -35,8 +35,6 @@
 @endpush
 
 @section('content')
-    <h1 class="cpd-title">Catatan Pengeluaran Donasi</h1>
-
     <div class="cpd-stat-card">
         <div class="cpd-stat-label">Pengeluaran</div>
         <div class="cpd-stat-val">Rp 56.000.000</div>

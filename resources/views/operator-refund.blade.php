@@ -823,14 +823,11 @@
         <div class="main-wrapper">
             <!-- Topbar -->
             <header class="topbar">
-                <div class="search-container">
-                    <span class="search-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"/>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                        </svg>
-                    </span>
-                    <input type="text" class="search-input" placeholder="Cari Apapun...">
+                <div class="back-nav-wrap" style="margin-bottom: 0;">
+                    <a href="{{ route('kelola-akun-operator') }}" class="back-nav-link">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        Kembali ke Kelola Akun Operator
+                    </a>
                 </div>
 
                 <div class="topbar-right">
@@ -853,13 +850,6 @@
 
             <!-- Main Content (Image 5) -->
             <main class="content-area">
-                <div class="back-nav-wrap">
-                    <a href="{{ route('kelola-akun-operator') }}" class="back-nav-link">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-                        Kembali ke Kelola Akun Operator
-                    </a>
-                </div>
-
                 <h1 class="operator-title-red">Operator OP025</h1>
                 <h2 class="section-title">Refund</h2>
 
