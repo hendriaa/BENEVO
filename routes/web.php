@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail-pendaftaran-operator', fn () => view('detail-pendaftaran-operator'))->name('detail-pendaftaran-operator');
         Route::get('/pengajuan-kampanye', fn () => view('pengajuan-kampanye'))->name('pengajuan-kampanye');
         Route::get('/detail-pengajuan-kampanye', fn () => view('detail-pengajuan-kampanye'))->name('detail-pengajuan-kampanye');
+        Route::get('/detail-pengajuan-kampanye-medis', fn () => view('detail-pengajuan-kampanye-medis'))->name('detail-pengajuan-kampanye-medis');
         Route::get('/tangguhkan-operator', fn () => view('tangguhkan-operator'))->name('tangguhkan-operator');
         Route::get('/operator-refund', fn () => view('operator-refund'))->name('operator-refund');
         Route::get('/kampanye-ditinjau', fn () => view('kampanye-ditinjau'))->name('kampanye-ditinjau');

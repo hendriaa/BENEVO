@@ -916,7 +916,7 @@
                         <td class="td-kategori">Bantuan Medis</td>
                         <td class="td-dikirim">19/10/2026</td>
                         <td class="td-action">
-                            <a href="{{ route('detail-pengajuan-kampanye') }}" class="btn-periksa-outline">Periksa</a>
+                            <a href="{{ route('detail-pengajuan-kampanye-medis') }}" class="btn-periksa-outline">Periksa</a>
                         </td>
                     </tr>
                     <!-- Row 3 -->
