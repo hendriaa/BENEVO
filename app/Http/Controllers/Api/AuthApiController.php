@@ -104,7 +104,7 @@ class AuthApiController extends Controller
         }
 
         try {
-            $user = User::where('email', $loginId)
+            $user = User::whereRaw('LOWER(email) = ?', [strtolower($loginId)])
                 ->orWhere('phone', $loginId)
                 ->first();
 
